@@ -2,7 +2,7 @@
 
 - **Role:** designer
 - **Complexity:** normal   → model: sonnet
-- **Status:** awaiting user approval
+- **Status:** superseded by 013 (2026-11-28; brand changed, full redesign)
 - **Depends on:** none
 - **Can run in parallel with:** 001, 002, 003
 

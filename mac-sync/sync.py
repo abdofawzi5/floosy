@@ -7,7 +7,7 @@ Usage:
 
 Config: config.json -> {"supabase_url": "...", "publishable_key": "...", "token": "..."}
 """
-import json, os, re, sys, sqlite3, datetime, urllib.request, urllib.error
+import json, os, re, sys, sqlite3, datetime, time, http.client, urllib.request, urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -108,6 +108,116 @@ def rpc(cfg, fn, args):
         raise SystemExit(f'Supabase refused {fn}: {e.code} {e.read().decode()[:500]}')
 
 
+FX_URLS = ('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@{day}/v1/currencies/{cur}.json',
+           'https://{day}.currency-api.pages.dev/v1/currencies/{cur}.json')
+FX_CHUNK = 1000  # set_fx_rates takes at most 1000 items
+FX_FIRST_DAY = '2024-03-02'  # the rate API has nothing earlier
+FX_BUDGET = 60  # seconds for the whole FX step; the rest waits for the next sync
+
+
+class FxDown(Exception):
+    """Both rate URLs failed with a network error."""
+
+
+class HttpsOnlyRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.startswith('https://'):
+            raise urllib.error.URLError('refused redirect to non-https')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+urllib.request.install_opener(urllib.request.build_opener(HttpsOnlyRedirect))
+
+
+def rate_from_reply(obj, cur):
+    """EGP per 1 unit of `cur` from an API reply, or None if missing or implausible."""
+    try:
+        v = obj[cur.lower()]['egp']
+    except (KeyError, TypeError):
+        return None
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
+        return None
+    lo, hi = (1, 1000) if cur == 'USD' else (0.001, 10000)  # same bounds as set_fx_rates
+    return v if lo <= v <= hi else None
+
+
+def fetch_rate(cur, day):
+    """Try the CDN, then the mirror. The URL holds only the date and currency. Raises FxDown if both are unreachable."""
+    down = 0
+    for url in FX_URLS:
+        req = urllib.request.Request(url.format(day=day, cur=cur.lower()), headers={'User-Agent': 'Mozilla/5.0'})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                v = rate_from_reply(json.loads(r.read().decode()), cur)
+        except (OSError, ValueError, http.client.HTTPException) as e:  # URLError, HTTPError, timeout, bad JSON
+            down += isinstance(e, OSError) and not isinstance(e, urllib.error.HTTPError)
+            continue
+        if v is not None:
+            return v
+    if down == len(FX_URLS):
+        raise FxDown
+    return None
+
+
+def fx_rpc(cfg, fn, args):
+    """Like rpc(), but returns (status, data) and never raises: rates must not break the SMS sync."""
+    req = urllib.request.Request(f"{cfg['supabase_url']}/rest/v1/rpc/{fn}", data=json.dumps(args).encode(),
+                                 method='POST', headers={'Content-Type': 'application/json', 'apikey': cfg['publishable_key']})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return 200, json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        return e.code, None
+    except (OSError, ValueError):
+        return 0, None
+
+
+def fill_rates(cfg):
+    """Fetch FX rates the database asks for (any foreign currency) and send them back."""
+    status, pending = fx_rpc(cfg, 'pending_fx_dates', {'token': cfg['token']})
+    if status == 404:  # migration 007 not applied yet
+        print('  FX rates: pending_fx_dates not available yet, skipped')
+        return
+    if status != 200 or not isinstance(pending, list):
+        print(f'  FX rates: could not list pending dates (status {status}), skipped')
+        return
+    rates, bad, early = [], 0, 0
+    deadline = time.monotonic() + FX_BUDGET
+    for p in pending:
+        if not (isinstance(p, dict) and re.fullmatch(r'[A-Z]{3}', str(p.get('currency'))) and p['currency'] != 'EGP'
+                and re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(p.get('day')))):
+            bad += 1
+            continue
+        if p['day'] < FX_FIRST_DAY:
+            early += 1
+            continue
+        if time.monotonic() > deadline:
+            print('  FX rates: time budget used, rest waits for next sync')
+            break
+        try:
+            v = fetch_rate(p['currency'], p['day'])
+        except FxDown:
+            print('  FX rates: rate API unreachable, rest waits for next sync')
+            break
+        if v is not None:
+            rates.append({'currency': p['currency'], 'day': p['day'], 'egp_per_unit': v})
+    for i in range(0, len(rates), FX_CHUNK):
+        status, _ = fx_rpc(cfg, 'set_fx_rates', {'p': {'token': cfg['token'], 'rates': rates[i:i + FX_CHUNK]}})
+        if status != 200:
+            print(f'  FX rates: saving failed (status {status}), will retry next sync')
+            return
+    print(f'  FX rates: {len(rates)} of {len(pending)} pending dates filled' + (f', {bad} malformed rows skipped' if bad else '')
+          + (f', {early} dates need a rate by hand' if early else ''))
+
+
+def fill_rates_safe(cfg):
+    # Broad catch on purpose: rates are optional and must never fail the SMS sync (HTTPException, json, timeout...).
+    try:
+        fill_rates(cfg)
+    except Exception as e:
+        print(f'  FX rates: failed ({type(e).__name__}), will retry next sync')
+
+
 def subscriptions(cfg):
     """Detect recurring charges from ALL local SMS, using the categories stored in the database."""
     cats = {m['merchant_id']: m['category_id'] for m in rpc(cfg, 'merchant_categories', {'token': cfg['token']})}
@@ -132,9 +242,12 @@ def main():
     rows = load(state.get('last_rowid', 0))
     sms, tx, accounts = build(rows)
     print(f'{len(sms)} new bank SMS, {len(tx)} transactions, {len(accounts)} accounts')
-    if dry or not rows:
+    if dry:
         return
     cfg = json.load(open(os.path.join(HERE, 'config.json')))
+    if not rows:
+        fill_rates_safe(cfg)
+        return
     for i in range(0, len(sms), CHUNK):
         ids = {s['sms_id'] for s in sms[i:i + CHUNK]}
         part = {'token': cfg['token'], 'sms': sms[i:i + CHUNK], 'accounts': accounts if i == 0 else [],
@@ -147,6 +260,7 @@ def main():
     rpc(cfg, 'ingest', {'p': {'token': cfg['token'], 'subscriptions': subs}})
     print(f'  {len(subs)} recurring charges updated')
     json.dump({'last_rowid': max(r[0] for r in rows), 'synced_at': datetime.datetime.now().isoformat()}, open(STATE, 'w'))
+    fill_rates_safe(cfg)
     print('Done.')
 
 

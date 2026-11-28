@@ -2,7 +2,7 @@
 
 - **Role:** verifier
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** superseded by 040 (2026-11-28; planned against the old design 004, re-planned against the approved 013/014 design)
 - **Depends on:** 012 (approved)
 - **Can run in parallel with:** none
 

@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** superseded by 028, 029, 030 (2026-11-28; planned against the old design 004, re-planned against the approved 013/014 design)
 - **Depends on:** 005
 - **Can run in parallel with:** 006, 008, 009
 

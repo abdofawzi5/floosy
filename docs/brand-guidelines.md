@@ -64,6 +64,42 @@ Always pair a colour with an icon or label; never colour alone.
 | Primary (on dark) | `#5CC4AE` | Links, buttons' fill |
 | Gold | `#E8B84A` | Accent |
 
+### Dashboard additions (derived tokens)
+
+Dark semantic values are the light value mixed 50% with dark Text `#EDF3F0` (srgb). Ratios are on dark Surface `#152A25` / dark Background `#0E1F1B`.
+
+| Token | Light | Dark | Dark ratio (surface / bg) |
+|---|---|---|---|
+| `success` | `#1E7A4C` | `#86B69E` | 6.62 / 7.48 |
+| `warning` | `#8A5A0B` | `#BCA67E` | 6.40 / 7.23 |
+| `error` | `#B3261E` | `#D08C87` | 5.60 / 6.33 |
+| `info` | `#2A6F8F` | `#8CB1C0` | 6.59 / 7.45 |
+| `accent-text` | `#8A5A0B` (5.92 / 5.59) | `#E8B84A` | 8.19 / 9.25 |
+| `primary-hover` | `#084539` | `#7DD0BE` | 8.37 / 9.46 |
+| `primary-tint` | `#DDF0EA` | `#234940` | fill, not text (Text on it 8.90) |
+| `on-primary` | `#FFFFFF` (7.80 on primary) | `#0E1F1B` (8.10 on primary) | text on primary fill |
+| `chart-gray` | `#647570` (4.86 / 4.59) | `#97ABA5` | 6.25 / 7.06 |
+| `chart-other` | `#869390` (3.19 / 3.01) | `#718580` | 3.86 / 4.36 |
+
+Light `chart-other` was darkened from the prototype mix (#929E9B, 2.77:1) to pass 3:1; it stays visibly lighter than `chart-gray`.
+
+### Chart palette (`--pal-1..10`)
+
+Ratios on card Surface. Light (`#FFFFFF`) then dark (`#152A25`).
+
+| # | Light | Ratio | Dark | Ratio |
+|---|---|---|---|---|
+| 1 | `#6250D6` | 5.77 | `#9085E9` | 4.83 |
+| 2 | `#2F7D1F` | 5.15 | `#0CA30C` | 4.50 |
+| 3 | `#0B7FA0` | 4.61 | `#1C9BBD` | 4.66 |
+| 4 | `#D4457F` | 4.24 | `#D55181` | 3.83 |
+| 5 | `#A87200` | 4.14 | `#C98500` | 4.92 |
+| 6 | `#A43FB5` | 5.31 | `#B565C4` | 4.05 |
+| 7 | `#C9302C` | 5.33 | `#E66767` | 4.68 |
+| 8 | `#0F8A5F` | 4.36 | `#199E70` | 4.44 |
+| 9 | `#D9531F` | 4.03 | `#D95926` | 3.89 |
+| 10 | `#2A78D6` | 4.42 | `#3987E5` | 4.15 |
+
 ### Contrast pairs (text on background)
 
 | Foreground | Background | Ratio | Result |

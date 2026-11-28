@@ -2,7 +2,7 @@
 
 - **Role:** reviewer
 - **Complexity:** complex   → model: opus (auth, untrusted SMS rendering)
-- **Status:** todo
+- **Status:** superseded by 038 (2026-11-28; planned against the old design 004, re-planned against the approved 013/014 design)
 - **Depends on:** 006, 007, 008, 009, 010, 011
 - **Can run in parallel with:** none
 

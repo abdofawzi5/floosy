@@ -18,8 +18,8 @@ macOS Messages (chat.db, read-only)
 mac-sync (Python, stdlib)     parse → normalise merchant → build rows → detect subscriptions
         ↓  HTTPS: POST /rest/v1/rpc/ingest   (publishable key + secret token)
 Supabase Postgres (Frankfurt) tables → triggers categorise → views aggregate
-        ↓  (later) supabase-js / REST with user login + RLS policies
-Mobile app (not built yet)
+        ↓  supabase-js with the owner's magic-link login + RLS policies
+web/ (static HTML + ES modules, no build)     Mobile app (not built yet)
 ```
 
 | Part | Folder | Depends on |
@@ -29,6 +29,7 @@ Mobile app (not built yet)
 | Sync to the database | `mac-sync/sync.py` | `parse.py`, `analyze.py`, `config.json` |
 | Local report (offline, no database) | `mac-sync/analyze.py` + `template.html` | the above |
 | Database schema, rules and views | `supabase/migrations/` | nothing in this repo |
+| Web dashboard (static, no build; login, shell, router, EN/AR, light/dark) | `web/` | Supabase (publishable key + owner login), `assets/design-tokens.css` (copied to `web/tokens.css`) |
 | Old Google Sheets version (not used) | `legacy/` | nothing |
 
 ## Main modules
@@ -75,6 +76,7 @@ Months are in Africa/Cairo time.
 - RLS is on for every table, with **no policies**. Nothing is readable or writable with the public key.
 - The Mac sync can only call `ingest(p)` and `merchant_categories(token)`. Both are `security definer`, executable by `anon` only, and check the token in `private.config` (a schema the API can't reach).
 - Helpers (`reapply_rules`, `rule_category`) aren't executable over the API.
+- The FX rate fetch asks the public rate CDN for one URL per date, so the CDN sees, with the Mac's IP, which days had foreign-currency activity. Only the date and currency are sent.
 - When the mobile app is built, add Supabase Auth and read-only `select` policies for the owner. Don't open the tables to `anon`.
 
 ## Conventions
@@ -82,9 +84,11 @@ Months are in Africa/Cairo time.
 - Merchant ids are upper-case and normalised by `norm()`. ATM locations are prefixed `ATM · `.
 - Errors: the sync stops with `SystemExit` and Supabase's message. Re-running is safe, because every insert is `on conflict do nothing`.
 - Config & secrets: `mac-sync/config.json` (gitignored, chmod 600). Never put them in code or git.
+- Web (`web/`): plain ES modules, no npm. Each screen is `web/screens/<name>.js` exporting `render(container, params)` with its own `{en, ar}` string table. **Rendering rule:** data from the bank, the DB or the user goes into the DOM only through `textContent`, `value` or DOM nodes (`h()` in `web/dom.js`), never `innerHTML`. The CSP is `style-src 'self'` with no inline scripts or style attributes: set dynamic styles through `el.style.setProperty(...)`.
 - Tests: none yet. Put them in `mac-sync/tests/`, using made-up SMS samples only.
 
 ## Decisions (newest first)
+- 2026-11-28: The dashboard is a static, no-build web app in `web/` (native ES modules, supabase-js vendored and pinned, Plex fonts vendored, strict CSP). Sign-in is a Supabase magic link using the PKCE flow, so the emailed link returns `?code=` and never collides with the `#hash` router. `config.js` holds only the project URL and publishable key.
 - 2026-11-28: Supabase in eu-central-1 (Frankfurt). It is the closest region to Egypt, and the free tier includes Postgres, auth and an API for the future app.
 - 2026-11-28: The sync writes through a token-checked `security definer` RPC rather than the service-role key, so the Mac never holds an admin key.
 - 2026-11-28: Categories are stored on the merchant, with an optional per-transaction override. One manual fix then covers all past and future charges from that terminal.

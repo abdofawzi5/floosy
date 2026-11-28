@@ -53,6 +53,22 @@
   --color-info: #2A6F8F;
 }
 
+/* Chart palette (light). Dark values live in the dark blocks. */
+:root {
+  --pal-1: #6250d6;
+  --pal-2: #2f7d1f;
+  --pal-3: #0b7fa0;
+  --pal-4: #d4457f;
+  --pal-5: #a87200;
+  --pal-6: #a43fb5;
+  --pal-7: #c9302c;
+  --pal-8: #0f8a5f;
+  --pal-9: #d9531f;
+  --pal-10: #2a78d6;
+  --color-chart-gray: #647570;
+  --color-chart-other: #869390;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --color-background: #0E1F1B;
@@ -61,6 +77,26 @@
     --color-text-muted: #A9BDB7;
     --color-primary: #5CC4AE;
     --color-accent: #E8B84A;
+    --color-success: #86B69E;
+    --color-warning: #BCA67E;
+    --color-error: #D08C87;
+    --color-info: #8CB1C0;
+    --color-on-primary: #0E1F1B;
+    --color-primary-hover: #7DD0BE;
+    --color-primary-tint: #234940;
+    --color-accent-text: #E8B84A;
+    --color-chart-gray: #97ABA5;
+    --color-chart-other: #718580;
+    --pal-1: #9085e9;
+    --pal-2: #0ca30c;
+    --pal-3: #1c9bbd;
+    --pal-4: #d55181;
+    --pal-5: #c98500;
+    --pal-6: #b565c4;
+    --pal-7: #e66767;
+    --pal-8: #199e70;
+    --pal-9: #d95926;
+    --pal-10: #3987e5;
   }
 }
 
@@ -71,6 +107,57 @@
   --color-text-muted: #A9BDB7;
   --color-primary: #5CC4AE;
   --color-accent: #E8B84A;
+  --color-success: #86B69E;
+  --color-warning: #BCA67E;
+  --color-error: #D08C87;
+  --color-info: #8CB1C0;
+  --color-on-primary: #0E1F1B;
+  --color-primary-hover: #7DD0BE;
+  --color-primary-tint: #234940;
+  --color-accent-text: #E8B84A;
+  --color-chart-gray: #97ABA5;
+  --color-chart-other: #718580;
+  --pal-1: #9085e9;
+  --pal-2: #0ca30c;
+  --pal-3: #1c9bbd;
+  --pal-4: #d55181;
+  --pal-5: #c98500;
+  --pal-6: #b565c4;
+  --pal-7: #e66767;
+  --pal-8: #199e70;
+  --pal-9: #d95926;
+  --pal-10: #3987e5;
+}
+
+/* After the dark media block so a manual light theme wins on a dark OS (same specificity, order decides). */
+[data-theme="light"] {
+  --color-background: #FBF8F3;
+  --color-surface: #FFFFFF;
+  --color-text: #17302B;
+  --color-text-muted: #4F625D;
+  --color-primary: #0B5D4F;
+  --color-accent: #E8B84A;
+  --color-primary-hover: #084539;
+  --color-primary-tint: #DDF0EA;
+  --color-on-primary: #FFFFFF;
+  --color-accent-text: #8A5A0B;
+  --color-success: #1E7A4C;
+  --color-warning: #8A5A0B;
+  --color-error: #B3261E;
+  --color-info: #2A6F8F;
+  --color-chart-gray: #647570;
+  --color-chart-other: #869390;
+  --pal-1: #6250d6;
+  --pal-2: #2f7d1f;
+  --pal-3: #0b7fa0;
+  --pal-4: #d4457f;
+  --pal-5: #a87200;
+  --pal-6: #a43fb5;
+  --pal-7: #c9302c;
+  --pal-8: #0f8a5f;
+  --pal-9: #d9531f;
+  --pal-10: #2a78d6;
+  color-scheme: light;
 }
 
 /* === COMPONENTS === */

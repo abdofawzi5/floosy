@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (touches auth redirect settings)
-- **Status:** todo
+- **Status:** superseded by 039 (2026-11-28; planned against the old design 004, re-planned against the approved 013/014 design)
 - **Depends on:** 005 (can deploy the skeleton first; redeploy after 006–009)
 - **Can run in parallel with:** 006, 007, 008, 009, 010 (no shared files)
 

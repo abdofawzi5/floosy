@@ -77,3 +77,161 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: added semantic, semantic-dark, typography, component and spacing tokens to assets/design-tokens.json; filled and extended assets/design-tokens.css (light :root, dark via prefers-color-scheme and data-theme, header comment replaced).
 - Result: JSON check passes; all 18 guideline hex values present in both files; primitive scales unchanged. Criteria 1-4 pass.
 - Next: review of token naming choices (button min-height prefix, size token names); decide whether to run a verifier.
+
+## 2026-11-28 16:34 — designer — 013 dashboard redesign
+- Did: new DESIGN.md, prototype.html/css, README for the full redesign (EN/AR RTL, light/dark, manual cash, USD rate rows); tested headless at 375/1280
+- Result: awaiting user approval; not approved
+- Next: user reviews prototype and answers README open questions; planner re-plans build tasks 005-010 after approval
+
+## 2026-11-28 17:13 — designer — 014 dashboard charts, Settings, categories, tags
+- Did: extended the dashboard prototype and DESIGN/README: 4 Overview charts, Settings (currency+rates, categories, tags), tags on transactions with category inheritance.
+- Result: ready for user review, NOT approved. Checked headless 375/1280, EN/AR, light/dark.
+- Next: user approves or requests changes; then planner re-plans build tasks. Open questions in docs/design/dashboard/README.md (8-20).
+
+## 2026-11-28 17:14 — main — 013/014 dashboard approval
+- Did: user approved dashboard redesign (013) and charts/settings/tags (014).
+- Result: design in docs/design/dashboard/ is final for MVP; open questions in README still unanswered, assumptions stand.
+- Next: planner re-plans build tasks 005-010 plus migrations from DESIGN.md "Data changes needed".
+
+## 2026-11-28 17:24 — planner — dashboard build plan (013/014 approved)
+- Did: planned the build as tasks 015-042: migrations 004-006 (cash rows, ATM out of spending, USD fx columns, categories/tags, settings, fx_rates), RLS/view tests, DB review, apply, docs, tokens, web skeleton, UI kit, shared data, one task per screen/dialog/chart group, web tests, web review, deploy, verify; conditional 041/042 for SMS rate in ingest().
+- Result: old 005-010, 011-deploy, 012-review-web-app, 013-verify marked superseded. No code or migration written.
+- Next: user answers blocking questions (rate source, pending USD, outgoing transfers, cash EGP only, many tags, missing-month rate, budgets converted); then run 015, 023 (parallel), 024 after 023.
+
+## 2026-11-28 17:32 — planner — re-plan after user answers (rates, budgets)
+- Did: applied the 2026-11-28 answers. Rate source: SMS has no rate, so rates come from a keyless online API (fawazahmed0 currency-api on jsDelivr, pages.dev mirror as fallback; Frankfurter has no EGP), fetched by the Mac sync. fx_source is api|manual. Added 043 (migration 007, token-gated rate RPCs), 044 (sync.py fetch + tests), 045/046 (migration 008, token check fails closed, plus review), 047 (designer: budget field, rate labels). Updated 015-022, 032, 035-037, 040. Marked 041/042 superseded. Budgets are owner-editable (016).
+- Result: task files only; no code or migrations.
+- Next: run 015, 023, 045, 047 in parallel; 047 needs user approval before 036.
+
+## 2026-11-28 17:35 — executor — 023 tokens light/dark palette
+- Did: light block, dark semantic hex, palette + chart-gray/other in css/json/brand-guidelines
+- Result: done; light chart-other 2.77:1 (<3:1)
+- Next: 024+
+
+## 2026-11-28 17:35 — executor — 045 migration 008 token fail closed
+- Did: wrote supabase/migrations/008_token_fail_closed.sql (ingest + merchant_categories, only the token check changed, grants restated).
+- Result: body diff vs 001 = token line only; sync dry-run OK; not applied, SQL not parsed locally (no postgres).
+- Next: 046 review, then 021 apply, 018 tests.
+
+## 2026-11-28 17:36 — executor — 015 migration 004 cash/usd
+- Did: wrote supabase/migrations/004_cash_usd.sql (source/description/fx cols, amount_egp + sms_id generated, checks, guard trigger, grants, insert/delete policies, 4 views rebuilt).
+- Result: not applied; 001-003 untouched; dry-run ok; SQL not parsed (no local pg).
+- Next: 018 rolled-back run + RLS tests; confirm FK on generated col and default constraint names live.
+
+## 2026-11-28 17:36 — executor — 023 follow-up
+- Did: chart-other light -> #869390 (3.19/3.01); headless Chrome confirmed data-theme=light beats dark media
+- Result: done
+
+## 2026-11-28 17:41 — designer — 047 budget field and rate-source labels
+- Did: added optional "Monthly budget (EGP)" to the category dialog (inline errors, live preview) and budget line to Settings category rows; renamed rate sources to "Online rate" / "By hand" (EN/AR); updated DESIGN.md (USD, Settings, data items, a11y) and README (Q1, Q9 partly, Q12 answered). Checked 375/1280, EN/AR, light/dark in headless Chrome.
+- Result: awaiting user approval (not approved). Not marked answered: README Q2-4, 8, 11, 13, 16 (no answer in task brief). Keyboard run and AA measurement for new text not done.
+- Next: user reviews docs/design/dashboard/prototype.html; after approval record date in DESIGN.md and task 047; then 022 and 036.
+
+## 2026-11-28 17:45 — executor — 017 migration 006 settings/fx_rates
+- Did: wrote supabase/migrations/006_settings_fx_rates.sql (settings, fx_rates keyed by currency, v_month_rates); not applied
+- Result: written; live checks deferred to 018/021
+- Next: 018, 019, 020
+
+## 2026-11-28 17:47 — executor — 016 migration 005 categories/tags
+- Did: wrote supabase/migrations/005_categories_tags.sql (category EN/AR/icon/colour/disabled/budget check, tags, transaction_tags, category_tags, set_category_tag RPC, v_transactions tag arrays).
+- Result: written, not applied; checked by reading only (no local Postgres).
+- Next: native Arabic review of names; 018/019 tests; 020 review; 021 apply.
+
+## 2026-11-28 17:50 — executor — 024 web skeleton, login, shell
+- Did: built web/ (static ES modules, vendored supabase-js + Plex fonts, CSP, hash router, EN/AR, light/dark, magic-link login with PKCE, stubs), updated ARCHITECTURE.md.
+- Result: checked headless at 375/1280, EN/AR, light/dark with mocked Supabase; no /rest calls signed out. Live magic link not tested: config.js has a publishable-key placeholder.
+- Next: user pastes publishable key and adds redirect URLs; then 025+.
+
+## 2026-11-28 17:53 — executor — 043 migration 007 fx sync RPCs
+- Did: wrote supabase/migrations/007_fx_sync_rpcs.sql: pending_fx_dates(token) -> (currency, day), set_fx_rates(p) -> {rows_filled, months_set}; fail-closed token; any foreign currency (relaxed 004 transactions_fx_usd_only to foreign-only).
+- Result: written, not applied, not run (no local Postgres). Gap: v_monthly_totals card/usd split ignores non-USD foreign rows.
+- Next: 044 fetch code, 018 RLS tests, 020 review, 021 apply.
+
+## 2026-11-28 17:55 — executor — 025 web UI kit
+- Did: added web/format.js, icons.js, ui.js (formatting, Cairo dates, largest remainder, icons from sprite, chips, dialog, states, month picker, switch, segmented).
+- Result: Node assert self-check passes (cairoNoon summer/winter, largestRemainder, money); headless Chrome EN/AR light/dark 375/1280 no errors, focus return and Esc checked.
+- Next: 026 and screen tasks can import these.
+
+## 2026-11-28 17:55 — executor — 048 foreign currency totals
+- Did: edited unapplied 004/006/007 in place: foreign_egp/foreign_count/foreign_pending_count, foreign_pending jsonb per currency, salary/card repayments EGP-only, fx check moved to 004, numeric(18,8), 007 round 8; updated 015/017/019/021/028/043 tasks and DESIGN.md names.
+- Result: written, not applied, not run (no local Postgres).
+- Next: 018/019 tests, 020 review, 021 apply.
+
+## 2026-11-28 17:58 — executor — 044 sync fetch FX rates
+- Did: fill_rates in sync.py (any currency, CDN+mirror, skips if 007 absent) + tests/test_fx.py
+- Result: 11 tests pass, dry run OK, live DB not touched
+- Next: apply 007, then try a real sync
+
+## 2026-11-28 17:58 — executor — 044 follow-up
+- Did: validate pending_fx_dates rows, non-list reply test
+- Result: 13 tests pass
+
+## 2026-11-28 17:59 — executor — 034 web subscriptions
+- Did: built web/screens/subscriptions.js (cost per currency, attention, price rises, 7/30-day renewals, states).
+- Result: checked headless Chrome EN/AR light/dark 375+1280, mocked data; split() node-checked.
+- Next: 037 tests, 038 review.
+
+## 2026-11-28 18:04 — tester — 018 rls-tests-004-006
+- Did: extended supabase/tests/rls_check.sql: 004-008 embedded verbatim (skip when live), raises/P0001 expectation, checks for anon/non-owner/owner on new tables, guard, fx, categories, tags, set_category_tag modes, settings/fx_rates, 007 RPCs, 008 missing token.
+- Result: written, NOT run (no Supabase MCP or local DB in tester). Pre-check, run and persistence SQL are in the task Result. 3 spec mismatches noted (budget grant, fx_rates currency, atomicity).
+- Next: main session runs the 3 steps via execute_sql and records X of Y PASS; failures go to executor.
+
+## 2026-11-28 18:17 — main — 018 live run
+- Did: ran the pre-checks and persistence check via MCP; the user ran rls_check.sql in the SQL editor.
+- Result: 247/247 PASS, nothing persisted. No owner_uid row and no auth users yet (001 manual steps pending).
+- Next: 019 view checks (same self-reporting harness), then 020 review.
+
+## 2026-11-28 18:19 — tester — 019 view checks
+- Did: wrote supabase/tests/views_check.sql (51 checks, migrations 003-008 embedded with live guards, ZZTEST data in 2000-01..05, always raises VIEWS_CHECK REPORT then rollback).
+- Result: written, not run; statically checked (dollar quotes balanced, one begin/rollback, no commit, 004-008 embeds equal files, 003 equal minus comments).
+- Next: user pastes into Supabase SQL editor and reports the VIEWS_CHECK REPORT line.
+
+## 2026-11-28 18:25 — main — 019 live run
+- Did: the user ran views_check.sql; main ran the persistence check.
+- Result: 50/50 PASS, nothing persisted.
+- Next: 020 security review of 004-008 + sync.py fetch, and 046 review of 008.
+
+## 2026-11-28 18:27 — reviewer — 046 review migration 008 token fail-closed
+- Did: diffed 008 vs 001/002, checked grants, definer, search_path, null/empty handling, overloads, sync.py request shape, and test embedding.
+- Result: approved, 0 critical, 0 major, 4 minor (search_path public pre-existing, non-constant-time compare, missing empty-token tests for ingest/merchant_categories, header wording).
+- Next: apply 008; empty-token tests and search_path hardening in later tasks.
+
+## 2026-11-28 18:29 — reviewer — 020 review migrations 004-007 + rate fetch
+- Did: read-only security/correctness review of 004-007, sync.py fill_rates, test_fx.py (13 tests pass).
+- Result: approve to apply; 0 critical/high, 4 medium (pre-2024-03-02 rates never available, HTTPException escapes fill_rates, no fetch time budget, name_ar policy UX), 12 low.
+- Next: 021 may run after the 018 pre-check (budgets_le_zero = 0, token_row_ok); file follow-ups for mediums.
+
+## 2026-11-28 18:32 — executor — 050 sync review fixes
+- Did: fixed 020 findings #1,#2,#3,#5,#6,#7 in sync.py rate fetch + tests
+- Result: 20 tests OK, dry run OK
+- Next: review/verify
+
+## 2026-11-28 18:33 — executor — 049 fix review findings migrations
+- Did: edited 004/005/007 in place for 020 findings #1,#4,#8-#11,#13-#16; docs/tasks 028/030/036, DESIGN.md, ARCHITECTURE updated.
+- Result: done by reading; no DB call, SQL not executed (no local Postgres).
+- Next: 051 re-sync tests and cover the listed behaviour changes.
+
+## 2026-11-28 18:39 — tester — 051 resync tests after fixes
+- Did: re-embedded 004/005/007 in rls_check.sql and views_check.sql (script-checked equal to migrations); inverted 3 pending_fx_dates checks for api_first_day, renamed summary foreign_egp check to foreign_net_egp; added 37 rls and 29 views checks for the 049 behaviour changes and the 2 empty-token cases from 046.
+- Result: written, not run. Expected 284 rls checks, 79 views checks. Dollar quotes, begin/rollback structure and embeds pass the static script.
+- Next: user runs both files in the Supabase SQL editor and reports the REPORT lines.
+
+## 2026-11-28 18:53 — manager — owner setup
+- Did: user created the one Auth user (confirmed, not anonymous); owner_uid stored in private.config.
+- Result: 1 owner row, matches the only user, lowercase. Sign-up settings not checkable by SQL.
+- Next: 021 apply 004-008 after user go-ahead.
+
+## 2026-11-28 18:56 — manager — 021 apply 004-008
+- Did: applied 004-008 live via apply_migration after user go-ahead; md5 of stored text equals each file.
+- Result: counts consistent (rate_pending 161 = foreign minus declined); advisors no errors, only by-design warnings.
+- Next: user re-runs rls_check/views_check on live state, then runs sync to fill rates.
+
+## 2026-11-28 18:58 — manager — 021 live re-run
+- Did: user ran rls_check and views_check against live 004-008.
+- Result: 284/284 and 79/79 PASS; nothing persisted.
+- Next: user runs sync to fill rates.
+
+## 2026-11-28 18:59 — manager — 021 done
+- Did: user ran sync after applying 004-008.
+- Result: 150/150 pending dates filled; 32 pre-2024-03-02 rows stay pending (hand rate); 10 early months have no USD rate.
+- Next: commit; publishable key into web/config.js; remaining web tasks.
