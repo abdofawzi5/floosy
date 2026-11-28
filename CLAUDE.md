@@ -60,6 +60,7 @@ Rules:
 - **When unsure, pick `normal`.** A wrong cheap model costs a retry; a wrong expensive model only costs money.
 
 ## Code rules
+- **One component per UI element, first rule.** Each kind of control (dropdown, dialog, chip, picker, switch, month picker, chart card…) exists as exactly one shared component in `web/`. Screens never build their own copy. They call the component and pass everything it needs: data, labels, selected value, callbacks and options. A component holds no screen-specific logic, data fetching or hard-coded text. If a screen needs something the component lacks, add an option to the component; don't fork it. Before building any UI, look for the existing component first.
 - Follow the `code-quality` skill (SOLID, DRY, KISS, YAGNI, patterns only when they pay, security checklist).
 - Ponytail is on: make the smallest change that solves the task. No speculative abstractions.
 - To understand the project or find where something lives, query the Graphify graph (`graphify-out/`) before grepping.

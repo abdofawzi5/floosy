@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (unverified in a browser)
 - **Depends on:** 028
 - **Can run in parallel with:** 029, 031, 032, 033, 034, 035, 036
 
@@ -32,4 +32,7 @@ The ranked category bars (with budgets) and the donut with its legend, as design
 - Spend by tag (not designed).
 
 ## Result
-<!-- Filled by the agent when done. -->
+Files: `web/screens/overview-charts-category.js` (renderer), `web/screens/chart-category-calc.js` (pure: ranked, budgetState, donutSlices + selfCheck; reuses `largestRemainder` from format.js). No CSS added: 014 classes (.catrow, .trk, .donut, .lg-row) already exist in style.css.
+Checked: `node --check` on both; selfCheck passes under node (ranking, budget states, Other grouping, cap of 7, percents sum 100, amounts sum to total).
+Not checked (no browser): layout, RTL mirroring, light/dark, 375/1280, hover/focus centre text, hash drill-down.
+Notes: budgets read `categories.monthly_budget_egp`, converted with data.rate in USD mode. "Other" legend row is a div (nothing to drill into). Bars skip categories with spend <= 0, so a refund-heavy category could make bars differ from the hero.

@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (unverified in a browser)
 - **Depends on:** 035, 047 (budget field design approved by the user)
 - **Can run in parallel with:** 029, 030, 032, 034
 
@@ -35,4 +35,7 @@ Manage categories and tags as designed: add, edit, enable or disable, with no de
 - Bulk tagging. Deleting anything.
 
 ## Result
-<!-- Filled by the agent when done. -->
+- Changed: `web/screens/settings-catalog.js` only (no CSS added; existing .srow, .opt, .cprev, .tgb, .ask classes were enough).
+- Built: Categories card (enabled first, disabled last, switch with toast, Edit, budget line, active tags with "from <date>"), Tags card (counts from transaction_tags and active category_tags, empty state), category dialog (preview, EN/AR names max 40, 16 icon radios, 10 colour radios with "Also used by", budget field per 047, tag chips with the past/future question calling `set_category_tag`; new category applies tags after insert with p_past=false), tag dialog. All writes use `.select('id')` and toast DB errors; each success calls `dataChanged()`. No delete control. AR name falls back to `name`.
+- Checked: `node --check`; grep shows no innerHTML, no inline style=, no delete calls. Not run in a browser.
+- Notes: hand-tag count is capped by the PostgREST default of 1000 rows. Budget line text uses `monthly_budget_egp` (the real column name; DESIGN.md says `budget`).

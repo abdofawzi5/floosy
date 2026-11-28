@@ -3,7 +3,7 @@
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
 - **Status:** todo
-- **Depends on:** 027, 031
+- **Depends on:** 027, 031, 064 (the detail category picker MUST use web/combobox.js, not a native select; no later swap task needed)
 - **Can run in parallel with:** 029, 030, 033, 034, 036
 
 ## Goal
@@ -25,6 +25,7 @@ The detail dialog for every row: fix the category or note, set a missing dollar 
 ## Acceptance criteria
 - [ ] Override set and cleared: only that row's category changes in `v_transactions`; clearing restores the automatic category.
 - [ ] Setting a rate on a pending USD row moves it into the totals (`rate_pending` false, `amount_egp` filled).
+- [ ] Several tags can be on one transaction at once (e.g. 3 hand-added plus inherited); each shows as its own chip in the detail and in the Transactions row.
 - [ ] Tag on/off round-trips; a tag that is both hand-added and inherited shows once, as hand-added; disabled tags are not offered unless already on the row.
 - [ ] The note renders via `textContent`; EN/AR, light/dark, 375 and 1280, Esc and focus return.
 - [ ] Only `web/dialogs/transaction-detail.js` changed.

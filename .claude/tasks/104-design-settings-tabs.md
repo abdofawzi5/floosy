@@ -1,0 +1,32 @@
+# 104 — Design: Settings tabs and the Features panel
+
+- **Role:** designer
+- **Complexity:** normal   → model: sonnet (design inside the approved system)
+- **Status:** todo
+- **Depends on:** 063 (approved dropdown/segmented look), 052 (approved dialog look)
+- **Can run in parallel with:** 097–103, 105–108, 150
+
+## Goal
+Design Settings as a tabbed screen — View (theme, language, default currency), Categories, Tags, Rates, Features — with room for later tabs (Subscriptions/logos, Import). Design the Features panel: every flag with name, one-line description and a switch. The user approves before 109.
+
+## Context (read only these)
+- docs/design/dashboard/DESIGN.md
+- web/screens/settings.js, web/screens/settings-catalog.js (current layout only)
+- .claude/skills/ui-ux-first/SKILL.md
+- Graphify first: `graphify query "<question>"` before grepping or reading source; read raw files only for located lines.
+
+## Acceptance criteria
+- [ ] `docs/design/settings-tabs/DESIGN.md` + clickable prototype: tablist look at 375 px (scrollable tabs) and 1280 px, RTL mirror, light/dark.
+- [ ] Deep link format fixed: `#settings?tab=view|categories|tags|rates|features`; unknown tab → View.
+- [ ] Accessibility spec: `role=tablist/tab/tabpanel`, arrow keys move between tabs, Home/End, `aria-selected`, focus order.
+- [ ] Features panel lists all 11 flags (`checkin`, `worth_it`, `letter`, `sub_watch`, `cash_check`, `fees`, `usd_view`, `trip_tags`, `heatmap`, `left_today`, `cash_shortcut`) with EN and AR name + one-line description; switch states; saving/error states.
+- [ ] Shows where 067 (currency segmented control) sits in the View tab.
+- [ ] User approval recorded in Result.
+- [ ] Only made-up data in code, tests, comments, task Results and commits. Never real SMS text, amounts, merchants or card numbers.
+- [ ] Task file Status and Result updated; one WORKLOG entry appended with `>>`.
+
+## Out of scope
+- Code in web/.
+
+## Result
+<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->

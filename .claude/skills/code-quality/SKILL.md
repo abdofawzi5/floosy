@@ -30,6 +30,12 @@ with keeping the change small (Ponytail), prefer the smaller change unless it br
 DRY ≠ "merge anything that looks similar". Two pieces of code that change for different reasons
 should stay separate. Rule of three: extract on the third duplicate, not the second.
 
+**UI components are the exception (project rule, overrides the rule of three):** every kind of
+UI control has exactly one shared component, from its first use. Screens pass everything in
+(data, labels, value, callbacks, options), and the component fetches nothing and hard-codes no
+screen text. Need a variation? Add an option to the component, never a second copy.
+Smell: a screen building its own `<select>`, dialog, chip or picker markup.
+
 ## 3. Design patterns — only when they pay
 Use a pattern when the problem in the left column **exists now**:
 

@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (unverified in a browser)
 - **Depends on:** 028
 - **Can run in parallel with:** 030, 031, 032, 033, 034, 035, 036
 
@@ -31,4 +31,13 @@ Draw the pace line and the 6-month bars as inline SVG exactly as designed, from 
 - Category charts (030). Chart libraries (none; inline SVG only).
 
 ## Result
-<!-- Filled by the agent when done. -->
+Files: web/screens/overview-charts-trend.js (render: pace + 6-month cards), web/screens/chart-trend-calc.js (pure: cumulative, paceLine, niceMax, dayTicks, monthValues, selfCheck). No CSS added: style.css already holds the .plot/.legend/.tbl/.chart-empty classes from 014.
+Checks: node --check on both; chart-trend-calc selfCheck() passes.
+Criteria (none checked in a browser; no browser available):
+- Pace last point = hero, forecast end = hero forecast: same forecast() as overview.js on cumulative days; closed month has no forecast line. UNVERIFIED against live data.
+- 6-month bars, selected in brand colour with value, asterisk for estimate (monthRate().estimated), dash + note when no rate: coded. UNVERIFIED.
+- Hover/touch/Left/Right/Home/End on pace, focusable bars with readout: coded. UNVERIFIED.
+- View as table on both, own empty states: coded. UNVERIFIED.
+- RTL mirror, real pixel width via ResizeObserver, tokens only: coded. UNVERIFIED.
+- Only two files changed: yes.
+Note: when USD mode has no rate, render() draws nothing (overview.js already shows the warn card instead).

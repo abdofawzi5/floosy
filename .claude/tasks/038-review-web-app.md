@@ -25,3 +25,7 @@ Read-only review of everything under `web/` against `code-quality` and the secur
 
 ## Result
 <!-- Filled by the agent when done. -->
+
+- [ ] 030: chart-category-calc ranked() drops categories with net spend <= 0, so bars can differ from the hero when refunds exceed charges. Decide: accept or note it on the card.
+
+- [ ] One-component rule (CLAUDE.md, 2026-11-29): list any UI control built more than once in web/ (own select/dialog/chip/picker markup in a screen) and plan the swap to the shared component.

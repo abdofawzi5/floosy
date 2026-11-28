@@ -270,3 +270,68 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: 5 executors in parallel; then fixed ui.js chip names (name not name_en) and overview pending link (show=pend).
 - Result: all files pass node --check; nothing run in a browser yet.
 - Next: user tries screens in browser; then 029, 030, 032, 036.
+
+## 2026-11-29 00:13 — executor — 030 web overview category charts
+- Did: category bars + donut renderer and pure calc file
+- Result: node --check and selfCheck pass; not browser-tested
+- Next: tester/verifier in a browser
+
+## 2026-11-29 00:13 — executor — 029 web overview trend charts
+- Did: pace + 6-month SVG charts, pure calc with selfCheck
+- Result: node --check + selfCheck pass; not browser-tested
+- Next: tester/verifier in browser
+
+## 2026-11-29 00:14 — executor — 036 web settings categories/tags
+- Did: filled web/screens/settings-catalog.js (categories, tags, dialogs, budget field, past/future tag question).
+- Result: node --check ok; not browser-tested.
+- Next: tester/verifier in a browser (EN/AR, light/dark, 375/1280).
+
+## 2026-11-29 00:14 — manager — wave 3 (029, 030, 036)
+- Did: ran three sonnet executors in parallel; integration check.
+- Result: node --check and both selfChecks pass; no new CSS; not browser-tested; not committed.
+- Next: user browser test, then 032.
+
+## 2026-11-29 00:26 — planner — custom colours for categories and tags
+- Did: wrote tasks 052-059 (design, migration 009, web helpers, test scripts, review, apply, dialogs, verify); edited 022 Depends on.
+- Result: color stays required as fallback preset, so no policy change expected in 005 (053 re-checks). Apply (057) needs user go-ahead.
+- Next: run 052, 053, 054 in parallel; user approves 052 before 058.
+
+## 2026-11-29 00:30 — planner — icon library + picker added to custom-colour plan (052-062)
+- Did: extended 052-059 in place (migration 009 renamed 009_custom_colors_icons.sql: also drops categories.icon 16-name check for ^[a-z0-9-]{1,48}$); added 060 (vendored Lucide + render path), 061 (picker component), 062 (review); 058 now wires picker; 022 depends on all. Renamed task files 052, 053, 058.
+- Result: all todo, nothing built.
+- Next: 052 design, user approval, then 060/061/062 and 058.
+
+## 2026-11-29 00:32 — planner — dropdown tasks 063-070
+- Did: planned searchable combobox (design, component, 4 swap tasks, review, verify); 022 and 032 deps updated.
+- Result: tasks 063-070 written.
+- Next: designer runs 063; user approves before 064.
+
+## 2026-11-29 00:33 — manager — rules
+- Did: added one-component-per-UI-element rule to CLAUDE.md and code-quality skill; planned dropdown tasks 063–070; 038 audits existing duplicates.
+- Result: rule in effect for all agents.
+- Next: user browser test of wave 3.
+
+## 2026-11-29 00:43 — planner — subscription names, logos, grouped transactions
+- Did: planned tasks 071-081 (design, migration 010, live tests, review, sync logo step, apply, merchantName helper, subscriptions screen, names elsewhere, security review, verify). Added 071-081 to 022 Depends on.
+- Result: 11 task files in .claude/tasks/. Icon service: DuckDuckGo ip3, domain only, raster only, 20 KB cap.
+- Next: 071 designer (user approval) and 072 executor (opus) can start now.
+
+## 2026-11-29 00:57 — planner — manual transactions + Review merchant groups
+- Did: wrote tasks 082-091 (Feature A: any manual transaction, migration 011, v_manual_duplicates, shared dialog, duplicate warning) and 092-096 (Feature B: client-only merchant grouping in Review); added 082-096 to 022 Depends on.
+- Result: designs 082 and 092 first, need user approval; 086 needs explicit user go-ahead to apply 011.
+- Next: run 082 and 092 (designer, sonnet) in parallel.
+
+## 2026-11-29 01:07 — planner — update 082–091 (manual transactions) with user decisions 2026-11-29
+- Did: dropped duplicate warning (089 dropped; v_manual_duplicates, prefs keep-both, Review section, marker removed); 083 now redefines pending_fx_dates/set_fx_rates to skip manual non-USD rows (007 security kept), allows optional merchant (FK), category required on spending kinds only, redefines v_review to SMS rows only; 084/085/086 test and review that; 087 adds optional merchant and shared tag chips (now depends on 032); 090/091 simplified; 022, 094, 096 deps fixed.
+- Result: chain 082 > 083 > 084 > 085 > 086 (+076, user go-ahead); 087 (082,083,066,032) > 088 > 090 > 091 (+086).
+- Next: designer runs 082; user approves before 083/087.
+
+## 2026-11-29 01:42 — planner — 097–172 MCP server, flags, settings tabs, 11 features, statement import, categorise
+- Did: wrote 76 task files 097–172; added 097–172 to 022 Depends on. Decisions: MCP auth = owner email one-time-code login, refresh token in gitignored mcp-server/session.json (chmod 600), RLS applies; Shortcut = separate hashed single-purpose token RPC (017), flag-checked in DB; migrations 012 flags, 013 checkin/worth_it, 014 letters, 015 tag_ranges, 016 statement source, 017 cash shortcut, 018 fee kind (conditional on 150/151). Overview cards via one insights registry (130), mount order 130>131>132>139>127>144>157.
+- Result: plan ready; no code written.
+- Next: start 097 (opus), 104 (designer), 105 (opus, after 083 file exists), 150 (sonnet, local only); open questions to user.
+
+## 2026-11-29 01:48 — manager — planning answers
+- Did: recorded 6 user answers (MCP code login, left-today from budgets, letter language, fees in spending + card, Shortcut rules + EGP 20k cap, statements ±3 days + batch undo) in tasks 097–170.
+- Result: plan 052–172 ready; nothing built.
+- Next: start 097 and 150.
