@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (unverified in browser)
 - **Depends on:** 026
 - **Can run in parallel with:** 027, 028, 031, 034, 035
 - **Supersedes:** 006
@@ -34,4 +34,7 @@ The owner sorts uncategorised merchants from `v_review`, one at a time or in bul
 - Editing or deleting rules. Undo.
 
 ## Result
-<!-- Filled by the agent when done. -->
+- Files: `web/screens/review.js` (rewritten); CSS appended to `web/style.css` under `/* ---- 033 review ---- */` (44px checkbox hit area; most review CSS already existed).
+- Criteria: single assign, bulk (one `update ... in`), rule (insert priority 100, then assign; reload), blank pattern blocked, SMS via textContent, empty state, aria-invalid + focus on missing category, dataChanged after writes: implemented. Not run against live API or browser; EN/AR, light/dark, 375/1280 and keyboard unverified. `node --check` passes. Only review.js (+ CSS append) changed.
+- Notes: `categoryChip` in ui.js reads `name_en`, but categories have `name`; review.js adapts locally (chipCat). Other screens using categoryChip with raw rows may show blank English names.
+- Shared changes wanted: none. Nav badge in app.js refreshes only on its own triggers; if it does not listen to `floosy:data-changed`, it will lag after assigning.

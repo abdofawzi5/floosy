@@ -84,19 +84,19 @@ export const chip = {
   overBudget: amountEgp => chipEl('err', ico('warn'), tr('over_by', { a: money(amountEgp, 'EGP', lang()) })),
 };
 
-// cat: { name_en, name_ar, icon, color, disabled } or null for Uncategorised. lang is explicit so lists can force it.
+// cat: { name, name_ar, icon, color, disabled } or null for Uncategorised. lang is explicit so lists can force it.
 export function categoryChip(cat, l = lang()) {
-  const name = cat ? (l === 'ar' ? cat.name_ar : cat.name_en) : S[l].uncat;
+  const name = cat ? (l === 'ar' ? (cat.name_ar || cat.name) : cat.name) : S[l].uncat;
   const dot = withColor(h('span', { class: 'cico sm' }, categoryIcon(cat?.icon)), cat?.color);
   return h('span', { class: 'catchip' }, dot, h('span', { text: name }), cat?.disabled && chip.disabled());
 }
 
-// tag: { name_en, name_ar, color, disabled }. Hand-added: filled, solid, tag icon. Inherited: outline, dashed, arrow icon + "From category X".
+// tag: { name, name_ar, color, disabled }. Hand-added: filled, solid, tag icon. Inherited: outline, dashed, arrow icon + "From category X".
 export function tagChip(tag, { inherited = false, fromCategory = '' } = {}) {
   const from = inherited ? tr('tag_from', { c: fromCategory }) : '';
   return withColor(h('span', { class: inherited ? 'tg inh' : 'tg', title: from || null },
     inherited ? inheritedIcon() : tagIcon(),
-    h('span', { class: 'tn', text: lang() === 'ar' ? tag.name_ar : tag.name_en }),
+    h('span', { class: 'tn', text: lang() === 'ar' ? (tag.name_ar || tag.name) : tag.name }),
     tag.disabled && h('span', { class: 'off', text: tr('disabled') }),
     inherited && h('span', { class: 'sr', text: from })), tag.color);
 }

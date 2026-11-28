@@ -1,11 +1,201 @@
-import { h } from '../dom.js';
-import { t } from '../i18n.js';
+// Transactions: server-side filters and paging on v_transactions. Filter state survives re-renders until the URL params change.
+import { h, ico } from '../dom.js';
+import { db } from '../api.js';
+import { lang, t } from '../i18n.js';
+import { money, dayLabel, cairoMonth, prevMonth, monthLabel } from '../format.js';
+import { bidi, chip, monthPicker, tagChip, stateLoading, stateEmpty, stateError } from '../ui.js';
+import { categoryIcon } from '../icons.js';
+import { load, category, tag, name, palVar } from '../data.js';
 
 const T = {
-  en: { title: 'Transactions', soon: 'Coming soon' },
-  ar: { title: 'المعاملات', soon: 'قريبًا' },
+  en: { title: 'Transactions', search: 'Search merchant or note', show: 'Show', cat: 'Category', acct: 'Account', tag: 'Tag',
+    all: 'All activity', exp: 'Expenses', cash: 'Cash expenses', usd: 'Dollar charges', pend: 'Waiting for a rate', mov: 'Money moving',
+    all_cats: 'All categories', all_acc: 'All accounts', all_tags: 'All tags', no_tag: 'No tag',
+    n_shown: '{n} shown', tag_sum: 'Expenses shown: {a}', more: 'Load more', loading_more: 'Loading',
+    empty: 'No transactions in {m}', empty_b: 'Add a cash expense to get started.', add: 'Add cash expense',
+    none: 'No matching transactions', none_b: 'Try different filters.', clear: 'Clear filters', cash_paid: 'Paid in cash',
+    k_charge: 'Card charge', k_refund: 'Refund', k_declined: 'Declined', k_atm: 'Cash withdrawal', k_xfer_out: 'Transfer out',
+    k_xfer_in: 'Transfer in', k_salary: 'Salary', k_card_payment: 'Card payment', k_cash_expense: 'Cash expense', k_other: 'Transaction' },
+  ar: { title: 'المعاملات', search: 'ابحث في التاجر أو الملاحظة', show: 'عرض', cat: 'التصنيف', acct: 'الحساب', tag: 'الوسم',
+    all: 'كل النشاط', exp: 'المصروفات', cash: 'مصروفات نقدية', usd: 'مشتريات بالدولار', pend: 'بانتظار السعر', mov: 'أموال منقولة',
+    all_cats: 'كل التصنيفات', all_acc: 'كل الحسابات', all_tags: 'كل الوسوم', no_tag: 'بدون وسم',
+    n_shown: '{n} معروضة', tag_sum: 'المصروفات المعروضة: {a}', more: 'عرض المزيد', loading_more: 'جارٍ التحميل',
+    empty: 'لا توجد معاملات في {m}', empty_b: 'أضف مصروفًا نقديًا للبدء.', add: 'إضافة مصروف نقدي',
+    none: 'لا توجد معاملات مطابقة', none_b: 'جرّب مرشحات أخرى.', clear: 'مسح المرشحات', cash_paid: 'مدفوع نقدًا',
+    k_charge: 'عملية بالبطاقة', k_refund: 'استرداد', k_declined: 'مرفوضة', k_atm: 'سحب نقدي', k_xfer_out: 'تحويل صادر',
+    k_xfer_in: 'تحويل وارد', k_salary: 'راتب', k_card_payment: 'سداد بطاقة', k_cash_expense: 'مصروف نقدي', k_other: 'معاملة' },
 };
+const tr = (k, v) => t(T, k, v);
 
-export function render(container, params) {
-  container.replaceChildren(h('div', { class: 'page-h' }, h('h1', { text: t(T, 'title') })), h('p', { class: 'muted', text: t(T, 'soon') }));
+const PAGE = 100, SUM_PAGE = 1000, MONTHS_BACK = 24;
+const EXPENSE = ['charge', 'refund', 'cash_expense'], MOVING = ['atm', 'xfer_in', 'xfer_out', 'card_payment'];
+const SHOWS = ['all', 'exp', 'cash', 'usd', 'pend', 'mov'];
+const KIND_ICON = { charge: 'card', refund: 'down', declined: 'x', atm: 'cash', xfer_out: 'out', xfer_in: 'down', salary: 'down', card_payment: 'card', cash_expense: 'cash' };
+
+const blank = month => ({ month, q: '', show: 'all', cat: '', acct: '', tag: '' });
+let f = null, paramsKey = null;
+addEventListener('hashchange', () => { if (!location.hash.startsWith('#transactions')) { f = null; paramsKey = null; } });
+
+// Search text goes in as a quoted value; LIKE wildcards are escaped so it matches literally ("*" is PostgREST's own wildcard).
+const likePattern = q => `%${q.replace(/\*/g, '_').replace(/[\\%_]/g, '\\$&')}%`.replace(/[\\"]/g, '\\$&');
+
+function apply(q, f) {
+  q = q.eq('month', f.month);
+  const s = f.q.trim().slice(0, 100);
+  if (s) { const p = `"${likePattern(s)}"`; q = q.or(`merchant_id.ilike.${p},description.ilike.${p},note.ilike.${p}`); }
+  if (f.cat) q = q.eq('category_id', f.cat);
+  if (f.acct) q = q.eq('account_id', f.acct);
+  if (f.tag === '_none') q = q.eq('tag_ids', '{}'); else if (f.tag) q = q.contains('tag_ids', [f.tag]);
+  if (f.show === 'exp') q = q.in('kind', EXPENSE);
+  else if (f.show === 'cash') q = q.eq('kind', 'cash_expense');
+  else if (f.show === 'usd') q = q.eq('currency', 'USD');
+  else if (f.show === 'pend') q = q.eq('rate_pending', true);
+  else if (f.show === 'mov') q = q.in('kind', MOVING);
+  return q;
+}
+const isFiltered = f => !!(f.q.trim() || f.cat || f.acct || f.tag || f.show !== 'all');
+
+async function fetchPage(f, from, count) {
+  const { data, error, count: n } = await apply(db.from('v_transactions').select('*', count ? { count: 'exact' } : {}), f)
+    .order('occurred_at', { ascending: false }).order('id', { ascending: false }).range(from, from + PAGE - 1);
+  if (error) throw error;
+  return { data, n };
+}
+
+async function fetchSpend(f) {
+  let sum = 0;
+  for (let from = 0; ; from += SUM_PAGE) {
+    const { data, error } = await apply(db.from('v_transactions').select('spend_amount'), f).order('id').range(from, from + SUM_PAGE - 1);
+    if (error) throw error;
+    for (const r of data) sum += Number(r.spend_amount || 0);
+    if (data.length < SUM_PAGE) return sum;
+  }
+}
+
+const openDetail = id => import('../dialogs/transaction-detail.js').then(m => m.open(id)).catch(() => {}); // 032 provides the dialog
+const openAdd = () => import('../dialogs/cash-expense.js').then(m => m.open()).catch(() => {});
+
+const amt = (n, cur, o) => bidi(money(n, cur === 'USD' ? 'USD' : 'EGP', lang(), o));
+
+function amountCell(x, spend) {
+  if (x.kind === 'declined') return amt(x.amount, x.currency);
+  if (x.rate_pending) return chip.ratePending();
+  const e = Number(x.amount_egp ?? x.amount);
+  if (x.kind === 'refund') return h('span', { class: 'plus' }, amt(e, 'EGP', { sign: true }));
+  if (x.kind === 'salary' || x.kind === 'xfer_in') return h('span', { class: 'plus' }, amt(e, 'EGP', { sign: true }));
+  return spend ? amt(-e, 'EGP', { sign: true }) : amt(e, 'EGP');
+}
+
+function row(x, accounts) {
+  const spend = EXPENSE.includes(x.kind);
+  const cat = spend ? category(x.category_id) : null;
+  const kindName = tr(`k_${x.kind}`) === `k_${x.kind}` ? tr('k_other') : tr(`k_${x.kind}`);
+  const title = x.merchant_id || x.description || kindName;
+  const acct = accounts.get(x.account_id);
+  const tagIds = x.tag_ids ?? [], inh = new Set(x.inherited_tag_ids ?? []);
+  const tags = tagIds.map(tag).filter(Boolean);
+  const icon = spend ? h('span', { class: 'cico' }, categoryIcon(cat?.icon)) : h('span', { class: 'ic mv' }, ico(KIND_ICON[x.kind] || 'list'));
+  if (spend) icon.style.setProperty('--c', palVar(cat?.color));
+  const second = x.kind === 'declined' ? [chip.declined()] : spend
+    ? [cat ? name(cat, lang()) : '', cat?.disabled && chip.disabled()] : [`${kindName} · `, chip.notExpense()];
+  const where = x.account_id ? (acct ? acct.label || acct.id : x.account_id) : x.kind === 'cash_expense' ? tr('cash_paid') : '';
+  const usdLine = x.currency === 'USD' && h('span', { class: 'usdline' }, chip.usd(x.amount), !x.rate_pending && x.fx_rate != null && chip.rate(x.fx_rate, x.fx_source));
+  const dim = !spend || x.kind === 'declined';
+  const btn = h('button', { type: 'button', class: `tx${dim ? ' dim' : ''}${x.kind === 'declined' ? ' declined' : ''}`,
+    'aria-label': `${title}, ${kindName}`, on: { click: () => openDetail(x.id) } },
+    icon,
+    h('span', { class: 'mid' },
+      h('span', { class: 'n' }, h('span', { class: 'merch', text: title }), x.source === 'manual' && chip.manual()),
+      h('span', { class: 'm' }, ...second, where && ` · ${where}`),
+      tags.length > 0 && h('span', { class: 'tgs' },
+        ...tags.slice(0, 2).map(g => tagChip(g, { inherited: inh.has(g.id), fromCategory: cat ? name(cat, lang()) : '' })),
+        tags.length > 2 && h('span', { class: 'chip', text: `+${tags.length - 2}` }))),
+    h('span', { class: 'end' }, h('span', { class: 'a' }, amountCell(x, spend)), usdLine));
+  return btn;
+}
+
+function select(label, value, opts, onChange) {
+  const sel = h('select', { class: 'input', 'aria-label': label, on: { change: e => onChange(e.target.value) } },
+    ...opts.map(([v, l]) => h('option', { value: v, selected: v === value, text: l })));
+  return h('div', { class: 'field' }, sel);
+}
+
+export async function render(container, params = {}) {
+  await load();
+  const cur = cairoMonth(new Date());
+  const key = JSON.stringify(params);
+  if (!f || key !== paramsKey) {
+    paramsKey = key;
+    f = blank(/^\d{4}-\d{2}$/.test(params.month) ? params.month : cur);
+    if (SHOWS.includes(params.show)) f.show = params.show;
+    f.cat = params.category || ''; f.tag = params.tag || '';
+  }
+  const months = [cur]; while (months.length < MONTHS_BACK) months.unshift(prevMonth(months[0]));
+  if (!months.includes(f.month)) { months.push(f.month); months.sort(); }
+
+  const { categories, tags, accounts } = await load();
+  const accMap = new Map(accounts.map(a => [a.id, a]));
+  const byName = (a, b) => name(a, lang()).localeCompare(name(b, lang()), lang());
+
+  const status = h('p', { class: 'small muted', role: 'status', 'aria-live': 'polite' });
+  const list = h('div');
+  let token = 0, rows = [], total = 0;
+
+  const draw = () => {
+    const kids = []; let last = null;
+    for (const x of rows) {
+      const d = dayLabel(x.occurred_at, lang());
+      if (d !== last) { last = d; kids.push(h('h2', { class: 'day', text: d })); }
+      kids.push(row(x, accMap));
+    }
+    if (rows.length < total) {
+      const more = h('button', { class: 'btn btn-secondary block tx-more', type: 'button', text: tr('more') });
+      more.addEventListener('click', async () => {
+        more.disabled = true; more.textContent = tr('loading_more');
+        const mine = token;
+        try { const { data } = await fetchPage(f, rows.length, false);
+          if (mine !== token) return;
+          const seen = new Set(rows.map(r => r.id)); rows = rows.concat(data.filter(r => !seen.has(r.id))); draw();
+        } catch { more.disabled = false; more.textContent = tr('more'); }
+      });
+      kids.push(more);
+    }
+    list.replaceChildren(...kids);
+  };
+
+  async function reload() {
+    const mine = ++token;
+    stateLoading(list, { rows: 4 });
+    try {
+      const [page, spend] = await Promise.all([fetchPage(f, 0, true), f.tag && f.tag !== '_none' ? fetchSpend(f) : null]);
+      if (mine !== token) return;
+      rows = page.data; total = page.n ?? rows.length;
+      status.textContent = tr('n_shown', { n: total }) + (spend != null ? ` · ${tr('tag_sum', { a: money(spend, 'EGP', lang()) })}` : '');
+      if (!total) {
+        status.textContent = '';
+        return isFiltered(f)
+          ? stateEmpty(list, { title: tr('none'), body: tr('none_b'), icon: 'list', action: h('button', { class: 'btn btn-secondary', type: 'button', text: tr('clear'),
+            on: { click: () => { f = blank(f.month); render(container, params); } } }) })
+          : stateEmpty(list, { title: tr('empty', { m: monthLabel(f.month, lang()) }), body: tr('empty_b'), icon: 'list',
+            action: h('button', { class: 'btn btn-primary', type: 'button', on: { click: openAdd } }, ico('plus'), tr('add')) });
+      }
+      draw();
+    } catch { if (mine === token) { status.textContent = ''; stateError(list, { onRetry: reload }); } }
+  }
+
+  const set = k => v => { f[k] = v; reload(); };
+  let timer;
+  const search = h('input', { class: 'input', type: 'search', 'aria-label': tr('search'), placeholder: tr('search'), autocomplete: 'off', maxlength: '100', value: f.q,
+    on: { input: e => { clearTimeout(timer); timer = setTimeout(() => set('q')(e.target.value), 300); } } });
+  const filters = h('div', { class: 'filters', role: 'search' },
+    h('div', { class: 'field search' }, search),
+    select(tr('show'), f.show, SHOWS.map(s => [s, tr(s)]), set('show')),
+    select(tr('cat'), f.cat, [['', tr('all_cats')], ...[...categories].sort(byName).map(c => [c.id, name(c, lang(), true)])], set('cat')),
+    select(tr('acct'), f.acct, [['', tr('all_acc')], ...accounts.map(a => [a.id, a.label || a.id])], set('acct')),
+    select(tr('tag'), f.tag, [['', tr('all_tags')], ['_none', tr('no_tag')], ...[...tags].sort(byName).map(g => [g.id, name(g, lang(), true)])], set('tag')));
+
+  const head = h('div', { class: 'page-h' }, h('h1', { text: tr('title') }),
+    monthPicker(months, f.month, m => { f.month = m; reload(); }));
+  container.replaceChildren(head, filters, status, list);
+  reload();
 }

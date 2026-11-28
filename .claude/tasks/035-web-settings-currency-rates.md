@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (unverified in browser)
 - **Depends on:** 026
 - **Can run in parallel with:** 027, 028, 031, 033, 034
 
@@ -37,3 +37,11 @@ The `#settings` screen with Appearance and Default currency + rates, and the mou
 
 ## Result
 <!-- Filled by the agent when done. -->
+Files: `web/screens/settings.js` (rewritten), `web/screens/settings-catalog.js` (new stub, `render(el)`; 036 fills it). No CSS added (existing `.settings .setrow .tbl .seg .field .dlg-*` cover it). `web/prefs.js` not changed.
+- Appearance: language/theme segmented via `setLang` / `setTheme`; theme change also dispatches `floosy:lang` so app.js re-renders the top bar (met, by code reading).
+- Default currency: `settings.update({default_currency}).eq('id', true)` then `dataChanged()` (met; Overview conversion depends on 028).
+- Rates: table from `v_month_rates` (cached `load()`), source from a `fx_rates` select; Add = insert, Edit = update, always source 'manual'; "Estimate: uses …" / "No rate" chips; regex validation `>0`, max 4 decimals, inline error; no delete control (met).
+- Estimate flag clears after save via `dataChanged()` which invalidates the cache and re-renders.
+- Unverified: no browser run, no live API. Only `node --check` passed. 375/1280, RTL, keyboard checked by structure only (native dialog, buttons, labelled fields).
+- Risk: months shown are only those in `v_monthly_totals` (a month with no transactions has no row, so no rate can be added for it). Theme change uses the `floosy:lang` event as a re-render hook.
+- Shared changes wanted: none. Optional: app.js could expose a `floosy:theme` event.

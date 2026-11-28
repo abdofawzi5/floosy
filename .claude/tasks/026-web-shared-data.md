@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 021 (schema live), 025
 - **Can run in parallel with:** 022, 034
 
@@ -28,3 +28,10 @@ One cached module that every screen uses for lookups and pickers, so disabled-it
 
 ## Result
 <!-- Filled by the agent when done. -->
+Files changed: `web/data.js` (new). Nothing else.
+- Cached `load()` (one parallel round of 5 queries; concurrent callers share one request; failures not cached); `invalidate()` and `floosy:data-changed` clear it. Met (by reading).
+- `pickable(list, keepId)` and `name(item, lang, marked)`; `marked=true` adds "(disabled)" / Arabic equivalent. Met.
+- Supabase errors thrown as `Error(message)`, none swallowed. Met.
+- Only `web/data.js` changed. Met.
+- `category/tag/userCategories/defaultCurrency/monthRate` read the cache, so call `await load()` first. `monthRate(month)` takes 'YYYY-MM' and returns the `v_month_rates` row.
+- Unverified: not run against the live API. `node --check` run on the file.

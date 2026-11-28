@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (unverified in browser)
 - **Depends on:** 026
 - **Can run in parallel with:** 027, 028, 033, 034, 035
 - **Supersedes:** 008 (with 032)
@@ -44,4 +44,7 @@ The searchable, filterable list grouped by day, with all the row states of the d
 - The detail dialog content (032). Bulk tagging, export, sorting.
 
 ## Result
-<!-- Filled by the agent when done. -->
+- Files: `web/screens/transactions.js`; appended one rule (`.tx-more`) to `web/style.css` under `/* ---- 031 transactions ---- */`. Stub dialog not created (032 owns it): rows lazy-import `../dialogs/transaction-detail.js` and call `open(id)`; a missing module is ignored.
+- Criteria: filters server-side (month, search, category, account, tag incl. "No tag", Show x6): coded, not run. Search value is double-quoted with LIKE wildcards (`% _ \`) and quotes escaped, `*` mapped to `_`: node-checked pattern only. Load more: range from loaded count, ordered by occurred_at then id, de-duplicated by id: coded. Text via h()/textContent only: XSS case holds by construction. 375/420 icon hiding uses existing CSS. Rows are `<button>`, so Enter/Space work. Not met/unverified: no browser, no live API, so nothing run; EN/AR and light/dark unseen.
+- Notes: "N shown" = exact count from the first page. Tag sum pages through `spend_amount` 1000 rows at a time. URL params `category`, `show` (all|exp|cash|usd|pend|mov), `tag` (id or `_none`), `month` preset filters; filters persist across data-changed re-renders while params are unchanged.
+- Shared changes wanted: `web/ui.js` `tagChip` reads `tag.name_en`, but the `tags` table column is `name` (I pass an adapted copy locally). `categoryChip` has the same `name_en` issue. Also the route params for Overview drill-down (028) must use the `show` values above.

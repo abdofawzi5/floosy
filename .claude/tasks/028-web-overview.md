@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** built, unverified in browser
 - **Depends on:** 026
 - **Can run in parallel with:** 027, 031, 033, 034, 035
 - **Supersedes:** 007 (with 029, 030)
@@ -44,4 +44,14 @@ The Overview screen without the four charts: month picker, hero, salary, left af
 - Drawing the charts (029, 030). Budget editing.
 
 ## Result
-<!-- Filled by the agent when done. -->
+Files: web/screens/overview.js, overview-calc.js (pure, with selfCheck()), overview-charts-trend.js and overview-charts-category.js (stubs), plus one appended CSS rule (`/* ---- 028 overview ---- */`, h3 in notices).
+Checks: `node --check` on all four files; `selfCheck()` passes.
+Criteria (none verified against live data or in a browser):
+- Figures equal v_monthly_totals: built from those columns; not compared. UNVERIFIED.
+- What counts adds to hero; ATM only under Money moving: by construction. UNVERIFIED visually.
+- USD own / estimated / missing: three branches coded (info, warn, warn card with Add rate and Switch to EGP). UNVERIFIED.
+- EN/AR, light/dark, 375/1280, keyboard picker: uses shared monthPicker and existing CSS. UNVERIFIED.
+- Only the four files: yes, plus the CSS append.
+Chart mounts: two `div.full.grid.ov` slots (trend, category); each render(el, data) gets the contract from the task (`categories` = all categories rows; `rate` null in EGP mode).
+Notes: v_spending query uses `.limit(5000)`; foreign label uses v_spending `currency` and pending keys. Month with `tx_count` 0 shows empty state even if salary exists. Review link `#review`; pending link `#transactions?show=pending&month=YYYY-MM` needs 031 to read those params.
+Shared changes wanted: none.

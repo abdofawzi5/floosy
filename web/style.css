@@ -412,3 +412,17 @@ button.lg-row:hover{background:var(--muted-bg)}
 main:focus-visible{outline:none}
 .login-c h1{font-size:28px}
 .nav-btn{display:flex;justify-content:flex-start;gap:8px;padding:0 12px;width:100%}
+/* ---- 033 review ---- */
+.rv-sub{margin-block-end:16px}
+.rv-all{margin-block-end:12px}
+.rv-check{display:inline-flex;align-items:center;gap:8px;min-width:44px;min-height:44px;cursor:pointer;margin:-10px}
+.rv-all .rv-check{margin:0}
+.rv-check input[type=checkbox]{width:24px;height:24px;margin:10px;accent-color:var(--color-primary)}
+.rv-all .rv-check input[type=checkbox]{margin:10px 0}
+.rv .head{align-items:center}
+
+/* ---- 031 transactions ---- */
+.tx-more{margin-block-start:8px}
+
+/* ---- 028 overview ---- */
+.ov .notice h3{font-size:16px;font-weight:600;margin-block-end:2px}

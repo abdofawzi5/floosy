@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (unverified live)
 - **Depends on:** 026
 - **Can run in parallel with:** 028, 031, 033, 034, 035
 
@@ -32,7 +32,11 @@ The global "Add cash expense" dialog, plus edit and delete of manual rows, writi
 - Tags in this dialog (tags are set in the transaction detail, 032). Other currencies.
 
 ## Result
-<!-- Filled by the agent when done. -->
+- **Files:** `web/dialogs/cash-expense.js` only (no CSS added; existing .field/.input/.err/.pv/.dlg-* classes suffice).
+- **Built:** `open({id})` add/edit in shared `#dlg`; fields amount/date/where/category (pickable expense+installment, preview chip)/note; inline validation with `aria-invalid`, icon error, focus first bad field; insert/update/delete with `.select('id')` so a 0-row result (RLS) counts as failure; Supabase error shown in dialog, dialog stays open; success: close, toast, `floosy:data-changed`. Delete confirm swaps dialog content (Cancel returns to edit).
+- **Criteria:** code-complete for all 5. `node --check` passes. NOT verified: live add/edit/delete against DB, "Manual" chip in `v_transactions`, 375/1280, EN/AR, light/dark, Esc/focus return (no browser or live API run).
+- **Notes:** edit of a non-manual id shows an error banner. Edit keeps a current category visible even if disabled (pickable keepId) or outside the expense list. Language switch while open is not re-rendered.
+- **Shared changes wanted:** none.
 
 ## Note from 015 (2026-11-28)
 The category picker in the cash form must offer only expense and installment categories. A cash expense filed under a cash, transfer or income category drops out of spending.

@@ -235,3 +235,38 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: user ran sync after applying 004-008.
 - Result: 150/150 pending dates filled; 32 pre-2024-03-02 rows stay pending (hand rate); 10 early months have no USD rate.
 - Next: commit; publishable key into web/config.js; remaining web tasks.
+
+## 2026-11-28 19:19 — executor — 026
+- Did: added web/data.js (cached shared lookups, pickers, disabled rules).
+- Result: all criteria met by reading; node --check run; not run live.
+- Next: screens (022, 034) use it.
+
+## 2026-11-28 19:24 — executor — 033
+- Did: rewrote web/screens/review.js (assign, bulk, rule) and appended review CSS.
+- Result: node --check ok; not browser/live tested.
+- Next: verify in browser; categoryChip name_en vs name mismatch in ui.js.
+
+## 2026-11-28 19:24 — executor — 027
+- Did: built web/dialogs/cash-expense.js (add/edit/delete cash expense dialog)
+- Result: node --check ok; not run live/in browser
+- Next: tester/verifier check live + EN/AR + sheet/modal
+
+## 2026-11-28 19:24 — executor — 035
+- Did: settings screen (appearance, default currency, USD rates table + rate dialog), catalog stub
+- Result: node --check ok; not run in browser
+- Next: 036 fills settings-catalog.js; browser check
+
+## 2026-11-28 19:25 — executor — 031
+- Did: built transactions list screen (server-side filters, paging, tag sum, row states)
+- Result: node --check ok; not run in browser
+- Next: 032 detail dialog; review; ui.js tagChip name_en vs name
+
+## 2026-11-28 19:25 — executor — 028
+- Did: Overview screen (hero, salary, left, notices, What counts, Money moving, USD conversion), overview-calc.js with self-check, chart stubs and two mount slots.
+- Result: node --check ok, calc self-check passes; no live checks (browser, real data) done.
+- Next: 029/030 fill the chart stubs; verifier checks criteria in browser.
+
+## 2026-11-28 19:26 — manager — wave 027/028/031/033/035
+- Did: 5 executors in parallel; then fixed ui.js chip names (name not name_en) and overview pending link (show=pend).
+- Result: all files pass node --check; nothing run in a browser yet.
+- Next: user tries screens in browser; then 029, 030, 032, 036.
