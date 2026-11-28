@@ -1,0 +1,8 @@
+# secrets and personal data — never commit
+mac-sync/config.json
+mac-sync/.sync_state.json
+mac-sync/report.html
+__pycache__/
+.DS_Store
+graphify-out/
+.serena/cache/

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Floosy dashboard — prototype</title><link rel="stylesheet" href="prototype.css"></head>
+<body>
+<div class="proto"><strong>PROTOTYPE · made-up data</strong>
+  <label for="st" style="margin:0">Screen state</label>
+  <select id="st"><option value="normal">Normal</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Error</option></select>
+  <span id="stHint" class="small"></span></div>
+
+<!-- LOGIN -->
+<section id="login" class="login" hidden>
+  <h1>Floosy</h1>
+  <div id="loginErr" class="alert err" role="alert" hidden></div>
+  <form id="loginForm" novalidate>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="emailHelp"><div id="emailHelp" class="small muted">We email you a one-time sign-in link. No password.</div></div>
+    <button class="primary" style="width:100%" id="sendBtn">Send magic link</button>
+    <p class="small muted">Prototype: an email containing "error" shows the error state.</p>
+  </form>
+  <div id="loginSent" hidden>
+    <div class="alert okay" role="status"><strong>Check your email.</strong> We sent a sign-in link to <span id="sentTo" class="num"></span>. It expires in 15 minutes.</div>
+    <button id="resend">Send again</button> <button class="link" id="changeEmail">Use a different email</button>
+    <p><button class="link" id="fakeOpen">Prototype: simulate clicking the link</button></p>
+  </div>
+</section>
+
+<!-- APP -->
+<div class="app" id="app" hidden>
+<nav class="nav" aria-label="Main">
+  <div class="brand">Floosy</div>
+  <a href="#review" data-r="review"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Review<span class="badge" id="revBadge">5</span></a>
+  <a href="#overview" data-r="overview"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Overview</a>
+  <a href="#transactions" data-r="transactions"><svg viewBox="0 0 24 24"><path d="M7 7h13M7 7l3-3M7 7l3 3M17 17H4M17 17l-3-3M17 17l-3 3"/></svg>Transactions</a>
+  <a href="#subscriptions" data-r="subscriptions"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>Subscriptions</a>
+  <a href="#login" class="out" id="signout"><svg viewBox="0 0 24 24"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg>Sign out</a>
+</nav>
+<main id="main"></main>
+</div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const egp=n=>'EGP '+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const CATS=[['groceries','Groceries'],['eating_out','Eating out'],['transport','Transport'],['subscriptions','Subscriptions'],['shopping','Shopping'],['health','Health'],['bills','Bills'],['uncategorised','Uncategorised']];
+const catName=id=>(CATS.find(c=>c[0]===id)||[0,id])[1];
+const catOpts=(sel)=>CATS.filter(c=>c[0]!=='uncategorised').map(c=>`<option value="${c[0]}"${c[0]===sel?' selected':''}>${c[1]}</option>`).join('');
+const KIND_LABEL={charge:'Charge',refund:'Refund',declined:'Declined',atm:'ATM',xfer_out:'Transfer out',xfer_in:'Transfer in',salary:'Salary',card_payment:'Card repayment'};
+
+/* ---- sample data (all invented) ---- */
+let REVIEW=[
+ {id:'TEST SHOP 1',n:14,total:4820,last:'2026-11-26',sms:'TEST BANK: Purchase of EGP 120.00 at TEST SHOP 1 on card ending 0000.'},
+ {id:'TEST CAFE 7',n:9,total:1260,last:'2026-11-27',sms:'TEST BANK: Purchase of EGP 85.00 at TEST CAFE 7 on card ending 0000.'},
+ {id:'TESTPAY MARKET 3',n:6,total:940,last:'2026-11-20',sms:'TEST BANK: Purchase of EGP 150.00 at TESTPAY MARKET 3 on card ending 0000.'},
+ {id:'ATM · TEST BRANCH',n:3,total:600,last:'2026-11-12',sms:'TEST BANK: Withdrawal of EGP 200.00 at ATM TEST BRANCH.'},
+ {id:'TEST CLINIC 2',n:2,total:450,last:'2026-11-03',sms:'TEST BANK: Purchase of EGP 225.00 at TEST CLINIC 2 on card ending 0000.'}];
+const MONTHS={'2026-11':{label:'November 2026',day:28,days:30,salary:30000,xin:3500,cash:2000,xout:4000,card:5000,cats:{groceries:4200,eating_out:3100,transport:900,subscriptions:640,shopping:1850,health:250,bills:1980}},
+ '2026-10':{label:'October 2026',day:31,days:31,salary:30000,xin:1200,cash:1500,xout:2500,card:4200,cats:{groceries:3900,eating_out:2300,transport:1100,subscriptions:620,shopping:1200,health:600,bills:1680}}};
+const BUDGET={groceries:6000,eating_out:2500,transport:1500,subscriptions:800,shopping:null,health:1000,bills:2000};
+let TX=[
+ ['t1','2026-11-27','CIB:0000','charge','TEST CAFE 7','eating_out',85,''],['t2','2026-11-26','CIB:0000','charge','TEST SHOP 1','uncategorised',120,''],
+ ['t3','2026-11-25','HSBC:1111','charge','TEST SUPERMARKET 2','groceries',640.5,'Weekly shop'],['t4','2026-11-24','CIB:0000','refund','TEST SUPERMARKET 2','groceries',40,''],
+ ['t5','2026-11-23','CIB:0000','declined','TEST STREAM PLUS','subscriptions',99,''],['t6','2026-11-20','HSBC:1111','atm','ATM · TEST BRANCH','cash',500,''],
+ ['t7','2026-11-15','CIB:0000','xfer_out','—','transfer_out',1500,'Rent share'],['t8','2026-11-10','CIB:0000','xfer_in','—','transfer_in',3500,''],
+ ['t9','2026-11-01','CIB:0000','salary','—','salary',30000,''],['t10','2026-11-05','CIB:0000','card_payment','—','card_repayment',5000,''],
+ ['t11','2026-11-04','CIB:0000','charge','TEST RIDES 4','transport',74,''],['t12','2026-10-29','HSBC:1111','charge','TEST UTILITIES','bills',980,'']
+].map(a=>({id:a[0],date:a[1],acct:a[2],kind:a[3],merchant:a[4],cat:a[5],amt:a[6],note:a[7]}));
+const SUBS=[
+ {m:'TEST STREAM PLUS',cur:'EGP',amt:99,monthly:99,next:'2026-12-01',status:'Active',prev:79},
+ {m:'TEST CLOUD STORAGE',cur:'USD',amt:2.99,monthly:2.99,next:'2026-12-03',status:'Active'},
+ {m:'TEST MUSIC APP',cur:'EGP',amt:60,monthly:60,next:'2026-12-14',status:'Active'},
+ {m:'TEST CODE TOOL',cur:'USD',amt:120,monthly:10,next:'2027-03-02',status:'Active',cycle:'yearly'},
+ {m:'TEST GYM CLUB',cur:'EGP',amt:450,monthly:450,next:'2026-11-30',status:'Failing (declined)'},
+ {m:'TEST NEWS DAILY',cur:'EGP',amt:50,monthly:50,next:'2026-10-20',status:'Probably stopped'}];
+const TODAY=new Date('2026-11-28'); const daysTo=d=>Math.round((new Date(d)-TODAY)/864e5);
+
+/* ---- state ---- */
+const st=()=>$('#st').value; let month='2026-11', sel=new Set(), editing=null, filters={month:'all',acct:'all',cat:'all',kind:'all',q:''};
+const skel=n=>Array(n).fill('<div class="skel" aria-hidden="true"></div>').join('')+'<p class="sr" role="status">Loading…</p>';
+const errBox=(what)=>`<div class="card state-error" role="alert"><h2>Couldn't load ${what}</h2><p class="muted">Check your connection and try again. Your data is safe.</p><button class="primary" onclick="route()">Try again</button></div>`;
+const empty=(t,p)=>`<div class="card state-empty"><h2>${t}</h2><p class="muted">${p}</p></div>`;
+const gate=(what,emptyHtml,isEmpty)=>st()==='loading'?skel(4):st()==='error'?errBox(what):(st()==='empty'||isEmpty)?emptyHtml:null;
+
+/* ---- screens ---- */
+const SCREENS={
+review(){
+  const g=gate('the review inbox',empty('All caught up','Every merchant has a category. New ones appear here after the next sync.'),!REVIEW.length); 
+  $('#revBadge').textContent=REVIEW.length; $('#revBadge').hidden=!REVIEW.length;
+  if(g)return `<h1>Review</h1>${g}`;
+  const rows=REVIEW.map(r=>`<li class="card" data-id="${r.id}">
+   <div class="row"><input type="checkbox" class="pick" aria-label="Select ${r.id}" ${sel.has(r.id)?'checked':''}>
+    <div class="grow"><h3 class="num">${r.id}</h3><div class="small muted">${r.n} charges · last seen ${r.last}</div></div>
+    <div class="kpi num" style="font-size:1.125rem">${egp(r.total)}</div></div>
+   <details><summary>Example SMS</summary><div class="sms">${r.sms}</div></details>
+   <div class="row"><div class="grow"><label for="c-${r.id}">Category</label><select id="c-${r.id}" class="catsel"><option value="">Choose category…</option>${catOpts()}</select></div>
+    <button class="primary assign" disabled>Assign</button><button class="link mkrule" aria-expanded="false">Make rule</button></div>
+   <div class="edit rule" hidden style="margin-top:12px"><label for="p-${r.id}">Rule pattern (matches merchants containing this text)</label>
+    <input id="p-${r.id}" class="num" value="${r.id}"><div class="small muted" style="margin:4px 0 8px">Future merchants matching this pattern get the category above automatically.</div>
+    <button class="primary saverule" disabled>Save rule and assign</button></div></li>`).join('');
+  return `<h1>Review</h1><p class="muted">${REVIEW.length} merchants need a category, biggest spend first. One choice re-labels all past and future charges.</p>
+   <div class="row" style="margin-bottom:8px"><label class="row" style="margin:0"><input type="checkbox" id="all"> Select all</label></div>
+   <ul style="list-style:none;padding:0;margin:0">${rows}</ul>
+   <div class="bulk row" id="bulk" ${sel.size?'':'hidden'}><strong id="bulkN">${sel.size} selected</strong>
+    <label class="sr" for="bulkCat">Category for selected</label><select id="bulkCat"><option value="">Choose category…</option>${catOpts()}</select>
+    <button class="primary" id="bulkGo" disabled>Assign to selected</button><button id="bulkClear">Clear</button></div>`;
+},
+overview(){
+  const m=MONTHS[month], keys=Object.keys(MONTHS).sort(), i=keys.indexOf(month), prev=MONTHS[keys[i-1]];
+  const picker=`<div class="row" role="group" aria-label="Month"><button id="pm" aria-label="Previous month" ${i===0?'disabled':''}>‹</button>
+   <label class="sr" for="mp">Month</label><select id="mp" style="width:auto">${keys.map(k=>`<option value="${k}" ${k===month?'selected':''}>${MONTHS[k].label}</option>`).join('')}</select>
+   <button id="nm" aria-label="Next month" ${i===keys.length-1?'disabled':''}>›</button></div>`;
+  const g=gate('this month',empty('No spending this month','Nothing recorded for '+m.label+' yet.'),false);
+  if(g)return `<h1>Overview</h1>${picker}<div style="margin-top:16px">${g}</div>`;
+  const exp=Object.values(m.cats).reduce((a,b)=>a+b,0), net=m.salary-exp, pexp=prev?Object.values(prev.cats).reduce((a,b)=>a+b,0):null;
+  const fc=exp/m.day*m.days, partial=m.day<m.days;
+  const d=(cur,pv,goodDown)=>{if(pv==null)return '<span class="small muted">No previous month</span>';const x=cur-pv,p=pv?Math.abs(x/pv*100).toFixed(0):0;const good=goodDown?x<=0:x>=0;return `<span class="small ${good?'pos':'neg'}">${x>=0?'▲':'▼'} ${p}% vs last month (${x>=0?'+':'−'}${egp(Math.abs(x))})</span>`};
+  const bars=Object.entries(m.cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{const b=BUDGET[c];const over=b&&v>b;const pct=b?Math.min(100,v/b*100):100;
+   return `<li style="margin-bottom:16px"><div class="row"><strong>${catName(c)}</strong>${over?'<span class="chip bad">Over budget by '+egp(v-b)+'</span>':''}<span class="right num">${egp(v)}${b?' of '+egp(b):''}</span></div>
+   <div class="bar ${over?'over':b?'':'none'}" role="img" aria-label="${catName(c)}: ${b?Math.round(v/b*100)+'% of budget':'no budget set'}"><i style="width:${pct}%"></i></div>
+   ${b?'':'<div class="small muted">No budget set</div>'}</li>`}).join('');
+  return `<h1>Overview</h1>${picker}
+  <div class="grid g2" style="margin-top:16px">
+   <div class="card"><div class="small muted">Income (salary)</div><div class="kpi num">${egp(m.salary)}</div>${d(m.salary,prev&&prev.salary)}</div>
+   <div class="card"><div class="small muted">Expenses</div><div class="kpi num">${egp(exp)}</div>${d(exp,pexp,true)}</div>
+   <div class="card"><div class="small muted">Net (salary − expenses)</div><div class="kpi num ${net>=0?'pos':'neg'}">${net<0?'−':''}${egp(Math.abs(net))}</div>${d(net,prev&&prev.salary-pexp)}</div>
+   <div class="card"><div class="small muted">Forecast, month end</div>${partial?`<div class="kpi num">${egp(fc)}</div><span class="small muted">Day ${m.day} of ${m.days}, at current pace</span>`:'<div class="kpi">Month closed</div><span class="small muted">Final expenses shown at left</span>'}</div>
+  </div>
+  <div class="card"><h2>Other money movement <span class="small muted">(not income, not expense)</span></h2>
+   <table class="stack"><tbody>
+    <tr><td data-l="">Incoming transfers</td><td class="r num" data-l="">${egp(m.xin)}</td></tr>
+    <tr><td>Cash withdrawals</td><td class="r num">${egp(m.cash)}</td></tr>
+    <tr><td>Outgoing transfers</td><td class="r num">${egp(m.xout)}</td></tr>
+    <tr><td>Card repayments</td><td class="r num">${egp(m.card)}</td></tr></tbody></table>
+   <p class="small muted" style="margin-bottom:0">Cash, transfers and card repayments are excluded from expenses so nothing is counted twice.</p></div>
+  <div class="card"><h2>Spending by category</h2><ul style="list-style:none;padding:0;margin:0">${bars}</ul></div>`;
+},
+transactions(){
+  const g=gate('transactions',empty('No transactions','Nothing yet. Run the Mac sync to bring messages in.'),false);
+  const f=filters, months=[...new Set(TX.map(t=>t.date.slice(0,7)))];
+  const bar=`<form class="card toolbar" role="search" id="flt"><div class="grid g2" style="gap:12px">
+   <div><label for="fm">Month</label><select id="fm"><option value="all">All months</option>${months.map(x=>`<option ${f.month===x?'selected':''}>${x}</option>`).join('')}</select></div>
+   <div><label for="fa">Account</label><select id="fa"><option value="all">All accounts</option>${['CIB:0000','HSBC:1111'].map(x=>`<option ${f.acct===x?'selected':''}>${x}</option>`).join('')}</select></div>
+   <div><label for="fc">Category</label><select id="fc"><option value="all">All categories</option>${CATS.map(c=>`<option value="${c[0]}" ${f.cat===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select></div>
+   <div><label for="fk">Kind</label><select id="fk"><option value="all">All kinds</option>${Object.entries(KIND_LABEL).map(([k,v])=>`<option value="${k}" ${f.kind===k?'selected':''}>${v}</option>`).join('')}</select></div>
+   <div><label for="fq">Merchant search</label><input id="fq" type="search" value="${f.q}" placeholder="e.g. TEST CAFE"></div></div></form>`;
+  if(st()==='loading'||st()==='error')return `<h1>Transactions</h1>${g}`;
+  const list=st()==='empty'?[]:TX.filter(t=>(f.month==='all'||t.date.startsWith(f.month))&&(f.acct==='all'||t.acct===f.acct)&&(f.cat==='all'||t.cat===f.cat)&&(f.kind==='all'||t.kind===f.kind)&&t.merchant.toLowerCase().includes(f.q.toLowerCase()));
+  const rows=list.map(t=>{const neg=['charge','atm','xfer_out','card_payment'].includes(t.kind);
+   return `<tr data-id="${t.id}"><td data-l="Date" class="num">${t.date}</td><td data-l="Merchant"><strong class="num">${t.merchant}</strong>${t.note?`<div class="small muted">${t.note}</div>`:''}</td>
+   <td data-l="Category">${t.cat==='uncategorised'?'<span class="chip warn">Uncategorised</span>':catName(t.cat)}</td><td data-l="Kind"><span class="chip ${t.kind==='declined'?'bad':t.kind==='salary'||t.kind==='refund'?'ok':''}">${KIND_LABEL[t.kind]}</span></td>
+   <td data-l="Account" class="num">${t.acct}</td><td data-l="Amount" class="r num ${t.kind==='declined'?'muted':neg?'':'pos'}">${neg?'−':t.kind==='declined'?'':'+'}${egp(t.amt)}</td>
+   <td><button class="edit-btn" aria-label="Edit ${t.merchant} on ${t.date}">Edit</button></td></tr>
+   ${editing===t.id?`<tr><td colspan="7"><div class="edit grid g2"><div><label for="eo">Category override</label><select id="eo"><option value="">No override (use merchant category)</option>${catOpts(t.cat)}</select></div>
+    <div><label for="en">Note</label><input id="en" value="${t.note}" maxlength="120"></div>
+    <div class="row"><button class="primary" id="esave">Save</button><button id="ecancel">Cancel</button></div></div></td></tr>`:''}`}).join('');
+  return `<h1>Transactions</h1>${bar}<p class="small muted" role="status">${list.length} shown</p>
+   ${list.length?`<div class="card" style="padding:0 8px"><table class="stack"><thead><tr><th>Date</th><th>Merchant</th><th>Category</th><th>Kind</th><th>Account</th><th class="r">Amount</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
+   :empty('No matching transactions','Try clearing a filter.')}`;
+},
+subscriptions(){
+  const g=gate('subscriptions',empty('No subscriptions found','Recurring charges appear here once the sync detects them.'),false);
+  if(g)return `<h1>Subscriptions</h1>${g}`;
+  const act=SUBS.filter(s=>s.status==='Active'), tot={};act.forEach(s=>tot[s.cur]=(tot[s.cur]||0)+s.monthly);
+  const fmt=(c,n)=>(c==='USD'?'USD ':'EGP ')+n.toLocaleString('en-US',{minimumFractionDigits:2});
+  const line=s=>`<li class="row" style="padding:8px 0;border-bottom:1px solid var(--soft)"><strong class="num grow">${s.m}</strong><span class="num">${fmt(s.cur,s.amt)}${s.cycle==='yearly'?' / yr':''}</span><span class="small muted">${s.next} (${daysTo(s.next)}d)</span></li>`;
+  const sec=(t,items,none)=>`<div class="card"><h2>${t}</h2>${items.length?`<ul style="list-style:none;padding:0;margin:0">${items.join('')}</ul>`:`<p class="muted" style="margin:0">${none}</p>`}</div>`;
+  const w=n=>act.filter(s=>daysTo(s.next)>=0&&daysTo(s.next)<=n).map(line);
+  return `<h1>Subscriptions</h1>
+  <div class="grid g2"><div class="card"><div class="small muted">Monthly cost (active)</div>${Object.entries(tot).map(([c,n])=>`<div class="kpi num">${fmt(c,n)}</div>`).join('')}<div class="small muted">Per currency, never summed together. Yearly plans divided by 12.</div></div>
+   <div class="card"><div class="small muted">Active subscriptions</div><div class="kpi">${act.length}</div></div></div>
+  ${sec('Needs attention',SUBS.filter(s=>/stopped|Failing/.test(s.status)).map(s=>`<li class="row" style="padding:8px 0;border-bottom:1px solid var(--soft)"><strong class="num grow">${s.m}</strong><span class="chip ${s.status[0]==='F'?'bad':'warn'}">${s.status}</span><span class="num">${fmt(s.cur,s.amt)}</span></li>`),'Nothing stopped or failing.')}
+  ${sec('Price increases',SUBS.filter(s=>s.prev&&s.amt>s.prev).map(s=>`<li class="row" style="padding:8px 0;border-bottom:1px solid var(--soft)"><strong class="num grow">${s.m}</strong><span class="num muted">${fmt(s.cur,s.prev)} →</span><span class="num neg">${fmt(s.cur,s.amt)}</span><span class="chip bad">+${((s.amt/s.prev-1)*100).toFixed(0)}%</span></li>`),'No price increases.')}
+  ${sec('Renewing in the next 7 days',w(7),'Nothing renews this week.')}
+  ${sec('Renewing in the next 30 days',w(30),'Nothing renews this month.')}`;
+}};
+
+/* ---- router ---- */
+function route(){
+  const r=(location.hash||'#login').slice(1);
+  if(r==='login'||!SCREENS[r]){$('#login').hidden=false;$('#app').hidden=true;$('#stHint').textContent='Login states: use the form';return}
+  $('#login').hidden=true;$('#app').hidden=false;
+  $$('.nav a[data-r]').forEach(a=>a.dataset.r===r?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('#main').innerHTML=SCREENS[r](); bind(r); $('#stHint').textContent='';
+}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)}); $('#st').onchange=route;
+
+/* ---- login ---- */
+const showLogin=s=>{$('#loginForm').hidden=s!=='form';$('#loginSent').hidden=s!=='sent';if(s!=='err')$('#loginErr').hidden=true};
+$('#loginForm').onsubmit=e=>{e.preventDefault();const v=$('#email').value.trim(),er=$('#loginErr');
+  if(!/^\S+@\S+\.\S+$/.test(v)){er.textContent='Enter a valid email address, like you@example.com.';er.hidden=false;$('#email').setAttribute('aria-invalid','true');$('#email').focus();return}
+  $('#email').removeAttribute('aria-invalid');
+  if(/error/i.test(v)){er.textContent="We couldn't send the link. Check the address and try again, or wait a minute if you asked several times.";er.hidden=false;return}
+  er.hidden=true;$('#sentTo').textContent=v;showLogin('sent')};
+$('#resend').onclick=()=>$('#resend').textContent='Sent again ✓'; $('#changeEmail').onclick=()=>{showLogin('form');$('#email').focus()};
+$('#fakeOpen').onclick=()=>{location.hash='#review'}; $('#signout').onclick=()=>{showLogin('form')};
+
+/* ---- screen behaviour ---- */
+function bind(r){
+  const M=$('#main');
+  if(r==='review'){
+    const sync=()=>{$('#bulk').hidden=!sel.size;$('#bulkN').textContent=sel.size+' selected';$('#bulkGo').disabled=!$('#bulkCat').value};
+    const done=ids=>{REVIEW=REVIEW.filter(x=>!ids.includes(x.id));ids.forEach(i=>sel.delete(i));route()};
+    $$('.pick',M).forEach(c=>c.onchange=()=>{const id=c.closest('li').dataset.id;c.checked?sel.add(id):sel.delete(id);sync()});
+    $('#all',M)&&($('#all').onchange=e=>{REVIEW.forEach(x=>e.target.checked?sel.add(x.id):sel.delete(x.id));$$('.pick',M).forEach(c=>c.checked=e.target.checked);sync()});
+    $$('li.card',M).forEach(li=>{const id=li.dataset.id,cs=$('.catsel',li),a=$('.assign',li),sr=$('.saverule',li);
+      cs.onchange=()=>{a.disabled=sr.disabled=!cs.value};a.onclick=()=>done([id]);sr.onclick=()=>done([id]);
+      $('.mkrule',li).onclick=e=>{const b=$('.rule',li);b.hidden=!b.hidden;e.target.setAttribute('aria-expanded',!b.hidden)}});
+    $('#bulkCat')&&($('#bulkCat').onchange=sync,$('#bulkGo').onclick=()=>done([...sel]),$('#bulkClear').onclick=()=>{sel.clear();route()});
+  }
+  if(r==='overview'){const k=Object.keys(MONTHS).sort(),go=m=>{month=m;route()};
+    $('#mp').onchange=e=>go(e.target.value);$('#pm').onclick=()=>go(k[k.indexOf(month)-1]);$('#nm').onclick=()=>go(k[k.indexOf(month)+1])}
+  if(r==='transactions'){
+    const map={fm:'month',fa:'acct',fc:'cat',fk:'kind'};
+    $$('#flt select').forEach(s=>s.onchange=()=>{filters[map[s.id]]=s.value;editing=null;route()});
+    $('#fq').oninput=e=>{filters.q=e.target.value;editing=null;const p=e.target.selectionStart;route();const q=$('#fq');q.focus();q.setSelectionRange(p,p)};
+    $('#flt').onsubmit=e=>e.preventDefault();
+    $$('.edit-btn',M).forEach(b=>b.onclick=()=>{editing=b.closest('tr').dataset.id;route();$('#eo').focus()});
+    $('#ecancel')&&($('#ecancel').onclick=()=>{editing=null;route()});
+    $('#esave')&&($('#esave').onclick=()=>{const t=TX.find(x=>x.id===editing);if($('#eo').value)t.cat=$('#eo').value;t.note=$('#en').value;editing=null;route()});
+  }
+}
+route();
+</script>
+</body></html>

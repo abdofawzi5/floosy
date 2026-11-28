@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My spending</title>
+<style>
+.viz-root{color-scheme:light;--bg:#f6f5f2;--surface-1:#fcfcfb;--line:#e4e2dc;--text-primary:#0b0b0b;--text-secondary:#52514e;--muted:#8a8984;--series-1:#2a78d6;--good:#0a7d32;--warn:#b26b00;--bad:#c0392b}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--bg:#111110;--surface-1:#1a1a19;--line:#2e2d2b;--text-primary:#f0efec;--text-secondary:#c3c2b7;--muted:#8d8c86;--series-1:#3987e5;--good:#3fbf6a;--warn:#e0a030;--bad:#ef6b5e}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+.viz-root{background:var(--bg);color:var(--text-primary);min-height:100vh;padding:28px clamp(16px,4vw,48px) 64px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 4px}
+.sub{color:var(--text-secondary);margin:0 0 14px}
+.muted{color:var(--muted)}
+.wrap{max-width:1180px;margin:0 auto}
+.filters{display:flex;gap:8px;align-items:center;margin:18px 0 20px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-1)}
+.seg button{border:0;background:none;color:var(--text-secondary);padding:6px 12px;font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--text-primary);color:var(--surface-1)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:20px}
+.tile,.card{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.tile .k{color:var(--text-secondary);font-size:12.5px}
+.tile .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.tile .d{color:var(--muted);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+.card{margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:500;color:var(--text-secondary);font-size:12.5px;border-bottom:1px solid var(--line);padding:6px 8px}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.s-Active{color:var(--good)}.s-Failing{color:var(--warn)}.s-Probably{color:var(--muted)}
+.bars .row{display:grid;grid-template-columns:minmax(120px,190px) 1fr 110px;gap:10px;align-items:center;padding:3px 0;cursor:pointer;border-radius:6px}
+.bars .row:hover{background:color-mix(in srgb,var(--line) 50%,transparent)}
+.bars .row.sel{outline:1.5px solid var(--series-1)}
+.bars .lbl{color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars .track{height:14px}
+.bars .fill{height:14px;background:var(--series-1);border-radius:0 4px 4px 0;min-width:2px}
+.bars .val{text-align:right;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+svg text{fill:var(--text-secondary);font-size:11px}
+#tip{position:fixed;pointer-events:none;background:var(--text-primary);color:var(--surface-1);padding:6px 9px;border-radius:6px;font-size:12px;opacity:0;transition:opacity .08s;z-index:9;white-space:nowrap}
+input[type=search],select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-1);color:var(--text-primary)}
+.scroll{max-height:520px;overflow:auto}
+.neg{color:var(--good)}
+details summary{cursor:pointer;color:var(--text-secondary)}
+</style></head>
+<body><div class="viz-root"><div class="wrap">
+<h1>My spending</h1>
+<p class="sub" id="meta"></p>
+
+<div class="filters">
+  <span class="muted">Period</span>
+  <div class="seg" id="period">
+    <button data-m="1">This month</button><button data-m="3">3 months</button><button data-m="12" aria-pressed="true">12 months</button><button data-m="0">All time</button>
+  </div>
+</div>
+
+<div class="tiles" id="tiles"></div>
+
+<div class="card">
+  <h2>Subscriptions &amp; renewals</h2>
+  <p class="sub">Charges that repeat on a regular cycle. Apple and Google bills are split by amount because one bill can cover several subscriptions. The next date is estimated from your charge history.</p>
+  <div class="scroll"><table id="subs"></table></div>
+</div>
+
+<div class="grid2">
+  <div class="card"><h2>Spending by category</h2><p class="sub">Card purchases and cash withdrawals in EGP, minus refunds. Click a category to filter the transactions.</p><div class="bars" id="cats"></div></div>
+  <div class="card"><h2>Top merchants</h2><p class="sub">EGP, for the selected period</p><div class="bars" id="merch"></div></div>
+</div>
+
+<div class="card"><h2>Spending per month (EGP)</h2><p class="sub">Card purchases and cash withdrawals, minus refunds</p><div id="monthly"></div></div>
+
+<div class="card">
+  <h2>Transactions</h2>
+  <div class="filters" style="margin:8px 0 10px">
+    <input type="search" id="q" placeholder="Search merchant…">
+    <select id="catf"></select>
+    <span class="muted" id="count"></span>
+  </div>
+  <div class="scroll"><table id="txt"></table></div>
+</div>
+
+<div class="card"><details><summary>Money in &amp; out (transfers, card repayments, salary). These aren't counted as spending.</summary><div id="flows" style="margin-top:10px"></div></details></div>
+</div><div id="tip"></div></div>
+<script>
+const D = __DATA__;
+const fmt = (n, d=0) => n.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today = new Date(D.today);
+let months = 12, catSel = '';
+const tip = document.getElementById('tip');
+function showTip(e, h){tip.innerHTML=h;tip.style.opacity=1;tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY+12)+'px'}
+function hideTip(){tip.style.opacity=0}
+
+function since(){ if(!months) return '0000'; const d=new Date(today); if(months===1){d.setDate(1)} else d.setMonth(d.getMonth()-months); return d.toISOString().slice(0,10); }
+const SPEND = new Set(['charge','atm','refund']);
+const sign = r => r.kind==='refund' ? -1 : 1;
+function inPeriod(){ const s=since(); return D.tx.filter(r=>r.date>=s); }
+
+function tiles(rows){
+  const sp = rows.filter(r=>SPEND.has(r.kind));
+  const egp = sp.filter(r=>r.cur==='EGP').reduce((a,r)=>a+sign(r)*r.amt,0);
+  const usd = sp.filter(r=>r.cur==='USD').reduce((a,r)=>a+sign(r)*r.amt,0);
+  const span = months || Math.max(1, (today - new Date(D.tx[0].date))/2.63e9);
+  const active = D.subs.filter(s=>s.status!=='Probably stopped');
+  const subE = active.filter(s=>s.cur==='EGP').reduce((a,s)=>a+s.monthly,0);
+  const subU = active.filter(s=>s.cur==='USD').reduce((a,s)=>a+s.monthly,0);
+  const n30 = active.filter(s=>s.next && (new Date(s.next)-today)/864e5<=7).length;
+  const t = [
+    ['Spent (EGP)', 'EGP '+fmt(egp), usd? '+ USD '+fmt(usd,2)+' in foreign charges':''],
+    ['Monthly average', 'EGP '+fmt(egp/(months===1?1:span)), months===1?'month so far':'over the period'],
+    ['Active subscriptions', active.length, n30+' renewing in the next 7 days'],
+    ['Subscriptions per month', 'EGP '+fmt(subE), subU? '+ USD '+fmt(subU,2):''],
+  ];
+  document.getElementById('tiles').innerHTML = t.map(([k,v,d])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+}
+
+function bars(el, entries, onClick, sel){
+  const max = Math.max(...entries.map(e=>e[1]),1);
+  el.innerHTML = entries.map(([k,v,extra])=>`<div class="row${sel===k?' sel':''}" data-k="${esc(k)}" data-tip="${esc(k)}: EGP ${fmt(v)}${extra?' · '+esc(extra):''}"><span class="lbl">${esc(k)}</span><span class="track"><div class="fill" style="width:${Math.max(0,v)/max*100}%"></div></span><span class="val">${fmt(v)}</span></div>`).join('');
+  el.querySelectorAll('.row').forEach(r=>{
+    r.onmousemove=e=>showTip(e,r.dataset.tip); r.onmouseleave=hideTip;
+    if(onClick) r.onclick=()=>onClick(r.dataset.k);
+  });
+}
+
+function byKey(rows, key){
+  const m = {}, c = {};
+  rows.filter(r=>SPEND.has(r.kind)&&r.cur==='EGP').forEach(r=>{ const k=key(r); m[k]=(m[k]||0)+sign(r)*r.amt; c[k]=(c[k]||0)+(r.kind==='refund'?0:1); });
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,c[k]+' transactions']);
+}
+
+function monthly(){
+  const m = {};
+  D.tx.filter(r=>SPEND.has(r.kind)&&r.cur==='EGP').forEach(r=>{const k=r.date.slice(0,7); m[k]=(m[k]||0)+sign(r)*r.amt;});
+  const keys = Object.keys(m).sort().slice(-24);
+  const W=1080,H=220,pl=56,pb=22,pt=8, bw=(W-pl)/keys.length, max=Math.max(...keys.map(k=>m[k]));
+  const nice = Math.pow(10,Math.floor(Math.log10(max))); const top = Math.ceil(max/nice)*nice;
+  const y = v => pt+(H-pb-pt)*(1-v/top);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Monthly spending bar chart">`;
+  for(let i=0;i<=4;i++){const v=top*i/4; s+=`<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${fmt(v/1000)}k</text>`;}
+  keys.forEach((k,i)=>{ const v=Math.max(0,m[k]), x=pl+i*bw+bw*.18, w=bw*.64, h=H-pb-y(v);
+    s+=`<g class="mb" data-tip="${k}: EGP ${fmt(m[k])}"><rect x="${pl+i*bw}" y="${pt}" width="${bw}" height="${H-pb-pt}" fill="transparent"/><path d="M${x},${H-pb} v${-(h-4)} q0,-4 4,-4 h${w-8} q4,0 4,4 v${h-4} z" fill="var(--series-1)"/></g>`;
+    if(i%2===keys.length%2||keys.length<13) s+=`<text x="${pl+i*bw+bw/2}" y="${H-6}" text-anchor="middle">${k.slice(2).replace('-','/')}</text>`; });
+  s+='</svg>';
+  const el=document.getElementById('monthly'); el.innerHTML=s;
+  el.querySelectorAll('.mb').forEach(g=>{g.onmousemove=e=>showTip(e,g.dataset.tip);g.onmouseleave=hideTip;});
+}
+
+function subs(){
+  const rows = D.subs.map(s=>{
+    const days = s.next ? Math.round((new Date(s.next)-today)/864e5) : null;
+    const when = s.next ? `${s.next} <span class="muted">(${days<0?Math.abs(days)+'d overdue':days===0?'today':'in '+days+'d'})</span>` : '<span class="muted">—</span>';
+    return `<tr><td>${esc(s.name)}<div class="muted" style="font-size:12px">${esc(s.cat)}${s.card?' · card '+s.card:''}</div></td>
+      <td><span class="pill s-${s.status.split(' ')[0]}">${s.status}</span></td><td>${s.period}${s.per_cycle>1?` <span class="muted">×${s.per_cycle}</span>`:''}</td>
+      <td class="n">${s.cur} ${fmt(s.amt,2)}${s.change?`<div class="muted" style="font-size:12px">was ${esc(s.change.split(' → ')[0])}</div>`:''}</td>
+      <td>${when}</td><td class="muted">${s.last}</td><td class="n muted">${s.count}×</td></tr>`;}).join('');
+  document.getElementById('subs').innerHTML = `<tr><th>Service</th><th>Status</th><th>Cycle</th><th class="n">Amount</th><th>Next renewal</th><th>Last seen</th><th class="n">Charges</th></tr>`+rows;
+}
+
+function txTable(rows){
+  const q = document.getElementById('q').value.toLowerCase();
+  const list = rows.filter(r=>r.kind!=='xfer_out'&&r.kind!=='xfer_in'&&r.kind!=='card_payment'&&r.kind!=='salary')
+    .filter(r=>(!catSel||r.cat===catSel)&&(!q||r.m.toLowerCase().includes(q))).slice().reverse();
+  document.getElementById('count').textContent = list.length+' transactions';
+  document.getElementById('txt').innerHTML = `<tr><th>Date</th><th>Merchant</th><th>Category</th><th>Card</th><th class="n">Amount</th></tr>`+
+    list.slice(0,800).map(r=>`<tr><td class="muted">${r.date}</td><td>${esc(r.m||'ATM')}${r.kind==='declined'?' <span class="pill s-Failing">declined</span>':r.kind==='refund'?' <span class="pill s-Active">refund</span>':''}</td><td class="muted">${esc(r.cat)}</td><td class="muted">${r.card}</td><td class="n ${r.kind==='refund'?'neg':''}">${r.kind==='refund'?'−':''}${r.cur} ${fmt(r.amt,2)}</td></tr>`).join('');
+}
+
+function flows(rows){
+  const g={}; rows.filter(r=>r.cat==='Transfers & payments').forEach(r=>{const k={xfer_out:'Transfers out',xfer_in:'Transfers in',card_payment:'Credit-card repayments',salary:'Salary'}[r.kind]+' ('+r.cur+')'; g[k]=g[k]||[0,0]; g[k][0]+=r.amt; g[k][1]++;});
+  document.getElementById('flows').innerHTML = '<table><tr><th>Type</th><th class="n">Count</th><th class="n">Total</th></tr>'+Object.entries(g).map(([k,[v,c]])=>`<tr><td>${k}</td><td class="n">${c}</td><td class="n">${fmt(v)}</td></tr>`).join('')+'</table>';
+}
+
+function render(){
+  const rows = inPeriod();
+  tiles(rows);
+  bars(document.getElementById('cats'), byKey(rows, r=>r.cat), k=>{catSel = catSel===k?'':k; document.getElementById('catf').value=catSel; render();}, catSel);
+  bars(document.getElementById('merch'), byKey(rows, r=>r.m||'ATM cash').slice(0,15), k=>{document.getElementById('q').value=k; txTable(inPeriod());});
+  txTable(rows); flows(rows);
+}
+const cats = [...new Set(D.tx.map(r=>r.cat))].sort();
+document.getElementById('catf').innerHTML = '<option value="">All categories</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');
+document.getElementById('catf').onchange = e=>{catSel=e.target.value; render();};
+document.getElementById('q').oninput = ()=>txTable(inPeriod());
+document.querySelectorAll('#period button').forEach(b=>b.onclick=()=>{months=+b.dataset.m; document.querySelectorAll('#period button').forEach(x=>x.setAttribute('aria-pressed',x===b)); render();});
+document.getElementById('meta').textContent = `Built from ${fmt(D.nmsgs)} bank SMS (CIB, HSBC), ${D.tx[0].date} to ${D.tx[D.tx.length-1].date}. ${fmt(D.unparsed)} were OTPs, promotions or notices and were skipped. Generated ${D.today}.`;
+subs(); monthly(); render();
+</script></body></html>
