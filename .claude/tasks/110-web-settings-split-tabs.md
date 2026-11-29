@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (refactor inside one screen)
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 109, 058 (owns settings-catalog.js until done), 067 (edits settings.js currency control)
 - **Can run in parallel with:** 105–108, 120–125 designs
 
@@ -30,4 +30,11 @@ Split Settings into tabs using web/tabs.js: `settings.js` becomes the host; `set
 - New features.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Files: `web/screens/settings.js` (host, tabs.js, lazy per tab, destroy on re-render/leave), new `settings-view.js`, `settings-categories.js`, `settings-tags.js`, `settings-rates.js`, `settings-common.js` (shared dialog shell/field/row/enable-disable helpers + common strings, split out of the removed `settings-catalog.js`); `web/style.css` (110 block: panel spacing).
+- Catalog code moved unchanged; strings split into per-module `{en, ar}` tables. Features tab is in the host list with no module (empty panel until 111).
+- TODO(111): usd_view flag does not exist yet, so the USD segment is not disabled; marker comment in `settings-view.js`.
+- Checked: `node --check` on all settings files; script check that every `tr()` key exists in its table and en/ar keys match; no unused imports.
+- Needs human click-through: tab switching and deep link `#settings?tab=tags`, reload keeps tab, dialogs/pickers, theme/lang/currency, RTL, 375px.
+- Note: the router has no unmount hook, so host removes the tabs listener on re-render and on leaving `#settings`.
+
+- Fix after 112: segmented() got per-item `disabled` (ui.js), settings-view uses it gated on `flagsAvailable() && !isOn("usd_view")`; flag switch disabled during save (settings-features.js); tabs.js onHash comment. node --check ok.

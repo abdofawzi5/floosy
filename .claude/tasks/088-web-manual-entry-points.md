@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** simple   → model: haiku (file rename, import paths, two labels)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 087, 065 and 079 (own transactions.js), 032 and 079 (own transaction-detail.js)
 - **Can run in parallel with:** 093
 
@@ -23,4 +23,10 @@
 - Dialog behaviour (087).
 
 ## Result
-<!-- Filled by the agent when done. -->
+Renamed web/dialogs/cash-expense.js to manual-transaction.js (git mv); updated imports in app.js, overview.js, transactions.js, transaction-detail.js. Labels now "Add transaction"/"إضافة معاملة" (sidebar, fab, Overview button and empty body, Transactions empty-state button and body). Extra (manager): transaction-detail.js now uses shared confirmDelete and tagToggles (local confirm and toggle markup removed). Checks: node --check on all changed files; grep cash-expense in web/ is empty. Needs human click-through: detail Edit/Delete, tag toggles, add buttons. Note: Transactions has only the empty-state Add button, no toolbar Add (design lists one); not added, out of scope.
+
+### Fix after 090
+- format.js money() prints any 3-letter code as itself (EGP/USD unchanged); manual-transaction.js uses money(), amountText removed; detail deleted toast uses row.currency.
+- Save stays disabled until tag write ends; tag delete uses .select('tag_id') and 0 rows = failure; USD typed under Other gets the USD rate path; friendly tr('fail') banner (raw error to console.error).
+- Transactions list shows original amount for any foreign currency (chip.usd got optional currency arg in ui.js); toolbar Add button beside title (secondary, tr('add')).
+- Checked: node --check on changed files, web/*.check.mjs pass, money() EGP/USD/EUR/null in en+ar. Not clicked in a browser.

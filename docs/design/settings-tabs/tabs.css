@@ -1,0 +1,38 @@
+/* Settings tabs prototype (task 104). Extends ../dashboard/prototype.css; tokens only. */
+[data-theme="light"]{--color-background:#FBF8F3;--color-surface:#FFFFFF;--color-text:#17302B;--color-text-muted:#4F625D;--color-primary:#0B5D4F;color-scheme:light}
+[data-theme="dark"]{color-scheme:dark}
+main.wrap{max-width:760px;margin:0 auto;padding:16px 16px 64px}
+main.wrap.w375{max-width:375px;border-inline:1px dashed var(--color-border)}
+/* tablist: one row, scrolls sideways when it does not fit; no wrapping */
+.tabbar{border-block-end:1px solid var(--color-border);margin-block-end:16px}
+.tablist{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+.tab{position:relative;flex:none;min-height:48px;padding:8px 16px;border:0;background:transparent;color:var(--color-text-muted);
+  font-weight:500;cursor:pointer;white-space:nowrap;border-radius:var(--r-md) var(--r-md) 0 0}
+.tab:hover{background:var(--muted-bg);color:var(--color-text)}
+.tab[aria-selected="true"]{color:var(--color-primary);font-weight:600}
+.tab[aria-selected="true"]::after{content:"";position:absolute;inset-inline:8px;inset-block-end:0;height:3px;border-radius:3px 3px 0 0;background:var(--color-primary)}
+.tab:focus-visible{outline-offset:-3px}
+.tabpanel{outline:none}
+.tabpanel:focus-visible{outline:3px solid var(--color-primary);outline-offset:4px}
+.tabpanel>.card+.card,.tabpanel>.stack>.card{margin:0}
+/* rows */
+.frow{display:flex;align-items:center;gap:12px;padding:12px 0;border-block-start:1px solid var(--color-border)}
+.frow:first-child{border-block-start:0}
+.frow .l{flex:1;min-width:0;display:grid;gap:2px}
+.frow .nm{font-weight:600}
+.frow .ds{font-size:14px;color:var(--color-text-muted)}
+.frow .alt{font-size:12px;color:var(--color-text-muted)}
+.frow .ctl{flex:none;display:grid;justify-items:end;gap:2px}
+.frow .rowerr{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px;color:var(--err);margin-block-start:4px}
+.frow .rowerr .btn{min-height:44px}
+.sw[aria-busy="true"]{cursor:progress;opacity:.7}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--input-border);border-block-start-color:var(--color-primary);animation:spn .8s linear infinite;flex:none}
+@keyframes spn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.seg button[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.seg.lg{display:flex;width:100%;max-width:360px}
+.seg.lg button{flex:1}
+.cat-ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--tint);color:var(--color-primary);flex:none}
+.note-ph{font-size:14px;color:var(--color-text-muted)}
+.loc{display:inline-block;font-family:var(--font-mono);direction:ltr;unicode-bidi:isolate}
+@media (max-width:480px){.frow{align-items:flex-start}.sw .swl{min-width:0}}

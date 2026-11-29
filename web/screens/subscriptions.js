@@ -4,9 +4,10 @@ import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date, cairoToday } from '../format.js';
 import { bidi, stateLoading, stateEmpty, stateError, openDialog, toast, dataChanged, logoIcon, disclosure, chip } from '../ui.js';
-import { load, category, merchantName } from '../data.js';
+import { load, category, merchantName, isOn } from '../data.js';
 import { open as openTx } from '../dialogs/transaction-detail.js';
 import { groupStats } from './sub-group-calc.js';
+import { mountWatch } from './sub-watch.js';
 
 const T = {
   en: { title: 'Subscriptions', cost: 'Monthly cost', cost_h: 'Yearly plans counted as one twelfth. Currencies are not added together.', no_cost: 'No active subscriptions.',
@@ -142,16 +143,19 @@ function view(rows) {
     : r.status === FAILING ? h('span', { class: 'chip err' }, ico('x'), tr('failing'))
     : r.next_renewal && h('span', { class: 'chip tint', text: when(r.next_renewal, today) });
   const attn = s.attention.map(r => line(r, status(r)));
-  const inc = s.increases.map(r => line(r, h('span', { class: 'chip warn' }, ico('up'),
+  const incChip = r => h('span', { class: 'chip warn' }, ico('up'),
     h('span', {}, amt(r.previous_price, r.currency), ' → ', amt(r.amount, r.currency),
-      ` · ${Math.round((r.amount - r.previous_price) / r.previous_price * 100)}%`))));
+      ` · ${Math.round((r.amount - r.previous_price) / r.previous_price * 100)}%`));
+  const inc = s.increases.map(r => line(r, incChip(r)));
+  const watch = isOn('sub_watch'), watchHost = h('div', { class: 'stack' }); // flag off: no host content, no extra query
+  if (watch) mountWatch(watchHost, { rows, today, line, nameOf: merchantName, amt, per: r => r.cycle === 'Yearly' ? tr('year') : tr('month') });
   const ren = list => list.map(r => line(r, h('span', { class: 'chip tint', text: when(r.next_renewal, today) })));
-  const all = rows.slice().sort((a, b) => merchantName(a.merchant_id ?? a.id).localeCompare(merchantName(b.merchant_id ?? b.id))).map(r => line(r, status(r)));
+  const all = rows.slice().sort((a, b) => merchantName(a.merchant_id ?? a.id).localeCompare(merchantName(b.merchant_id ?? b.id))).map(r => line(r, [status(r), watch && s.increases.includes(r) && incChip(r)]));
   return h('div', { class: 'stack' },
     h('section', { class: 'card' }, h('h2', { text: tr('cost') }),
       costs.length ? h('div', { class: 'kpis' }, ...costs) : h('p', { class: 'muted', text: tr('no_cost') }),
       h('p', { class: 'small muted', text: tr('cost_h') })),
-    section(tr('attn'), attn, tr('none_attn')), section(tr('inc'), inc, tr('none_inc')),
+    watch && watchHost, section(tr('attn'), attn, tr('none_attn')), !watch && section(tr('inc'), inc, tr('none_inc')),
     section(tr('d7'), ren(s.in7), tr('none_7')), section(tr('d30'), ren(s.in30), tr('none_30')),
     section(tr('all'), all, tr('none_all')));
 }

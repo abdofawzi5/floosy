@@ -2,7 +2,7 @@
 
 - **Role:** tester
 - **Complexity:** normal   → model: sonnet (security tests: never below sonnet)
-- **Status:** todo
+- **Status:** done (compact file written and statically verified, NOT executed; manager runs it)
 - **Depends on:** 083, 073 (073 edits the same two files for 010)
 - **Can run in parallel with:** 087, 093, 094 (different files)
 
@@ -29,4 +29,7 @@ Embed migration 011 in both live test scripts (same live/embedded guard as 003..
 - Editing the migration (findings go back to 083). Applying (086).
 
 ## Result
-<!-- Filled by the agent when done. -->
+Method change (manager): compact `supabase/tests/live/011_check.sql` (675 lines, 50 KB; 011 embed is 288 lines of it) instead of editing `rls_check.sql` / `views_check.sql` (not touched). Same harness as `009_010_check.sql`: begin, deliberate `RLS_CHECK REPORT` error, rollback; live guard (`has_column_privilege(authenticated, transactions.account_id, INSERT)`) + verbatim embed; exact SQLSTATEs; ZZTEST data only. Needs 003..010 live.
+Covers: existing-row check from 083 (zero); owner insert of all 8 kinds x EGP / USD pending / USD hand rate (cash expense has no account), bank forced from account, merchant, categories, today, foreign cash expense, tag in same statement; ~28 rejected inserts (sms, declined, future P0001, amount, description, merchant 23503, account 23502, cash/account shape, api source 42501, rate shape, category rules, currency, explicit id 42501); ~45 owner edits (valid and rule-breaking); SMS rows (only category/note/rate; kind/amount/account/date/currency/merchant/description P0001; no delete); non-owner and anon on insert/update/delete/select/tag; v_review SMS-only; v_monthly_totals (card, foreign, cash, refunds, flows, pending), v_spending, v_transactions; ingest (4 rows, 81-char id -> display_name null, 80-char keeps it, control char and leading space null, rerun skips duplicates, bad token, grants); FX RPCs (manual USD pending listed, SMS EUR listed, manual EUR not listed; set_fx_rates fills 2, leaves manual EUR pending and hand rates unchanged; bad tokens raise; authenticated denied).
+Static checks: dollar-quote and single-quote balance scanned with a script (10 dollar blocks, balanced); embed byte-identical to the migration (python compare True). Not run: no SQL access. Expectations that depend on Postgres ordering (RLS check before constraints, so missing-account insert gives 23502 via the trigger-nulled bank, missing category on a spending row gives 42501 not 23503) are reasoned, not observed; a FAIL there may be a wrong expectation, not a migration bug. Window 2025-02-09..13: real rows deleted inside the transaction only.
+Open: 011 embed not added to the big files (not requested). `012_check.sql` exists (other task); README still names 009_010 only.

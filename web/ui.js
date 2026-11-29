@@ -81,7 +81,7 @@ export const chip = {
   manual: () => chipEl('gold', tr('manual')),
   declined: () => chipEl('err', tr('declined')),
   notExpense: () => chipEl('', tr('not_exp')),
-  usd: amount => chipEl('info', bidi(money(amount, 'USD', lang()))),
+  usd: (amount, cur = 'USD') => chipEl('info', bidi(money(amount, cur, lang()))), // original amount of a foreign row
   rate: (r, source) => chipEl('', '@ ', bidi(rate(r)), ` · ${tr(source === 'manual' ? 'src_manual' : 'src_api')}`),
   ratePending: () => chipEl('warn', ico('info'), tr('rate_pending')),
   disabled: () => chipEl('', tr('disabled')),
@@ -122,9 +122,9 @@ export function switchControl({ name, on = false, onChange }) {
   return btn;
 }
 
-// items: [{ value, label, lang? }]. Returns the group; onChange(value).
+// items: [{ value, label, lang?, disabled? }]. Returns the group; onChange(value).
 export function segmented(items, value, onChange, { label } = {}) {
-  const btns = items.map(it => h('button', { type: 'button', 'aria-pressed': String(it.value === value), lang: it.lang || null,
+  const btns = items.map(it => h('button', { type: 'button', 'aria-pressed': String(it.value === value), lang: it.lang || null, disabled: it.disabled || null, 'aria-disabled': it.disabled ? 'true' : null,
     on: { click: () => { btns.forEach((b, j) => b.setAttribute('aria-pressed', String(items[j].value === it.value))); onChange(it.value); } }, text: it.label }));
   return h('span', { class: 'seg', role: 'group', 'aria-label': label || null }, ...btns);
 }
@@ -149,4 +149,17 @@ export function disclosure(btn, panel, { open = false, onToggle } = {}) {
   const set = v => { btn.setAttribute('aria-expanded', String(v)); panel.hidden = !v; onToggle?.(v); };
   btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
   set(open);
+}
+
+// 087: toggle chips for choosing tags. tags: [{ id, name, ... }], selected: ids. onChange(Set of ids, toggledTag) after each click.
+export function tagToggles(tags, selected, onChange, { label } = {}) {
+  const on = new Set(selected);
+  return h('div', { class: 'chips', role: 'group', 'aria-label': label || null }, ...tags.map(g => {
+    const b = h('button', { type: 'button', class: 'tgl', 'data-t': g.id, 'aria-pressed': String(on.has(g.id)), on: { click: () => {
+      if (!on.delete(g.id)) on.add(g.id);
+      b.setAttribute('aria-pressed', String(on.has(g.id)));
+      onChange(new Set(on), g);
+    } } }, tagChip(g));
+    return b;
+  }));
 }

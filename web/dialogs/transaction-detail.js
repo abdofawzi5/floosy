@@ -3,7 +3,8 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, rate as fmtRate, date } from '../format.js';
-import { bidi, openDialog, toast, dataChanged, tagChip, categoryChip, chip } from '../ui.js';
+import { bidi, openDialog, toast, dataChanged, tagChip, categoryChip, chip, tagToggles } from '../ui.js';
+import { confirmDelete } from './confirm-delete.js';
 import { combobox } from '../combobox.js';
 import { load, category, tag, pickable, userCategories, merchantName } from '../data.js';
 
@@ -93,25 +94,21 @@ export async function open(id) {
   const paintTags = () => {
     const inh = new Set(row.inherited_tag_ids), hand = new Set(row.tag_ids.filter(x => !inh.has(x)));
     const all = allTags.filter(g => !g.disabled || hand.has(g.id));
-    const btns = all.map(g => {
-      const on = hand.has(g.id);
-      const b = h('button', { type: 'button', class: 'tgl', 'data-t': g.id, 'aria-pressed': String(on), on: { click: () => toggle(g, on, b) } }, tagChip(g));
-      return b;
-    });
+    const btns = tagToggles(all, hand, (_, g) => toggle(g, hand.has(g.id)), { label: tr('tags') });
     const inhChips = [...inh].map(id => tag(id)).filter(Boolean).map(g => {
       const c = category(row.category_id), cn = c ? (l === 'ar' && c.name_ar) || c.name : '';
       return h('span', { class: 'tgl-i' }, tagChip(g, { inherited: true, fromCategory: cn }), h('span', { class: 'muted', text: ` ${tr('from', { c: cn })}` }));
     });
     tagBox.replaceChildren(h('h3', { text: tr('tags') }), h('p', { class: 'muted', text: tr('tags_help') }),
-      h('div', { class: 'chips', role: 'group', 'aria-label': tr('tags') }, ...btns),
+      btns,
       inhChips.length > 0 && h('div', { class: 'stack' }, h('h3', { text: tr('from_cat') }), h('div', { class: 'chips' }, ...inhChips)));
   };
-  async function toggle(g, on, b) {
-    b.disabled = true;
+  async function toggle(g, on) {
+    tagBox.querySelectorAll('.tgl').forEach(b => { b.disabled = true; });
     const q = on ? db.from('transaction_tags').delete().eq('transaction_id', id).eq('tag_id', g.id).select('tag_id')
       : db.from('transaction_tags').insert({ transaction_id: id, tag_id: g.id }).select('tag_id');
     const { data, error } = await q;
-    if (error || !data?.length) { b.disabled = false; tagStatus.textContent = tr('tag_fail'); return; }
+    if (error || !data?.length) { paintTags(); tagStatus.textContent = tr('tag_fail'); return; }
     try { row = await fetchRow(id); } catch { /* keep the old state */ }
     paintTags();
     tagStatus.textContent = tr(on ? 'tag_off' : 'tag_on', { n: tagName(g) });
@@ -148,8 +145,8 @@ export async function open(id) {
     manual && categoryChip(category(row.category_id), l));
   form.append(...fields, usdNode, status,
     h('div', { class: 'dlg-f' },
-      manual && h('button', { class: 'btn btn-danger', type: 'button', on: { click: () => confirmDelete(id, row) } }, ico('trash'), tr('delete')),
-      manual && h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => import('./cash-expense.js').then(m => m.open({ id })) } }, ico('edit'), tr('edit')),
+      manual && h('button', { class: 'btn btn-danger', type: 'button', on: { click: () => askDelete(id, row) } }, ico('trash'), tr('delete')),
+      manual && h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => import('./manual-transaction.js').then(m => m.open({ id })) } }, ico('edit'), tr('edit')),
       h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => dlg().close() }, text: tr('cancel') }),
       manual ? null : save));
   paintTags();
@@ -157,16 +154,8 @@ export async function open(id) {
   openDialog(dlg());
 }
 
-function confirmDelete(id, row) {
-  const status = h('div');
-  const yes = h('button', { class: 'btn btn-danger', type: 'button', text: tr('del_yes'), on: { click: async () => {
-    status.replaceChildren(); yes.disabled = true;
-    const { data, error } = await db.from('transactions').delete().eq('id', id).select('id');
-    yes.disabled = false;
-    if (error || !data?.length) { status.replaceChildren(banner(error?.message || tr('fail_del'))); return; }
-    dlg().close(); toast(tr('deleted', { a: money(Number(row.amount), 'EGP', lang()) })); dataChanged();
-  } } });
-  shell(tr('del_q'), h('p', { text: tr('del_b') }), status,
-    h('div', { class: 'dlg-f' }, h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => open(id) }, text: tr('cancel') }), yes));
-  dlg().querySelector('.dlg-f .btn')?.focus();
+function askDelete(id, row) {
+  const L = { title: tr('del_q'), body: tr('del_b'), yes: tr('del_yes'), cancel: tr('cancel'), close: tr('close'), fail: tr('fail_del'),
+    done: tr('deleted', { a: money(Number(row.amount), row.currency, lang()) }) };
+  confirmDelete(id, { L, back: () => open(id), detail: h('p', { class: 'muted' }, bidi(money(Number(row.amount), row.currency, lang())), ` · ${row.description ?? ''}`) });
 }

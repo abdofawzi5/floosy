@@ -1,0 +1,19 @@
+// Ordered insight cards, each behind a feature flag. A card module is only imported when its flag is on.
+// A new card = one entry here: its flag (web/data.js FLAGS) and a loader whose module exports render(ctx) -> Node | null.
+import { h } from '../dom.js';
+import { isOn } from '../data.js';
+
+export const INSIGHTS = [
+  { flag: 'left_today', load: () => import('./left-today.js') },
+  { flag: 'usd_view', load: () => import('./usd-view.js') },
+  { flag: 'heatmap', load: () => import('./heatmap.js') },
+];
+
+// Returns the section, or null when no card is on (no heading, no spacing). A card that fails is skipped.
+export async function mountInsights(ctx) {
+  const cards = await Promise.all(INSIGHTS.filter(i => isOn(i.flag)).map(async i => {
+    try { return (await i.load()).render(ctx); } catch { return null; }
+  }));
+  const shown = cards.filter(Boolean);
+  return shown.length ? h('div', { class: 'insights' }, ...shown) : null;
+}

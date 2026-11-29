@@ -2,7 +2,7 @@
 
 - **Role:** designer
 - **Complexity:** normal   → model: sonnet (design inside the approved system)
-- **Status:** todo
+- **Status:** approved by delegation 2026-11-29 (owner waived review)
 - **Depends on:** 104 (approved)
 - **Can run in parallel with:** other design tasks 120–125, 151; any build task (writes only its design folder)
 
@@ -28,7 +28,7 @@ Design three Overview cards, each behind its own flag: left to spend today (`lef
 - Code in web/.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Added docs/design/overview-insights/DESIGN.md and prototype.html (cards, flags left_today/usd_view/heatmap, states, EN/AR, light/dark). Approval: delegated 2026-11-29 (owner waived review); DESIGN.md and prototype approved. Checked: node --check on script only. Needs human click-through at 375/1280, RTL, dark.
 
 ## Decided with the user (2026-11-29)
 - Left to spend today = sum of category monthly budgets minus this month's spending in those categories, divided by days left (today included). Categories without a budget are left out. No budgets set = the card shows how to set one.

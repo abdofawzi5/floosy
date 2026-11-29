@@ -2,7 +2,7 @@
 
 - **Role:** designer
 - **Complexity:** normal   → model: sonnet (design inside the approved system)
-- **Status:** todo
+- **Status:** approved by delegation 2026-11-29 (owner waived review)
 - **Depends on:** 104 (approved, Tags tab)
 - **Can run in parallel with:** other design tasks 120–125, 151; any build task (writes only its design folder)
 
@@ -26,4 +26,6 @@ Design adding a date range to a tag in Settings → Tags (flag `trip_tags`), e.g
 - Code in web/.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Designed in `docs/design/date-range-tags/` (DESIGN.md, prototype.html, drange.css, drange.js). Covers Tags dialog date range (native date inputs, validation, overlap allowed with notice, edit-impact warning, clear dates), row status chips, tag chip outside-range warning, transaction-dialog suggestion, flag-off behaviour (`trip_tags`: everything date-related hidden, dates kept), states, RTL, 375/1280, light/dark. Defaults chosen are listed in DESIGN.md "Decisions". Checked: node --check, headless Chrome screenshots. Needs human click-through: date keyboard entry, picker in RTL, flag-off and error states. Approval: by delegation 2026-11-29 (owner waived review); not seen by the user, manager to record in DESIGN.md.
+
+- Manager note 2026-11-29: approval recorded by delegation. Owner: "continue until you finish everything, don't wait for my approval or review".

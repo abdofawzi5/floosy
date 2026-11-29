@@ -13,7 +13,7 @@ const T = {
     all: 'All activity', exp: 'Expenses', cash: 'Cash expenses', usd: 'Dollar charges', pend: 'Waiting for a rate', mov: 'Money moving',
     all_cats: 'All categories', all_acc: 'All accounts', all_tags: 'All tags', no_tag: 'No tag', off: 'Disabled',
     n_shown: '{n} shown', tag_sum: 'Expenses shown: {a}', more: 'Load more', loading_more: 'Loading',
-    empty: 'No transactions in {m}', empty_b: 'Add a cash expense to get started.', add: 'Add cash expense',
+    empty: 'No transactions in {m}', empty_b: 'Add a transaction to get started.', add: 'Add transaction',
     none: 'No matching transactions', none_b: 'Try different filters.', clear: 'Clear filters', cash_paid: 'Paid in cash',
     k_charge: 'Card charge', k_refund: 'Refund', k_declined: 'Declined', k_atm: 'Cash withdrawal', k_xfer_out: 'Transfer out',
     k_xfer_in: 'Transfer in', k_salary: 'Salary', k_card_payment: 'Card payment', k_cash_expense: 'Cash expense', k_other: 'Transaction' },
@@ -21,7 +21,7 @@ const T = {
     all: 'كل النشاط', exp: 'المصروفات', cash: 'مصروفات نقدية', usd: 'مشتريات بالدولار', pend: 'بانتظار السعر', mov: 'أموال منقولة',
     all_cats: 'كل التصنيفات', all_acc: 'كل الحسابات', all_tags: 'كل الوسوم', no_tag: 'بدون وسم', off: 'معطّل',
     n_shown: '{n} معروضة', tag_sum: 'المصروفات المعروضة: {a}', more: 'عرض المزيد', loading_more: 'جارٍ التحميل',
-    empty: 'لا توجد معاملات في {m}', empty_b: 'أضف مصروفًا نقديًا للبدء.', add: 'إضافة مصروف نقدي',
+    empty: 'لا توجد معاملات في {m}', empty_b: 'أضف معاملة للبدء.', add: 'إضافة معاملة',
     none: 'لا توجد معاملات مطابقة', none_b: 'جرّب مرشحات أخرى.', clear: 'مسح المرشحات', cash_paid: 'مدفوع نقدًا',
     k_charge: 'عملية بالبطاقة', k_refund: 'استرداد', k_declined: 'مرفوضة', k_atm: 'سحب نقدي', k_xfer_out: 'تحويل صادر',
     k_xfer_in: 'تحويل وارد', k_salary: 'راتب', k_card_payment: 'سداد بطاقة', k_cash_expense: 'مصروف نقدي', k_other: 'معاملة' },
@@ -74,9 +74,9 @@ async function fetchSpend(f) {
 }
 
 const openDetail = id => import('../dialogs/transaction-detail.js').then(m => m.open(id)).catch(() => {}); // 032 provides the dialog
-const openAdd = () => import('../dialogs/cash-expense.js').then(m => m.open()).catch(() => {});
+const openAdd = () => import('../dialogs/manual-transaction.js').then(m => m.open()).catch(() => {});
 
-const amt = (n, cur, o) => bidi(money(n, cur === 'USD' ? 'USD' : 'EGP', lang(), o));
+const amt = (n, cur, o) => bidi(money(n, cur, lang(), o));
 
 function amountCell(x, spend) {
   if (x.kind === 'declined') return amt(x.amount, x.currency);
@@ -100,7 +100,7 @@ function row(x, accounts) {
   const second = x.kind === 'declined' ? [chip.declined()] : spend
     ? [cat ? name(cat, lang()) : '', cat?.disabled && chip.disabled()] : [`${kindName} · `, chip.notExpense()];
   const where = x.account_id ? (acct ? acct.label || acct.id : x.account_id) : x.kind === 'cash_expense' ? tr('cash_paid') : '';
-  const usdLine = x.currency === 'USD' && h('span', { class: 'usdline' }, chip.usd(x.amount), !x.rate_pending && x.fx_rate != null && chip.rate(x.fx_rate, x.fx_source));
+  const usdLine = x.currency && x.currency !== 'EGP' && h('span', { class: 'usdline' }, chip.usd(x.amount, x.currency), !x.rate_pending && x.fx_rate != null && chip.rate(x.fx_rate, x.fx_source));
   const dim = !spend || x.kind === 'declined';
   const btn = h('button', { type: 'button', class: `tx${dim ? ' dim' : ''}${x.kind === 'declined' ? ' declined' : ''}`,
     'aria-label': `${title}, ${kindName}`, on: { click: () => openDetail(x.id) } },
@@ -194,7 +194,8 @@ export async function render(container, params = {}) {
     select(tr('tag'), f.tag, [{ value: '', label: tr('all_tags') }, { value: '_none', label: tr('no_tag') }, ...[...tags].sort(byName).map(g => rowOpt(g, { color: g.color, colorHex: g.color_hex }))], set('tag')));
 
   const head = h('div', { class: 'page-h' }, h('h1', { text: tr('title') }),
-    monthPicker(months, f.month, m => { f.month = m; reload(); }));
+    monthPicker(months, f.month, m => { f.month = m; reload(); }),
+    h('button', { class: 'btn btn-secondary', type: 'button', on: { click: openAdd } }, ico('plus'), tr('add')));
   container.replaceChildren(head, filters, status, list);
   reload();
 }

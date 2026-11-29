@@ -2,7 +2,7 @@
 
 - **Role:** designer
 - **Complexity:** normal   → model: sonnet (design inside the approved system)
-- **Status:** todo
+- **Status:** approved by delegation 2026-11-29 (owner waived review)
 - **Depends on:** 104 (approved)
 - **Can run in parallel with:** other design tasks 120–125, 151; any build task (writes only its design folder)
 
@@ -26,7 +26,7 @@ Design how the app shows the stored monthly letter (flag `letter`): plain-langua
 - Code in web/.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Done 2026-11-29. Added `docs/design/monthly-letter/DESIGN.md` and `prototype.html` (states: normal EN/AR letter, empty, current-month, loading, error, flag off; light/dark; RTL). Checked: prototype JS `node --check` only; needs a human click-through at 375 px and 1280 px. Approval: approved by delegation 2026-11-29 (owner waived review). Flag `letter`; flag off renders nothing. Language and tone, and the trigger phrase ("Write my monthly letter for November 2026" / Arabic form), decided in DESIGN.md; 143 must match the phrase.
 
 ## Decided with the user (2026-11-29)
 - The monthly letter is written in the app's current language at generation time (EN or AR); store the language with the letter.

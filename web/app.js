@@ -6,12 +6,12 @@ import { renderLogin } from './login.js';
 
 const T = {
   en: {
-    over: 'Overview', tx: 'Transactions', review: 'Review', subs: 'Subscriptions', settings: 'Settings', add: 'Add cash expense', out: 'Sign out',
+    over: 'Overview', tx: 'Transactions', review: 'Review', subs: 'Subscriptions', settings: 'Settings', add: 'Add transaction', out: 'Sign out',
     toDark: 'Switch to dark theme', toLight: 'Switch to light theme', langBtn: 'العربية', langAria: 'Switch to Arabic', main: 'Main',
     errTitle: 'Couldn’t load this screen', errBody: 'Check your connection and try again.', retry: 'Try again', loading: 'Loading',
   },
   ar: {
-    over: 'نظرة عامة', tx: 'المعاملات', review: 'المراجعة', subs: 'الاشتراكات', settings: 'الإعدادات', add: 'إضافة مصروف نقدي', out: 'تسجيل الخروج',
+    over: 'نظرة عامة', tx: 'المعاملات', review: 'المراجعة', subs: 'الاشتراكات', settings: 'الإعدادات', add: 'إضافة معاملة', out: 'تسجيل الخروج',
     toDark: 'التبديل إلى المظهر الداكن', toLight: 'التبديل إلى المظهر الفاتح', langBtn: 'EN', langAria: 'التبديل إلى الإنجليزية', main: 'القائمة الرئيسية',
     errTitle: 'تعذّر تحميل هذه الشاشة', errBody: 'تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.', retry: 'حاول مرة أخرى', loading: 'جارٍ التحميل',
   },
@@ -39,7 +39,7 @@ const parseHash = () => {
   return { name, params: Object.fromEntries(new URLSearchParams(q)) };
 };
 const go = hash => history.replaceState(null, '', hash);
-const openCash = () => import('./dialogs/cash-expense.js').then(m => m.open());
+const openCash = () => import('./dialogs/manual-transaction.js').then(m => m.open());
 
 /* ---------- shell ---------- */
 function tools() {

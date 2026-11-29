@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** complex   → model: opus (grants and policies: opus)
-- **Status:** todo
+- **Status:** done (file written, not applied)
 - **Depends on:** 083 (migration 011 file exists, so this is numbered 012)
 - **Can run in parallel with:** 097–104, 150
 
@@ -29,4 +29,10 @@ Write `supabase/migrations/012_feature_flags.sql`: add `features jsonb` to the o
 - Applying it.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Added `supabase/migrations/012_feature_flags.sql` (only file written; NOT applied).
+  - `settings.features jsonb not null default '{}'` with `settings_features_check` -> `public.valid_features(jsonb)` (immutable SQL, `search_path = ''`): object only, keys in the 11-flag list, boolean values.
+  - `grant update (features) on settings to authenticated`; 006 `owner_update` policy covers it (no new policy); 006 `settings_touch` trigger keeps `updated_at`.
+  - Function: execute revoked from public/anon, granted to authenticated (check runs as the updater). Nothing to anon. No new table. ingest() not changed.
+  - Header lists every flag with a one-line meaning (from docs/design/settings-tabs/DESIGN.md) and the "new migration replaces the function" rule.
+- Checked: SQL text review against 006 grants/policies; no local Postgres, so not executed. A hand-run self-check select is in the file's footer for the apply task.
+- For the apply task: run the footer self-check after applying.

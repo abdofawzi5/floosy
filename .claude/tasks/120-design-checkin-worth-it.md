@@ -2,7 +2,7 @@
 
 - **Role:** designer
 - **Complexity:** normal   → model: sonnet (design inside the approved system)
-- **Status:** todo
+- **Status:** approved by delegation 2026-11-29 (owner waived review)
 - **Depends on:** 063 (approved dropdown), 104 (approved)
 - **Can run in parallel with:** other design tasks 120–125, 151; any build task (writes only its design folder)
 
@@ -28,4 +28,4 @@ Design a 5-minute weekly check-in (flag `checkin`): one card per transaction of 
 - Code in web/.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: docs/design/checkin/{DESIGN.md, prototype.html, checkin.css, checkin.js}. Week starts Saturday (Cairo), matching 114/013. Checked: node --check, headless Chrome DOM dump (overview, cards, summary AR, error) and screenshots (375 dark, AR 1000px). Approval: approved by delegation 2026-11-29 (owner waived review); flows, rating, regret view approved. Needs human click-through: full flow on a touch device, screen reader, 375 px dark visual pass. Note: Settings features label for checkin should read "Weekly check-in" (104 prototype says Daily).

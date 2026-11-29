@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (card + pure calc)
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 131 (registry)
 - **Can run in parallel with:** 126, 135, 147
 
@@ -28,4 +28,8 @@ Card `web/screens/heatmap.js` + pure `web/screens/heatmap-calc.js` (`selfCheck()
 - Other cards.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Files: web/screens/heatmap.js, web/screens/heatmap-calc.js (heat, startOffset, selfCheck), one line in web/screens/overview-insights.js, CSS under `/* ---- 132 ---- */` in web/style.css.
+- Reuses ctx.rows (the month's v_spending rows already loaded) and overview-calc dayTotals: no extra query, flag off = module never imported.
+- Streak: today counts as a zero day while it has no spending; closed month runs to its last day; no carry across months. Levels from quartiles of non-zero days; legend shows the cut-offs. Cells have aria-label, live region, table toggle.
+- Checked: node --check on 3 files, selfCheck ok.
+- Not checked (no browser): 375/1280 px, RTL, dark, focus ring, Network tab. Limit: a closed month with zero rows shows the empty text (ctx has no month; overview.js not edited).

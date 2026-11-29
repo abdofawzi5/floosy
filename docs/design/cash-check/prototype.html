@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>floosy cash check prototype (123)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../dashboard/prototype.css">
+<style>
+/* Prototype only (task 123). Tokens only. */
+body{padding-block-start:0}
+.wrap{max-width:720px;margin-inline:auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+#pb-state{flex-wrap:wrap;max-width:100%}
+.cc-sum{display:grid;gap:4px;margin-block-end:12px}
+.cc-sum .big{font-size:22px;font-weight:600;line-height:1.3}
+.cc-list{display:grid}
+.cc-item{display:grid;gap:8px;padding-block:12px;border-block-start:1px solid var(--color-border)}
+.cc-item:first-child{border-block-start:0}
+.cc-top{display:flex;gap:12px;align-items:flex-start}
+.cc-ico{width:40px;height:40px;border-radius:12px;background:var(--tint);color:var(--color-primary);display:grid;place-items:center;flex:none}
+.cc-ico.done{background:var(--ok-bg);color:var(--ok)}
+.cc-main{flex:1;min-width:0;display:grid;gap:4px}
+.cc-main b{font-weight:600}
+.cc-msg{font-size:14px;overflow-wrap:anywhere}
+.cc-bar{height:8px;border-radius:999px;background:var(--muted-bg);overflow:hidden;border:1px solid var(--color-border)}
+.cc-bar i{display:block;height:100%;background:var(--color-primary)}
+.cc-foot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-inline-start:52px}
+.cc-foot .btn{min-height:44px}
+.how{margin-block-start:12px;padding:12px 16px;border-radius:var(--r-lg);background:var(--muted-bg);font-size:14px}
+.how h3{margin-block-end:4px}.how ul{margin:0;padding-inline-start:20px;display:grid;gap:2px}.how p{margin-block-start:8px;color:var(--color-text-muted)}
+.pb-flag{padding:12px 16px;border:1px dashed var(--color-border);border-radius:var(--r-lg);font-size:14px;color:var(--color-text-muted)}
+.sk{display:grid;gap:12px}.sk .skel{height:56px}
+.fld{display:grid;gap:4px;margin-block-end:12px}
+.fld label{font-weight:500}
+.fld input,.fld select{min-height:44px;padding:8px 12px;border:1px solid var(--input-border);border-radius:var(--r-md);background:var(--color-surface);color:var(--color-text);font:inherit}
+.fld input[readonly]{background:var(--muted-bg)}
+.dlg-b{padding:16px}.dlg-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-block-end:1px solid var(--color-border)}
+.dlg-f{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-block-start:1px solid var(--color-border)}
+</style>
+</head>
+<body>
+<div class="proto" role="region" aria-label="Prototype controls (not part of the product)">
+  <b>PROTOTYPE</b>
+  <span class="seg" role="group" aria-label="Language" id="pb-lang"></span>
+  <span class="seg" role="group" aria-label="Theme" id="pb-theme"></span>
+  <span class="seg" role="group" aria-label="Screen state" id="pb-state"></span>
+</div>
+<main class="wrap" id="main" tabindex="-1"></main>
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+// Prototype only. DOM via createElement/textContent (no innerHTML), as the build must.
+const NS='http://www.w3.org/2000/svg';
+const P={cash:'M2 6h20v12H2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 9v.01M18 15v.01',check:'m5 12 5 5L20 7',x:'M18 6 6 18M6 6l12 12',
+ info:'M12 16v-4M12 8h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',warn:'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',plus:'M12 5v14M5 12h14'};
+const ico=n=>{const s=document.createElementNS(NS,'svg');s.setAttribute('class','i');s.setAttribute('aria-hidden','true');s.setAttribute('viewBox','0 0 24 24');const p=document.createElementNS(NS,'path');p.setAttribute('d',P[n]);s.append(p);return s;};
+const h=(tag,a={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(a))if(v!=null&&v!==false)e.setAttribute(k,v===true?'':v);e.append(...kids.flat().filter(k=>k!=null&&k!==false));return e;};
+const $=s=>document.querySelector(s);
+
+const T={
+en:{title:'Overview',card:'Cash check',sub:'Cash you took out of an ATM, compared with the cash spending you logged. The last 30 days.',
+ sum:'{a} of your ATM cash is not logged yet',sum_n:'Across {n} withdrawals in the last 30 days. Oldest first.',sum_1:'From 1 withdrawal in the last 30 days.',
+ msg_all:'{a} from {d}’s ATM not logged yet',msg_part:'{a} of {d}’s {b} ATM withdrawal not logged yet',msg_done:'All of {d}’s {b} ATM withdrawal is logged',
+ wd:'ATM withdrawal',logged:'{a} of {b} logged',log:'Log it',log_l:'Log {a} from {d}’s ATM withdrawal',done:'Accounted for',left:'Not logged',
+ prompt:'This is a prompt, not a balance. Floosy does not know how much cash you still hold.',
+ how_h:'How this works',how_1:'We take every ATM withdrawal and every cash expense from the last 90 days.',how_2:'Each cash expense is matched to the oldest withdrawal that still has money left and was made on or before the expense date.',how_3:'What is left on a withdrawal is "not logged". Only withdrawals from the last 30 days are shown; older cash is assumed spent.',how_4:'A cash expense with no earlier withdrawal to match is ignored.',how_p:'Spending paid by card or bank transfer is never part of this check.',
+ pend:'1 cash expense is waiting for an exchange rate, so it is not counted here yet.',
+ ok_h:'Everything is accounted for.',ok_b:'Your cash expenses cover your ATM withdrawals from the last 30 days.',
+ none_h:'No ATM withdrawals in the last 30 days.',none_b:'When you take cash out, we will remind you to log what you spend.',
+ err:'Could not load the cash check.',retry:'Try again',
+ s_normal:'Loaded',s_ok:'All accounted',s_none:'No withdrawals',s_pend:'Rate pending',s_load:'Loading',s_err:'Error',s_off:'Flag off',theme_l:'Light',theme_d:'Dark',
+ off:'Flag cash_check is off: the Cash check card is not rendered and its query is not sent. Overview is as before (Cash withdrawn and Spent from that cash stay).',
+ d_t:'Add transaction',d_type:'Type',d_acc:'Account',d_amt:'Amount (EGP)',d_date:'Date',d_what:'Where or what',d_cat:'Category',d_pick:'Choose a category',d_cash:'Cash expense',d_cashacc:'Cash',d_save:'Save',d_cancel:'Cancel',
+ d_what_v:'Cash, not itemised',d_err_cat:'Choose a category.',d_err_amt:'Enter an amount above zero, with up to 2 decimals.',d_note:'Prefilled from the cash check. Change anything before saving.',toast:'Added. Cash expense {a}.',
+ cats:['Groceries','Transport','Other'],cur:'EGP'},
+ar:{title:'نظرة عامة',card:'مراجعة النقد',sub:'النقد الذي سحبته من ماكينة الصراف، مقارنًا بمصروفاتك النقدية المسجلة. آخر 30 يومًا.',
+ sum:'{a} من نقدك المسحوب لم تُسجَّل بعد',sum_n:'من {n} عمليات سحب في آخر 30 يومًا. الأقدم أولًا.',sum_1:'من عملية سحب واحدة في آخر 30 يومًا.',
+ msg_all:'لم يُسجَّل بعد {a} من سحب الصراف يوم {d}',msg_part:'لم يُسجَّل بعد {a} من سحب الصراف يوم {d} البالغ {b}',msg_done:'سُجّل كل سحب الصراف يوم {d} البالغ {b}',
+ wd:'سحب من الصراف',logged:'سُجّل {a} من {b}',log:'سجّله',log_l:'سجّل {a} من سحب الصراف يوم {d}',done:'تمت التسوية',left:'غير مسجّل',
+ prompt:'هذا تنبيه وليس رصيدًا. لا يعرف فلوسي كم نقدًا ما زال معك.',
+ how_h:'كيف يعمل هذا',how_1:'نأخذ كل عمليات السحب من الصراف وكل المصروفات النقدية في آخر 90 يومًا.',how_2:'يُطابَق كل مصروف نقدي مع أقدم عملية سحب ما زال فيها رصيد وتمت في تاريخ المصروف أو قبله.',how_3:'ما يتبقى من عملية السحب هو "غير مسجّل". تظهر فقط عمليات السحب في آخر 30 يومًا؛ ويُفترض أن النقد الأقدم أُنفق.',how_4:'المصروف النقدي الذي لا توجد عملية سحب سابقة له يُتجاهل.',how_p:'ما يُدفع بالبطاقة أو بالتحويل البنكي لا يدخل في هذه المراجعة أبدًا.',
+ pend:'مصروف نقدي واحد بانتظار سعر الصرف، لذا لا يُحسب هنا بعد.',
+ ok_h:'كل شيء مسجَّل.',ok_b:'مصروفاتك النقدية تغطي عمليات السحب من الصراف في آخر 30 يومًا.',
+ none_h:'لا عمليات سحب من الصراف في آخر 30 يومًا.',none_b:'عندما تسحب نقدًا سنذكّرك بتسجيل ما تنفقه.',
+ err:'تعذّر تحميل مراجعة النقد.',retry:'حاول مرة أخرى',
+ s_normal:'محمّل',s_ok:'كله مسجّل',s_none:'لا سحوبات',s_pend:'بانتظار السعر',s_load:'جارٍ التحميل',s_err:'خطأ',s_off:'الميزة متوقفة',theme_l:'فاتح',theme_d:'داكن',
+ off:'الميزة cash_check متوقفة: لا تُعرض بطاقة مراجعة النقد ولا يُرسل استعلامها. تبقى النظرة العامة كما كانت (المسحوب نقدًا والمنفق من ذلك النقد).',
+ d_t:'إضافة معاملة',d_type:'النوع',d_acc:'الحساب',d_amt:'المبلغ (ج.م)',d_date:'التاريخ',d_what:'أين أو ماذا',d_cat:'التصنيف',d_pick:'اختر تصنيفًا',d_cash:'مصروف نقدي',d_cashacc:'نقدي',d_save:'حفظ',d_cancel:'إلغاء',
+ d_what_v:'نقدي، دون تفصيل',d_err_cat:'اختر تصنيفًا.',d_err_amt:'أدخل مبلغًا أكبر من صفر، بحد أقصى خانتان عشريتان.',d_note:'مُعبّأ من مراجعة النقد. غيّر ما تشاء قبل الحفظ.',toast:'تمت الإضافة. مصروف نقدي {a}.',
+ cats:['بقالة','مواصلات','أخرى'],cur:'ج.م'}};
+const S={lang:'en',theme:null,state:'normal'};
+const t=k=>T[S.lang][k];
+const tn=(k,v={})=>t(k).split(/(\{\w+\})/).map(p=>{const m=/^\{(\w+)\}$/.exec(p);return m?v[m[1]]:p;}).filter(x=>x!=='');
+const tt=(k,v)=>tn(k,v).join('');
+const num=n=>new Intl.NumberFormat(S.lang==='ar'?'ar-EG-u-nu-latn':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+const amt=n=>{const b=h('bdi',{dir:'ltr'},num(n));return h('span',{class:'amt'},...(S.lang==='ar'?[b,' ',t('cur')]:[t('cur'),' ',b]));};
+const TODAY=new Date(Date.UTC(2026,10,29));
+const dstr=iso=>new Intl.DateTimeFormat(S.lang==='ar'?'ar-EG-u-nu-latn':'en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(iso+'T00:00:00Z'));
+const days=iso=>Math.round((TODAY-new Date(iso+'T00:00:00Z'))/864e5);
+
+// Made-up data. In the build: v_transactions, kind 'atm' and 'cash_expense', last 90 days, amount_egp not null.
+const WD=[{id:'w1',date:'2026-10-20',amt:1500},{id:'w2',date:'2026-11-08',amt:500},{id:'w3',date:'2026-11-22',amt:2000},{id:'w4',date:'2026-11-26',amt:1000}];
+const EX=[{date:'2026-10-21',amt:600},{date:'2026-10-25',amt:700},{date:'2026-11-09',amt:300},{date:'2026-11-15',amt:150},{date:'2026-11-23',amt:800},{date:'2026-11-27',amt:450},{date:'2026-11-28',amt:350}];
+
+// The allocation rule. Pure function, so the build can self-check it. ISO dates compare as strings.
+function cashCheck(wds,exs){
+  const w=[...wds].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id)).map(x=>({...x,left:x.amt}));
+  for(const e of [...exs].sort((a,b)=>a.date.localeCompare(b.date))){
+    let r=e.amt;
+    for(const x of w){ if(x.date>e.date||r<=0)break; const u=Math.min(x.left,r); x.left-=u; r-=u; }
+  }
+  return w.filter(x=>days(x.date)<=30).map(x=>({...x,logged:x.amt-x.left}));
+}
+// self-check: made-up numbers worked in DESIGN.md
+console.assert(JSON.stringify(cashCheck(WD,EX).map(x=>x.left))===JSON.stringify([0,650,1000]),'cash check allocation');
+
+function card(...kids){return h('section',{class:'card','aria-labelledby':'cc-h'},h('div',{class:'card-h'},h('h2',{id:'cc-h'},t('card'))),...kids);}
+function item(x){
+  const done=x.left<=0, d=dstr(x.date);
+  const msg=done?tn('msg_done',{d,b:amt(x.amt)}):x.left===x.amt?tn('msg_all',{a:amt(x.left),d}):tn('msg_part',{a:amt(x.left),d,b:amt(x.amt)});
+  const li=h('li',{class:'cc-item'},
+    h('div',{class:'cc-top'},h('span',{class:'cc-ico'+(done?' done':'')},ico(done?'check':'cash')),
+      h('div',{class:'cc-main'},h('b',{},t('wd'),' ',h('span',{class:'muted'},d)),h('p',{class:'cc-msg'},...msg),
+        h('div',{class:'cc-bar','aria-hidden':'true'},h('i',{style:null,'data-w':Math.round(x.logged/x.amt*100)})))),
+    h('div',{class:'cc-foot'},h('span',{class:'chip '+(done?'ok':'warn')},ico(done?'check':'warn'),t(done?'done':'left')),
+      h('span',{class:'muted'},...tn('logged',{a:amt(x.logged),b:amt(x.amt)})),
+      done?null:h('button',{class:'btn btn-secondary','aria-label':tt('log_l',{a:num(x.left),d}),onclick:null},ico('plus'),t('log'))));
+  const b=li.querySelector('.cc-bar i'); b.style.width=b.dataset.w+'%'; // prototype-only: the build sets width via a CSS custom property class set
+  const btn=li.querySelector('button'); if(btn)btn.onclick=()=>openDlg(x,btn);
+  return li;
+}
+function how(){return h('div',{class:'how'},h('h3',{},t('how_h')),h('ul',{},...['how_1','how_2','how_3','how_4'].map(k=>h('li',{},t(k)))),h('p',{},t('how_p')));}
+function render(){
+  document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+  if(S.theme)document.documentElement.dataset.theme=S.theme;
+  const m=$('#main');m.replaceChildren(h('h1',{},t('title')));
+  if(S.state==='off'){m.append(h('p',{class:'pb-flag'},t('off')));return;}
+  if(S.state==='load'){m.append(card(h('div',{class:'sk','aria-busy':'true'},h('div',{class:'skel'}),h('div',{class:'skel'}),h('div',{class:'skel'}))));return;}
+  if(S.state==='err'){m.append(card(h('div',{class:'notice err',role:'alert'},ico('warn'),h('div',{class:'grow'},t('err'),h('div',{class:'acts'},h('button',{class:'btn btn-secondary',onclick:()=>{S.state='normal';render();}},t('retry')))))));return;}
+  const wds=S.state==='none'?[]:S.state==='ok'?WD:WD,exs=S.state==='ok'?[...EX,{date:'2026-11-28',amt:1650}]:EX;
+  const rows=cashCheck(wds,exs),open=rows.filter(x=>x.left>0),total=open.reduce((a,x)=>a+x.left,0);
+  if(!rows.length){m.append(card(h('div',{class:'empty'},h('div',{class:'ill'},ico('cash')),h('h3',{},t('none_h')),h('p',{class:'muted'},t('none_b'))),how()));return;}
+  const sum=!open.length?h('div',{class:'cc-sum'},h('p',{class:'big'},ico('check'),' ',t('ok_h')),h('p',{class:'muted'},t('ok_b')))
+   :h('div',{class:'cc-sum'},h('p',{class:'big','aria-live':'polite'},...tn('sum',{a:amt(total)})),h('p',{class:'muted'},open.length===1?t('sum_1'):tt('sum_n',{n:open.length})));
+  m.append(card(h('p',{class:'sub-h muted'},t('sub')),sum,
+    S.state==='pend'?h('div',{class:'notice info',role:'status'},ico('info'),h('div',{class:'grow'},t('pend'))):null,
+    h('ul',{class:'cc-list',style:null,role:'list'},...rows.map(item)),
+    h('p',{class:'muted',style:null},t('prompt')),how()));
+  m.querySelectorAll('ul,ol').forEach(u=>{u.style.listStyle='none';u.style.margin='0';u.style.padding='0';});
+  m.querySelectorAll('.how ul').forEach(u=>{u.style.listStyle='';u.style.paddingInlineStart='20px';});
+}
+// Log it: the 082 Add transaction dialog, prefilled. Simplified here; the build opens the real dialog.
+function openDlg(x,opener){
+  const d=$('#dlg');let err={};
+  const draw=()=>{
+    const f=(id,lab,val,ro,extra)=>h('div',{class:'fld'},h('label',{for:id},lab),h('input',{id,value:val,readonly:ro||null,'aria-invalid':extra?'true':null,'aria-describedby':extra?id+'-e':null}),extra?h('span',{id:id+'-e',class:'err-t',style:null},extra):null);
+    const sel=h('select',{id:'f-cat','aria-invalid':err.cat?'true':null},h('option',{value:''},t('d_pick')),...t('cats').map(c=>h('option',{},c)));
+    d.replaceChildren(h('div',{class:'dlg-h'},h('h2',{id:'dlg-title'},t('d_t')),h('button',{class:'btn btn-ghost','aria-label':t('d_cancel'),onclick:()=>d.close()},ico('x'))),
+     h('div',{class:'dlg-b'},h('p',{class:'hint muted',style:null},t('d_note')),
+       f('f-type',t('d_type'),t('d_cash'),true),f('f-acc',t('d_acc'),t('d_cashacc'),true),
+       f('f-amt',t('d_amt'),String(x.left.toFixed(2)),false,err.amt),f('f-date',t('d_date'),x.date,true),f('f-what',t('d_what'),t('d_what_v')),
+       h('div',{class:'fld'},h('label',{for:'f-cat'},t('d_cat')),sel,err.cat?h('span',{class:'err-t'},t('d_err_cat')):null)),
+     h('div',{class:'dlg-f'},h('button',{class:'btn btn-ghost',onclick:()=>d.close()},t('d_cancel')),h('button',{class:'btn btn-primary',onclick:save},t('d_save'))));
+    d.querySelectorAll('.err-t').forEach(e=>{e.style.color='var(--err)';e.style.fontSize='14px';});
+    d.querySelectorAll('.hint').forEach(e=>{e.style.marginBlockEnd='12px';});
+    d.querySelector('#f-amt').setAttribute('dir','ltr');d.querySelector('#f-date').setAttribute('dir','ltr');
+  };
+  const save=()=>{
+    const v=parseFloat(d.querySelector('#f-amt').value),c=d.querySelector('#f-cat').value;
+    err={amt:!(v>0)?t('d_err_amt'):null,cat:c?null:1};
+    if(err.amt||err.cat){const keep=d.querySelector('#f-amt').value;draw();d.querySelector('#f-amt').value=keep;d.querySelector(err.amt?'#f-amt':'#f-cat').focus();return;}
+    EX.push({date:x.date,amt:v});d.close();render();
+    const to=$('#toast');to.textContent=tt('toast',{a:amt(v).textContent});to.hidden=false;setTimeout(()=>{to.hidden=true;},3500);
+    ($('.cc-item button')||$('#cc-h')).focus?.();
+  };
+  draw();d.addEventListener('close',()=>opener.isConnected&&opener.focus(),{once:true});d.showModal();
+}
+function bar(){
+  const seg=(id,items,cur,set)=>{const e=$(id);e.replaceChildren(...items.map(([k,l])=>h('button',{'aria-pressed':String(cur===k),onclick:()=>{set(k);render();bar();}},l)));};
+  seg('#pb-lang',[['en','EN'],['ar','AR']],S.lang,k=>S.lang=k);
+  seg('#pb-theme',[['light',t('theme_l')],['dark',t('theme_d')]],S.theme,k=>S.theme=k);
+  seg('#pb-state',['normal','ok','none','pend','load','err','off'].map(k=>[k,t('s_'+k)]),S.state,k=>S.state=k);
+}
+bar();render();
+</script>
+</body>
+</html>

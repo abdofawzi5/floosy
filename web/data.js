@@ -43,3 +43,26 @@ export const userCategories = () =>
 
 export const defaultCurrency = () => cache?.settings?.default_currency ?? 'EGP';
 export const monthRate = month => cache?.rates.find(r => r.month === month);
+
+// Feature flags: the only list of flags (the Settings > Features panel renders it). Keys match valid_features() in migration 012.
+export const FLAGS = {
+  checkin: { name: { en: 'Daily check-in', ar: 'تسجيل يومي' }, desc: { en: 'A short evening prompt to confirm today’s spending.', ar: 'سؤال قصير كل مساء لتأكيد مصروف اليوم.' } },
+  worth_it: { name: { en: 'Worth it?', ar: 'هل تستحق؟' }, desc: { en: 'Mark a purchase as worth it or not, and see the totals.', ar: 'علّم المشتريات بأنها تستحق أو لا، وشاهد الإجماليات.' } },
+  letter: { name: { en: 'Monthly letter', ar: 'رسالة الشهر' }, desc: { en: 'A short written summary of the month, shown on the 1st.', ar: 'ملخص مكتوب قصير للشهر، يظهر في أول الشهر.' } },
+  sub_watch: { name: { en: 'Subscription watch', ar: 'مراقبة الاشتراكات' }, desc: { en: 'Flags price rises and subscriptions that look stopped.', ar: 'ينبّه إلى ارتفاع الأسعار والاشتراكات التي يبدو أنها توقفت.' } },
+  cash_check: { name: { en: 'Cash check', ar: 'مراجعة النقد' }, desc: { en: 'Compares cash you logged with cash you withdrew.', ar: 'يقارن النقد الذي سجلته بما سحبته.' } },
+  fees: { name: { en: 'Bank fees', ar: 'رسوم البنك' }, desc: { en: 'Shows fees and charges apart from your spending.', ar: 'يعرض الرسوم والعمولات بمعزل عن مصروفك.' } },
+  usd_view: { name: { en: 'US dollar view', ar: 'العرض بالدولار' }, desc: { en: 'Lets you show totals in US dollars using the saved monthly rates.', ar: 'يتيح عرض الإجماليات بالدولار بأسعار الأشهر المحفوظة.' } },
+  trip_tags: { name: { en: 'Trip tags', ar: 'وسوم الرحلات' }, desc: { en: 'Groups travel spending under a trip tag with its own total.', ar: 'يجمع مصروف السفر تحت وسم رحلة له إجماليه.' } },
+  heatmap: { name: { en: 'Spending heatmap', ar: 'خريطة الإنفاق' }, desc: { en: 'A calendar that shades busy spending days.', ar: 'تقويم يظلّل أيام الإنفاق المرتفع.' } },
+  left_today: { name: { en: 'Left today', ar: 'المتبقي اليوم' }, desc: { en: 'Shows how much you can still spend today within budget.', ar: 'يعرض كم تستطيع إنفاقه اليوم ضمن الميزانية.' } },
+  cash_shortcut: { name: { en: 'Cash shortcut', ar: 'اختصار النقد' }, desc: { en: 'A quick “Add cash expense” button on every screen.', ar: 'زر سريع «إضافة مصروف نقدي» في كل شاشة.' } },
+};
+
+// Sync, after load(). A missing value, row or column (before migration 012) = off. An unknown key is a coding error.
+export function isOn(key) {
+  if (!(key in FLAGS)) throw new Error(`Unknown feature flag: ${key}`);
+  return cache?.settings?.features?.[key] === true;
+}
+// True once migration 012 is live (settings has the column).
+export const flagsAvailable = () => !!cache?.settings && 'features' in cache.settings;

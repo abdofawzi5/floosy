@@ -1,0 +1,30 @@
+/* Date-range tags prototype (task 125). Extends dashboard/prototype.css + settings-tabs/tabs.css; tokens only. */
+.tg.c1{--c:var(--color-primary)}.tg.c2{--c:var(--info)}.tg.c3{--c:var(--warn)}.tg.c4{--c:var(--color-accent-text)}
+.tg .rg{font-weight:500;color:var(--color-text-muted)}
+.tg.out{border-style:dashed;border-color:var(--warn)}
+.tg.out svg.i:last-child{color:var(--warn)}
+.rng{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+[dir="rtl"] .rng{direction:rtl}
+.trow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-block:12px;border-block-start:1px solid var(--color-border)}
+.trow:first-child{border-block-start:0}
+.trow .info{flex:1 1 200px;min-width:0;display:grid;gap:4px}
+.trow .nm{font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.trow .sub{font-size:14px;color:var(--color-text-muted);display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center}
+.trow .ctl{margin-inline-start:auto}
+.trow.off .nm{color:var(--color-text-muted)}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:420px){.dates{grid-template-columns:1fr}}
+.dates input[type=date]{min-width:0;font-family:var(--font-mono);direction:ltr;text-align:start}
+[dir="rtl"] .dates input[type=date]{text-align:end}
+.dfs{border:0;padding:0;margin:0;display:grid;gap:8px;min-width:0}
+.dfs legend{font-weight:600;font-size:14px;padding:0;margin-block-end:4px}
+.dfs .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dfs .acts .btn{min-height:44px}
+.dfs .live{display:grid;gap:8px}
+.dfs .live:empty{display:none}
+.tbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-block-end:12px}
+.sugg{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tgpick{display:flex;flex-wrap:wrap;gap:8px}
+.page-note{font-size:14px;color:var(--color-text-muted)}
+.off-note{border-style:dashed}
+.notice[hidden],.err[hidden]{display:none}

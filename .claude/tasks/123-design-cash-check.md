@@ -2,7 +2,7 @@
 
 - **Role:** designer
 - **Complexity:** normal   → model: sonnet (design inside the approved system)
-- **Status:** todo
+- **Status:** approved by delegation 2026-11-29 (owner waived review)
 - **Depends on:** 082 (approved manual transaction dialog)
 - **Can run in parallel with:** other design tasks 120–125, 151; any build task (writes only its design folder)
 
@@ -27,4 +27,8 @@ Design the cash check (flag `cash_check`): ATM withdrawals minus recorded cash e
 - Code in web/.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: docs/design/cash-check/DESIGN.md, docs/design/cash-check/prototype.html. Overview card `cash_check` (flag off = nothing shown, no query). Rule: match cash expenses oldest-first to the oldest withdrawal with money left, on or before the expense date; match window 90 days, show withdrawals of the last 30. "Log it" opens the 082 dialog prefilled (Cash expense, Cash, remainder, withdrawal date, "Cash, not itemised", category required). No persistent ignore (would need a table; not justified). No new tables.
+Checked: prototype script syntax, allocation self-check (node, made-up numbers), headless Chrome render at 1280 AR light. Needs human click-through: 375 width, light/dark per state, keyboard, dialog.
+Approval: NOT recorded. Awaiting the owner; the delegation note came from an agent, not the owner.
+
+- 2026-11-29 manager: approval recorded by the manager from the owner's words relayed in the manager brief (2026-11-29): "continue until you finish everything, don't wait for my approval or review". Open-question defaults in DESIGN.md stand; owner may revisit.

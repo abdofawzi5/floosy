@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (shared helper + one panel from an approved design)
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 105 (column contract), 110, 077 (owns web/data.js until done)
 - **Can run in parallel with:** 106–108
 
@@ -28,4 +28,11 @@ Add `isOn(flag)` and the flag list to web/data.js, and the Features tab `web/scr
 - Any feature UI.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: web/data.js (FLAGS, isOn, flagsAvailable), web/screens/settings-features.js (new), web/screens/settings.js (features loader), web/screens/settings-view.js (TODO(111): USD segment disabled + link to Features while usd_view off), web/style.css (/* ---- 111 ---- */).
+- Missing `features` column or settings row: isOn = false, panel shows an info "not available yet" notice.
+- Toggle reuses switchControl (optimistic, reverts on throw); saving = aria-busy; error = role=alert row with Try again; success toast + floosy:data-changed. Turning usd_view off with USD default also resets default_currency to EGP (design rule).
+- Checked: node --check on all four JS files; node script: isOn false when no cache, unknown key throws, 11 keys in migration order.
+- Needs human: toggle/save/error flow, 375px/RTL look, keyboard focus, panel after 012 is applied. Not done: skeleton rows while loading (panel awaits load() in the settings host), per-row spinner (dimmed instead).
+- Note: segmented() has no per-option disabled; View tab disables the button directly via DOM.
+
+- Fix after 112: segmented() got per-item `disabled` (ui.js), settings-view uses it gated on `flagsAvailable() && !isOn("usd_view")`; flag switch disabled during save (settings-features.js); tabs.js onHash comment. node --check ok.

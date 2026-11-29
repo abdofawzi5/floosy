@@ -8,8 +8,9 @@ const num = n => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, m
 // EN `EGP 1,234.50`, AR `1,234.50 ج.م`. opts.sign adds a leading + or −. Wrap with ui.bidi() in the DOM.
 export function money(amount, currency = 'EGP', lang = 'en', { sign = false } = {}) {
   const s = (sign ? (amount < 0 ? '−' : '+') : amount < 0 ? '−' : '') + num(Math.abs(amount));
-  if (lang === 'ar') return `${s} ${currency === 'USD' ? 'دولار' : 'ج.م'}`;
-  return `${currency === 'USD' ? 'USD' : 'EGP'} ${s}`;
+  const code = /^[A-Za-z]{3}$/.test(currency) ? currency.toUpperCase() : 'EGP'; // any 3-letter code prints as itself
+  if (lang === 'ar') return `${s} ${code === 'USD' ? 'دولار' : code === 'EGP' ? 'ج.م' : code}`;
+  return `${code} ${s}`;
 }
 
 export const rate = n => Number(n).toFixed(2);

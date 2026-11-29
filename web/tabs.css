@@ -1,0 +1,11 @@
+/* Shared tabs (task 109). Tokens only; logical properties so RTL mirrors. */
+.tabbar{border-block-end:1px solid var(--color-border);margin-block-end:16px}
+.tablist{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+.tab{position:relative;flex:none;min-height:48px;padding:8px 16px;border:0;background:transparent;color:var(--color-text-muted);
+  font:inherit;font-weight:500;cursor:pointer;white-space:nowrap;border-radius:var(--r-md) var(--r-md) 0 0}
+.tab:hover{background:var(--muted-bg);color:var(--color-text)}
+.tab[aria-selected="true"]{color:var(--color-primary);font-weight:600}
+.tab[aria-selected="true"]::after{content:"";position:absolute;inset-inline:8px;inset-block-end:0;height:3px;border-radius:3px 3px 0 0;background:var(--color-primary)}
+.tab:focus-visible{outline-offset:-3px}
+.tabpanel{outline:none}
+.tabpanel:focus-visible{outline:3px solid var(--color-primary);outline-offset:4px}

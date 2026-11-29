@@ -653,3 +653,178 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: reviewed 087/088 vs 011 and 082 design.
 - Result: no critical; 2 major (money() mislabels non-USD foreign as EGP; Save re-enabled before tag write allows duplicate insert), 5 minor incl. missing toolbar Add.
 - Next: executor fixes majors, then verifier.
+
+## 2026-11-29 02:15 — executor — 111 web flags features panel
+- Did: FLAGS/isOn in data.js, settings-features.js panel, USD segment coupling in settings-view.js
+- Result: node --check ok, isOn self-check ok; needs click-through
+- Next: apply 012, then feature tasks use isOn()
+
+## 2026-11-29 02:16 — executor — 115 migration 014 monthly letters
+- Did: wrote supabase/migrations/014_monthly_letters.sql (table, RLS, owner policies, column grants).
+- Result: done, not applied; SQL text-checked only.
+- Next: apply task applies 014 after 013 and runs the footer self-check.
+
+## 2026-11-29 02:16 — tester — 106 live tests 012
+- Did: wrote supabase/tests/live/012_check.sql (011+012 embedded, 28 checks, rolled back).
+- Result: static checks pass (embeds byte-identical, quotes balanced); not run live.
+- Next: manager runs it via execute_sql (task 108).
+
+## 2026-11-29 02:16 — executor — fix after 090 (087/088)
+- Did: money() any currency code, Save lock during tag write, tag delete check, USD under Other, foreign amount in list, toolbar Add, friendly errors.
+- Result: node --check + check.mjs green.
+- Next: verify.
+
+## 2026-11-29 02:16 — reviewer — 112
+- Did: reviewed 109-111 and migration 012.
+- Result: no critical; 2 major (USD disabled via DOM instead of segmented option; USD dead end before 012 live), minors listed in task.
+- Next: executor fixes the 2 majors in settings-view.js and ui.js.
+
+## 2026-11-29 02:16 — executor — 114 migration 013 checkin/worth_it
+- Did: wrote supabase/migrations/013_checkin_worth_it.sql (worth_it column+grant, guard on 011 body, checkins table Saturday week_start with RLS, v_transactions +worth_it, v_monthly_regret).
+- Result: written, not applied; text checks only (no local Postgres).
+- Next: apply after 011, 012; run footer self-check.
+
+## 2026-11-29 02:16 — tester — 084 live tests migration 011
+- Did: wrote supabase/tests/live/011_check.sql (compact, embed verbatim, ~115 checks); big check files untouched.
+- Result: statically verified only (quotes balanced, embed identical); not run.
+- Next: manager runs it via execute_sql (rolls back); report FAILs may be wrong SQLSTATE expectations.
+
+## 2026-11-29 02:16 — designer — 124 design monthly letter
+- Did: DESIGN.md + prototype.html in docs/design/monthly-letter/.
+- Result: approved by delegation (owner waived review). Flag letter; phrase and tone fixed for skill 143.
+- Next: 143 and 144 may build.
+
+## 2026-11-29 02:17 — executor — fix after 112 (110/111)
+- Did: segmented() per-item disabled, USD disable gated on flagsAvailable, switch disabled while saving, onHash comment.
+- Result: node --check ok on 4 files.
+- Next: browser click-through.
+
+## 2026-11-29 02:17 — reviewer — 107 review migration 012
+- Did: Reviewed 012_feature_flags.sql, the 012 part of tests/live/012_check.sql, and the web FLAGS key list.
+- Result: Approved, no critical or major. 1 minor: AND short-circuit reliance in valid_features, covered by live test.
+- Next: Manager runs 012_check.sql live, then applies 012.
+
+## 2026-11-29 02:17 — executor — 130 insights registry + left today
+- Did: overview-insights.js registry, left-today card + calc, overview mount, CSS
+- Result: node --check + selfCheck pass; needs human click-through
+- Next: other cards add one INSIGHTS entry
+
+## 2026-11-29 02:17 — designer — 120 design checkin worth-it
+- Did: DESIGN.md + clickable prototype (docs/design/checkin/), week starts Saturday per 114.
+- Result: approved by delegation (owner waived review).
+- Next: 114 migration, then web build tasks; relabel checkin flag to Weekly.
+
+## 2026-11-29 02:17 — designer — 125 design date-range tags
+- Did: DESIGN.md + clickable prototype (drange.*) in docs/design/date-range-tags/.
+- Result: designed; approval by delegation, owner waived review.
+- Next: manager records approval; build task needs tags start/end date migration.
+
+## 2026-11-29 02:18 — executor — 116 migration 015 date-range tags
+- Did: wrote supabase/migrations/015_date_range_tags.sql (tag_ranges + RLS/grants, v_transactions from 013 plus range-tag branch).
+- Result: written, not applied; view columns identical to 013 (diff checked).
+- Next: manager applies 011-015 in order; 147 builds the web part.
+
+## 2026-11-29 02:18 — executor — 131 usd view
+- Did: usd-view.js card, registry line, CSS 131
+- Result: node --check ok; browser checks pending
+- Next: human click-through
+
+## 2026-11-29 02:19 — manager — 125
+- Did: recorded design approval by delegation (owner waived review).
+- Result: 125 approved. Note: 015 uses tag_ranges table (many ranges); design wants one range per tag; 147 UI keeps max one row per tag, 118 to judge whether DB should enforce.
+- Next: 117 tests 013–015.
+
+## 2026-11-29 02:19 — reviewer — 085 review migration 011
+- Did: reviewed 011 (guard, shape, grants, policies, v_review, FX RPCs diffed vs 007, ingest diffed vs 008) and 011_check.sql coverage; web insert payload.
+- Result: pass, no critical/major; 2 minor (owner can relabel fx_source api on update; disabled categories not blocked).
+- Next: manager runs 011_check.sql live, then 086 applies 011.
+
+## 2026-11-29 02:19 — executor — 136 sub-watch UI
+- Did: sub-watch.js (alerts + cancel candidates), mounted from subscriptions.js behind isOn(sub_watch); CSS 136.
+- Result: node --check + calc selfCheck ok; browser check pending (human).
+- Next: pass worth_it set once 013 is live; Lucide icons for back/thumbs-down.
+
+## 2026-11-29 02:20 — reviewer — 137 review sub-watch
+- Did: reviewed 136 diff (sub-watch.js, calc, subscriptions.js, CSS)
+- Result: approved; 4 minor findings in task Result, no critical/major
+- Next: none required
+
+## 2026-11-29 02:20 — executor — 132 web heatmap
+- Did: heatmap card + heatmap-calc (selfCheck), registry line, CSS 132.
+- Result: node --check and selfCheck pass; no browser check.
+- Next: human click-through 375/1280, RTL, dark.
+
+## 2026-11-29 02:21 — manager — 086
+- Did: applied migration 011 live (version 20261129002107).
+- Result: md5 33c334cb29563d66be99684c325e7448 matches file. Ingest display_name fix now live.
+- Next: fix 012_check check 28 (test bug), rerun, then 108 applies 012.
+
+## 2026-11-29 02:22 — verifier — 091 verify manual transactions
+- Did: checked 083-088 and 090 criteria by code, node --check, web check scripts, grep, 011 md5 vs task 086.
+- Result: FAIL (not done). Static and code criteria pass; live add/edit/delete/sync-rate step not run (no DB tool); click-through listed for human.
+- Next: manager runs live step with Supabase MCP, then re-verify 091.
+
+## 2026-11-29 02:22 — executor — 106 live test follow-up
+- Did: fixed check 28 in 012_check.sql (compare to captured owner value); 011 live-guard uses INSERT privilege.
+- Result: live run 28 of 28 PASS, 0 FAIL, "011:live 012:embedded", rolled back.
+- Next: apply 012 (task 108).
+
+## 2026-11-29 02:22 — reviewer — 133 review overview insights
+- Did: reviewed 130-132
+- Result: no critical, no major, 6 minor (see task)
+- Next: none
+
+## 2026-11-29 02:22 — executor — 106 live test follow-up
+- Did: fixed check 28 in 012_check.sql (compare to captured owner value); 011 live-guard uses INSERT privilege.
+- Result: live run 28 of 28 PASS, 0 FAIL, "011:live 012:embedded", rolled back.
+- Next: apply 012 (task 108).
+
+## 2026-11-29 02:22 — tester — 117 live tests 013-015
+- Did: wrote supabase/tests/live/013_015_check.sql (102 checks, embeds 011-015 verbatim, rolls back); README line.
+- Result: embeds verified byte-identical; not run live. 015 allows many ranges per tag (design 125 says one), tested as written.
+- Next: manager runner executes it; fix tests if SQLSTATE guesses are off.
+
+## 2026-11-29 02:22 — verifier — 138 verify sub-watch
+- Did: checked 122, 135, 136 criteria against code, node --check (4 files), selfCheck run, flag gating, dom safety, privacy grep.
+- Result: PASS on all code and node criteria; browser items (flag-off Network tab, 375/1280 px, RTL, dark, dismiss focus) listed as needs human click-through. Minor: cancel tie-break passes subscription id to merchantName (sorts by id, not name).
+- Next: fix tie-break id in sub-watch.js; human click-through of 136 browser items.
+
+## 2026-11-29 02:23 — manager — 108
+- Did: applied migration 012 live (version 20261129002311).
+- Result: md5 a6e8ee752d309e96214fa343a19ff5b0 matches; self-checks true.
+- Next: run 013_015_check.sql live; 113/134 verify; 139 cash check.
+
+## 2026-11-29 02:24 — manager (live step) — 091
+- Did: wrote and ran supabase/tests/live/091_manual_live.sql against live 011 (rolled back)
+- Result: RLS_CHECK REPORT: 30 of 30 PASS, 0 FAIL
+- Next: human click-through of a real sync run
+
+## 2026-11-29 02:25 — verifier — 091 verify manual transactions
+- Did: re-verified 091 live criterion from manager-run rolled-back SQL (supabase/tests/live/091_manual_live.sql, RLS_CHECK 30 of 30 PASS); SQL covers all 8 kinds, merchant + two tags, foreign cash, edit, delete, USD api rate, EUR manual stays pending then hand rate.
+- Result: PASS, status set to done. Real sync.py run and browser click-throughs left as human steps.
+- Next: none for 091; human click-through checklist is in the task Result.
+
+## 2026-11-29 02:25 — verifier — 113 verify settings tabs and feature flags
+- Did: checked 104-111 criteria on code (node --check, grep for innerHTML/style=, file presence, isOn node script 5/5) and task Results; 112 major fixes confirmed in code.
+- Result: PASS on code evidence. Browser items need human click-through. Gap: 108 Result lacks explicit user go-ahead and advisor check.
+- Next: manager records user go-ahead and advisor result in 108 Result; human click-through of 109-111 UI.
+
+## 2026-11-29 02:25 — verifier — 134 verify overview insights
+- Did: checked 121 (design doc and prototype), 130, 131, 132 criteria: node --check on 8 files, selfChecks for left-today-calc, heatmap-calc, overview-calc (all pass), static import/export and forbidden-pattern checks, flag-gate and query review in code.
+- Result: PASS on all criteria. Browser-only items (375/1280 px, RTL, dark, Network tab with flag off, focus) marked needs human click-through. Open 133 minors noted, no critical. Status set to done.
+- Next: human click-through of the list in 134 Result; fix the 133 minors and the DESIGN loading/error gap in a follow-up task if wanted.
+
+## 2026-11-29 02:25 — manager — 086/108
+- Did: recorded owner go-ahead quote and security advisor results in 086 and 108.
+- Result: expected WARNs only, no ERROR.
+- Next: commit verified groups.
+
+## 2026-11-29 02:25 — executor — 139 web cash check
+- Did: cash-check-calc.js + cash-check.js card, registry line, prefill option on manual dialog, CSS.
+- Result: node --check ok, selfCheck ok; click-through pending.
+- Next: review/verify.
+
+## 2026-11-29 02:25 — runner — 117 live tests 013-015
+- Did: ran 013_015_check.sql via execute_sql (011/012 bodies stubbed, live-skipped)
+- Result: 109 of 109 PASS, 0 FAIL; rolled back, nothing saved
+- Next: apply 013, 014, 015

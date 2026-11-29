@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monthly letter - prototype (124)</title>
+<link rel="stylesheet" href="../../../assets/design-tokens.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--sem-mix:100%;--on-primary:var(--color-on-primary);--tint:var(--color-primary-tint)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sem-mix:50%;--on-primary:var(--color-background);--tint:color-mix(in srgb,var(--color-primary) 20%,var(--color-surface))}}
+[data-theme="dark"]{--sem-mix:50%;--on-primary:var(--color-background);--tint:color-mix(in srgb,var(--color-primary) 20%,var(--color-surface))}
+:root{--warn:color-mix(in srgb,var(--color-warning) var(--sem-mix),var(--color-text));--err:color-mix(in srgb,var(--color-error) var(--sem-mix),var(--color-text));--info:color-mix(in srgb,var(--color-info) var(--sem-mix),var(--color-text));
+--info-bg:color-mix(in srgb,var(--info) 13%,var(--color-surface));--err-bg:color-mix(in srgb,var(--err) 13%,var(--color-surface));--muted-bg:color-mix(in srgb,var(--color-text) 7%,var(--color-surface));
+--input-border:color-mix(in srgb,var(--color-text-muted) 80%,var(--color-surface))}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-background);color:var(--color-text);font-family:var(--font-body);font-size:16px;line-height:1.5}
+html[lang=ar] body{line-height:1.7}html[lang=ar] *{letter-spacing:0!important}
+h1,h2,p{margin:0}h1{font-size:24px;font-weight:600}h2{font-size:18px;font-weight:600}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:4px}
+.muted{color:var(--color-text-muted)}.small{font-size:14px}
+.proto{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 16px;background:var(--muted-bg);border-block-end:1px dashed var(--color-border);font-size:12px}
+.proto .seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.btn{min-height:44px;min-width:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--input-border);background:var(--color-surface);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.proto .btn{min-height:32px;min-width:0;padding:4px 10px;font-size:12px}
+.btn[aria-pressed=true]{background:var(--tint);border-color:var(--color-primary);font-weight:600}
+.btn.pri{background:var(--color-primary);color:var(--on-primary);border-color:var(--color-primary)}
+.btn[disabled]{opacity:.45;cursor:default}
+main{max-width:1080px;margin:0 auto;padding:16px}
+.ctx{border:1px dashed var(--color-border);border-radius:12px;padding:12px 16px;margin-block-end:16px;background:var(--muted-bg)}
+.grid{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:900px){.grid{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.sw{display:inline-flex;align-items:center;gap:4px}.sw .m{min-width:128px;text-align:center;font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid var(--color-border);background:var(--muted-bg)}
+.letter{max-width:68ch;display:flex;flex-direction:column;gap:12px}.letter p{font-size:16px}
+.letter[lang=ar]{line-height:1.8}
+.foot{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center}
+.note{display:flex;gap:8px;padding:12px;border-radius:12px;border:1px solid var(--info);background:var(--info-bg)}
+.note.err{border-color:var(--err);background:var(--err-bg)}
+.cmd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cmd q{font-family:var(--font-mono);font-size:14px;padding:8px 12px;border-radius:8px;background:var(--muted-bg);border:1px solid var(--color-border);quotes:none;unicode-bidi:plaintext}
+.skel{height:16px;border-radius:8px;background:var(--muted-bg);animation:p 1.2s infinite}@keyframes p{50%{opacity:.5}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="proto">
+ <b>PROTOTYPE</b>
+ <span class="seg" role="group" aria-label="State"><button class="btn" data-s="normal" aria-pressed="true">Normal</button><button class="btn" data-s="loading" aria-pressed="false">Loading</button><button class="btn" data-s="error" aria-pressed="false">Error</button><button class="btn" data-s="off" aria-pressed="false">Flag off</button></span>
+ <span class="seg"><button class="btn" id="lang">EN / AR</button><button class="btn" id="theme">Light / Dark</button></span>
+ <span class="muted">Use the arrows in the card: Nov = EN letter, Oct = AR letter, Sep = empty.</span>
+</div>
+<main>
+ <h1 id="title">Overview</h1>
+ <div class="ctx small muted" id="ctx"></div>
+ <div class="grid" id="cards"></div>
+</main>
+<script>
+const MONTHS={en:["January","February","March","April","May","June","July","August","September","October","November","December"],ar:["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"]};
+const T={en:{title:"Overview",
+ctx:"Flag `letter`. Sits in the insight list after the cash check. Flag off: nothing rendered, no query sent. Letter text is made-up.",
+h:"Monthly letter",prev:"Previous month",next:"Next month",sw:"Choose month",
+written:(d)=>`Written ${d}`,wl:{en:"Written in English",ar:"Written in Arabic"},
+emptyT:(m)=>`No letter for ${m} yet`,emptyB:"The letter is written by Claude in a chat session, not by the app. Open Claude Code in this project and say:",
+phrase:(m,y)=>`Write my monthly letter for ${m} ${y}`,copy:"Copy phrase",copied:"Copied",
+emptyN:"You will see it here once you approve it in the chat.",
+future:"This month is not over yet. A letter can be written after it closes.",
+load:"Loading",errT:"Could not load the letter",errB:"Check your connection and try again.",retry:"Try again",
+off:"Flag `letter` is off: this card is not rendered at all (no heading, no gap, no network call).",
+tr:"Letter text is shown as stored; it is not translated."},
+ar:{title:"نظرة عامة",
+ctx:"العلم `letter`. البطاقة في قائمة الرؤى بعد فحص النقد. العلم مغلق: لا شيء يُعرض ولا طلب يُرسل. نص الرسالة مُختلق.",
+h:"الرسالة الشهرية",prev:"الشهر السابق",next:"الشهر التالي",sw:"اختيار الشهر",
+written:(d)=>`كُتبت ${d}`,wl:{en:"مكتوبة بالإنجليزية",ar:"مكتوبة بالعربية"},
+emptyT:(m)=>`لا توجد رسالة لشهر ${m} بعد`,emptyB:"تكتب Claude الرسالة في جلسة محادثة، وليس التطبيق. افتح Claude Code في هذا المشروع وقل:",
+phrase:(m,y)=>`اكتب رسالتي الشهرية لشهر ${m} ${y}`,copy:"نسخ العبارة",copied:"تم النسخ",
+emptyN:"ستظهر هنا بعد أن توافق عليها في المحادثة.",
+future:"هذا الشهر لم ينتهِ بعد. يمكن كتابة الرسالة بعد إغلاقه.",
+load:"جارٍ التحميل",errT:"تعذّر تحميل الرسالة",errB:"تحقق من اتصالك وحاول مرة أخرى.",retry:"إعادة المحاولة",
+off:"العلم `letter` مغلق: البطاقة لا تُعرض إطلاقًا (لا عنوان ولا فراغ ولا طلب شبكة).",
+tr:"يُعرض نص الرسالة كما حُفظ، دون ترجمة."}};
+const LET={
+"2026-11":{lang:"en",at:"29 Nov",body:"November was a calmer month than October. You spent about 15,000 EGP, roughly 1,200 less than last month, and most of the drop came from eating out and rides.\n\nGroceries grew the most, up about 900 EGP. Two bigger shops early in the month explain most of it, so it may be a one-off rather than a new habit.\n\nOne idea for December: set a monthly budget on groceries. A number around 4,500 EGP would have fit this month and still leaves some room."},
+"2026-10":{lang:"ar",at:"1 نوفمبر",body:"كان أكتوبر أثقل من المعتاد. صرفت نحو 16,200 جنيه، أي أكثر بنحو 700 من الشهر الذي قبله.\n\nأكثر ما زاد هو المواصلات، بنحو 600 جنيه. معظمها رحلات متفرقة في آخر الشهر.\n\nاقتراح واحد: جرّب تحديد ميزانية للمواصلات حتى ترى أثرها مبكرًا في الشهر القادم."}};
+const S={lang:"en",state:"normal",y:2026,m:10}; // m is 0-based, starts on November
+const TODAY_M=10; // November is the current month in the prototype
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const key=()=>`${S.y}-${String(S.m+1).padStart(2,"0")}`;
+function skel(t){const c=el("section","card wide");c.setAttribute("role","status");c.setAttribute("aria-label",t.load);for(let i=0;i<4;i++)c.append(el("div","skel"));return c}
+function sw(t){const w=el("div","sw");w.setAttribute("role","group");w.setAttribute("aria-label",t.sw);
+ const mk=(txt,lab,d,dis)=>{const b=el("button","btn",txt);b.setAttribute("aria-label",lab);b.disabled=dis;b.onclick=()=>{S.m+=d;if(S.m<0){S.m=11;S.y--}if(S.m>11){S.m=0;S.y++}render()};return b};
+ const m=el("span","m",`${MONTHS[S.lang][S.m]} ${S.y}`);m.setAttribute("aria-live","polite");
+ // arrows are mirrored by dir: previous glyph is the "start" side
+ const rtl=S.lang==="ar";
+ w.append(mk(rtl?"›":"‹",t.prev,-1,S.y===2026&&S.m===0),m,mk(rtl?"‹":"›",t.next,1,S.m>=TODAY_M));return w}
+function card(t){
+ const c=el("section","card wide");const hid="lh";c.setAttribute("aria-labelledby",hid);
+ const hd=el("header");const h=el("h2",null,t.h);h.id=hid;hd.append(h,sw(t));c.append(hd);
+ if(S.state==="loading")return skel(t);
+ if(S.state==="error"){const n=el("div","note err");n.setAttribute("role","alert");const b=el("div");b.append(el("b",null,t.errT),el("p","small",t.errB));n.append(b);const r=el("button","btn",t.retry);r.onclick=()=>{S.state="normal";sync()};c.append(n,r);return c}
+ const L=LET[key()],mn=MONTHS[S.lang][S.m];
+ if(L){
+  const b=el("div","letter");b.lang=L.lang;b.dir=L.lang==="ar"?"rtl":"ltr";
+  L.body.split("\n\n").forEach(p=>b.append(el("p",null,p)));c.append(b);
+  const f=el("div","foot small muted");f.append(el("span",null,t.written(L.at)));
+  const ch=el("span","chip",t.wl[L.lang]);f.append(ch);if(L.lang!==S.lang)f.append(el("span",null,t.tr));c.append(f);
+ }else if(S.y===2026&&S.m>=TODAY_M){const n=el("div","note");n.setAttribute("role","status");n.append(el("p",null,t.future));c.append(n)}
+ else{
+  c.append(el("b",null,t.emptyT(mn)),el("p","small muted",t.emptyB));
+  const row=el("div","cmd");const q=el("q",null,t.phrase(mn,S.y));
+  if(S.lang==="ar")q.lang="ar";
+  const cp=el("button","btn",t.copy);cp.onclick=()=>{cp.textContent=t.copied;setTimeout(()=>cp.textContent=t.copy,1500)};
+  row.append(q,cp);c.append(row,el("p","small muted",t.emptyN));
+ }
+ return c}
+function render(){
+ document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==="ar"?"rtl":"ltr";
+ const t=T[S.lang];document.getElementById("title").textContent=t.title;document.getElementById("ctx").textContent=t.ctx;
+ const g=document.getElementById("cards");g.replaceChildren();
+ if(S.state==="off"){g.append(el("p","small muted",t.off));return}
+ g.append(card(t))}
+function sync(){document.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===S.state));render()}
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{S.state=b.dataset.s;sync()});
+document.getElementById("lang").onclick=()=>{S.lang=S.lang==="en"?"ar":"en";render()};
+document.getElementById("theme").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark"};
+sync();
+</script>
+</body>
+</html>

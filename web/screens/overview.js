@@ -8,6 +8,7 @@ import { load, defaultCurrency, monthRate } from '../data.js';
 import { totals, delta, forecast, left, convert, rateNotice, daysIn, dayTotals } from './overview-calc.js';
 import { render as renderTrend } from './overview-charts-trend.js';
 import { render as renderCategory } from './overview-charts-category.js';
+import { mountInsights } from './overview-insights.js';
 
 const T = {
   en: { title: 'Overview', spent: 'Spent this month', spent_in: 'Spent in {m}', salary: 'Salary', net: 'Left after spending', net_h: 'Salary minus spending. Incoming transfers are not added.',
@@ -21,7 +22,7 @@ const T = {
     usd_info: 'Shown in US dollars at {r} EGP per 1 USD ({m} rate).', usd_open: 'Open Settings', add_rate: 'Add rate',
     est_t: 'No rate saved for {m}. Using the {m2} rate ({r}). Figures for this month are estimates.',
     miss_t: 'No rate for {m}', miss_b: 'This month cannot be shown in US dollars. Add a rate, or switch back to EGP.', switch: 'Switch to EGP',
-    empty: 'No spending in {m}', empty_b: 'Spending appears here after the next sync or when you add a cash expense.', add_cash: 'Add cash expense' },
+    empty: 'No spending in {m}', empty_b: 'Spending appears here after the next sync or when you add a transaction.', add_cash: 'Add transaction' },
   ar: { title: 'نظرة عامة', spent: 'المصروف هذا الشهر', spent_in: 'المصروف في {m}', salary: 'الراتب', net: 'المتبقي بعد المصروفات', net_h: 'الراتب ناقص المصروفات. لا تُضاف التحويلات الواردة.',
     vs_up: 'أكثر بنسبة {p}% من {m}', vs_down: 'أقل بنسبة {p}% من {m}', vs_same: 'مثل {m}', pace: 'بهذا المعدل ستصل إلى {a} بنهاية الشهر', day_of: 'اليوم {d} من {n}', closed: 'الشهر مغلق',
     incl: 'ما يُحسب كمصروف', i_card: 'مشتريات البطاقة', i_usd: 'مشتريات بالدولار', i_foreign: 'مشتريات بعملة أجنبية، بالجنيه', i_foreign_h: '{n} عمليات، كل عملية بسعرها',
@@ -33,7 +34,7 @@ const T = {
     usd_info: 'المبالغ بالدولار الأمريكي بسعر {r} جنيه لكل دولار ({m}).', usd_open: 'افتح الإعدادات', add_rate: 'أضف سعرًا',
     est_t: 'لا يوجد سعر محفوظ لشهر {m}. نستخدم سعر {m2} ({r}). أرقام هذا الشهر تقديرية.',
     miss_t: 'لا يوجد سعر لشهر {m}', miss_b: 'لا يمكن عرض هذا الشهر بالدولار. أضف سعرًا أو عد إلى الجنيه.', switch: 'التبديل إلى الجنيه',
-    empty: 'لا مصروفات في {m}', empty_b: 'تظهر المصروفات هنا بعد المزامنة التالية أو عند إضافة مصروف نقدي.', add_cash: 'إضافة مصروف نقدي' },
+    empty: 'لا مصروفات في {m}', empty_b: 'تظهر المصروفات هنا بعد المزامنة التالية أو عند إضافة معاملة.', add_cash: 'إضافة معاملة' },
 };
 const tr = (k, v) => t(T, k, v);
 const num = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -81,6 +82,9 @@ function view({ month, row, prev, rows, days, review, summary, months, categorie
     months6: months.slice(-6).map(r => ({ month: r.month, spent_egp: Number(r.spent_egp ?? 0), rate: usd ? monthRate(r.month)?.egp_per_usd ?? null : null })) };
   const slot = fn => { const el = h('div', { class: 'full grid ov' }); try { fn(el, data); } catch { /* a chart failure must not break the totals */ } return el; };
 
+  const ins = h('div', { class: 'full', hidden: true }); // insight cards (flag-gated); shown only if one renders
+  mountInsights({ isCur, today, dim, rows, categories, M: v => M(v) }).then(el => { if (el && ins.isConnected) { ins.hidden = false; ins.replaceChildren(el); } });
+
   return h('div', { class: 'grid ov' },
     h('section', { class: 'card hero', 'aria-labelledby': 'ov-spent' },
       h('p', { class: 'lab', id: 'ov-spent', text: isCur ? tr('spent') : tr('spent_in', { m }) }), h('p', { class: 'big' }, M(x.spent)), h('div', {}, chip),
@@ -92,6 +96,7 @@ function view({ month, row, prev, rows, days, review, summary, months, categorie
       h('section', { class: 'card kpi' }, h('p', { class: 'small muted', text: tr('salary') }), h('p', { class: 'big' }, M(x.salary))),
       h('section', { class: `card kpi ${net >= 0 ? 'pos' : 'neg'}` }, h('p', { class: 'small muted', text: tr('net') }), h('p', { class: 'big' }, M(net)), h('p', { class: 'cap muted', text: tr('net_h') }))),
     notices.length ? h('div', { class: 'stack full' }, ...notices) : null,
+    ins,
     slot(renderTrend), slot(renderCategory),
     h('section', { class: 'card span-half', 'aria-labelledby': 'ov-incl' }, h('h2', { id: 'ov-incl', text: tr('incl') }), h('div', { class: 'kv' },
       kv(tr('i_card'), M(x.card)), kv(allUsd ? tr('i_usd') : tr('i_foreign'), M(x.foreign), x.foreignCount ? tr('i_foreign_h', { n: x.foreignCount }) : ''),
@@ -119,14 +124,14 @@ export async function render(container, params = {}) {
     stateLoading(body, { rows: 4 });
     try {
       const [rows, review, summary] = await Promise.all([
-        get(db.from('v_spending').select('occurred_at,spend_amount,currency').eq('month', month).limit(5000)),
+        get(db.from('v_spending').select('occurred_at,spend_amount,currency,category_id').eq('month', month).limit(5000)),
         db.from('v_review').select('*', { count: 'exact', head: true }).then(r => r.count ?? 0),
         get(db.from('v_monthly_summary').select('*').eq('month', month))]);
       if (mine !== seq) return;
       const row = all.find(r => r.month === month);
       if (!row || !Number(row.tx_count)) {
         return stateEmpty(body, { title: tr('empty', { m: monthLabel(month, lang()) }), body: tr('empty_b'), icon: 'over',
-          action: h('button', { class: 'btn btn-secondary', type: 'button', text: tr('add_cash'), on: { click: () => import('../dialogs/cash-expense.js').then(d => d.open()) } }) });
+          action: h('button', { class: 'btn btn-secondary', type: 'button', text: tr('add_cash'), on: { click: () => import('../dialogs/manual-transaction.js').then(d => d.open()) } }) });
       }
       body.replaceChildren(view({ month, row, prev: all.find(r => r.month === prevMonth(month)), rows, days: dayTotals(rows, month), review, summary,
         months: all.filter(r => r.month <= month), categories: shared.categories }));

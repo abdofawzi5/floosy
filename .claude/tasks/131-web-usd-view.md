@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (card from an approved design)
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 130 (registry)
 - **Can run in parallel with:** 126, 135, 147
 
@@ -26,4 +26,7 @@ Card `web/screens/usd-view.js`: monthly totals in EGP and USD side by side using
 - Rate editing.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Added `web/screens/usd-view.js` (async render; table of last 4 months: EGP, rate, USD; "Estimated rate" gold chip + footnote; "No rate" chip + Settings link, never converts without a rate). Rates from data.js cache (`monthRate`), `convert`/`rateNotice` from overview-calc.js; one query to `v_monthly_totals` only when the card renders.
+- One registry line in `web/screens/overview-insights.js` (flag `usd_view`, lazy import: flag off = no import, no query). CSS appended to style.css under `/* ---- 131 ---- */`.
+- Checked: `node --check` on both files. Not checked (needs a browser): Network tab with flag off, 375/1280 px layout, RTL, focus.
+- Note: estimate chip tooltip uses `title` (not keyboard-reachable); the footnote carries the same text.

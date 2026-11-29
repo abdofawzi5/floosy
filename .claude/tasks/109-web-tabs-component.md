@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (component from an approved design)
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 104 (user-approved), 064 (last in-flight task editing web/style.css and index.html links)
 - **Can run in parallel with:** 105–108, 110 cannot (uses it)
 
@@ -27,4 +27,6 @@ Build `web/tabs.js` (one shared tabs component) and `web/tabs.css`.
 - Settings screen changes (110).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: web/tabs.js (new), web/tabs.css (new), web/index.html (one link, after style.css).
+API: `tabs(container, {tabs:[{id,label}], active, onChange, label?})` returns `{panels:{id:el}, select(id), destroy()}`. Caller fills `panels[id]`; panels built once, hidden via `hidden`. Hash `tab` param read on init and on hashchange, written with replaceState, other params kept. Arrows (RTL-aware via computed direction, wrap), Home/End, roving tabindex, aria-selected/controls/labelledby. Only own string: default aria-label (en/ar).
+Checked: `node --check web/tabs.js`. Not checked (no browser): keyboard, RTL, 375px scroll, focus ring, hashchange. Not done: node self-check (needs DOM). 110 must call destroy() when leaving Settings, and pass `label`.

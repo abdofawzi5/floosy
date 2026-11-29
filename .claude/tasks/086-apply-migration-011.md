@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (live DB change touching grants: never below sonnet)
-- **Status:** todo
+- **Status:** done 2026-11-29 (applied live)
 - **Depends on:** 076 (010 applied first), 085 (no open critical findings) AND explicit user go-ahead
 - **Can run in parallel with:** 087, 088, 093, 094
 
@@ -27,3 +27,10 @@ Apply `011_manual_transactions.sql` to project samakrgrdarewmzlondm and run the 
 
 ## Result
 <!-- Filled by the agent when done. -->
+
+## Result (manager, 2026-11-29)
+- Pre-apply: live test `supabase/tests/live/011_check.sql` 181/181 PASS (rolled back); review 085 no open critical/major.
+- Applied with Supabase MCP `apply_migration` as `011_manual_transactions`, version 20261129002107.
+- md5 of stored statements (trailing newline stripped) = 33c334cb29563d66be99684c325e7448 = md5 of the file. Match.
+- Go-ahead: owner, 2026-11-29, relayed in the manager brief: "continue until you finish everything, don't wait for my approval or review" — live migrations 009–018 may be applied after their tests task and opus review pass with no open critical.
+- Security advisors after apply (2026-11-29): expected WARNs only — anon can execute the token-gated SECURITY DEFINER RPCs (ingest, merchant_categories, merchant_logo_todo, pending_fx_dates, set_fx_rates, set_merchant_logos; fail-closed token by design), authenticated can execute is_owner(), anonymous-sign-in policy lint on owner-only tables, leaked-password protection off. No new finding, no ERROR.
