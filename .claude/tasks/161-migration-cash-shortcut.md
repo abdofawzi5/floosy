@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** complex   → model: opus (new token-checked security-definer RPC: opus)
-- **Status:** todo
+- **Status:** done (written, NOT applied)
 - **Depends on:** 105 (flags column), 083 (manual-row shape)
 - **Can run in parallel with:** 160, 120–159
 
@@ -31,7 +31,13 @@ Write `supabase/migrations/017_cash_shortcut.sql`: `add_cash_shortcut(p jsonb)` 
 - Shortcut docs (169).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Files: `supabase/migrations/017_cash_shortcut.sql` (new; only file written besides this task and WORKLOG). Not applied.
+- `public.add_cash_shortcut(p jsonb)`: security definer, `search_path = ''`, schema-qualified; revoked from public, authenticated; execute to anon only. No table, policy or grant change; ingest(), 016's guard, manual shape and policies untouched.
+- Token: sha256(token) hex vs `private.config.shortcut_token_sha256` (must be 64 hex, else fail closed); empty/missing/mismatch -> 'bad token'; the ingest_token value is refused explicitly. Token checked before the `cash_shortcut` flag.
+- Input: object with only token/amount/description; amount number or numeric string, <= 2 decimals, > 0 and <= 20000; description trimmed 1-80 chars, no control chars. Inserts one cash_expense, EGP, manual, bank 'cash', now(); category = `public.rule_category(description)` if it is an expense/installment category, else 'uncategorised'. Returns {id, amount}.
+- Checked: SQL text review against 001/004/008/011/012/016 (shape, guard, column types, settings id). No local Postgres here, so the function was not executed; header lists made-up behaviour checks for the apply/test task.
+- blocked: owner step: run `openssl rand -hex 32` (token goes only into the Shortcut), hash it with `printf %s '<token>' | shasum -a 256`, then in the Supabase SQL editor run `insert into private.config (key, value) values ('shortcut_token_sha256', '<hash>') on conflict (key) do update set value = excluded.value;` and turn on the Cash shortcut flag. Rotate = same statement with a new hash.
+- Noted, not fixed: no rate limit on the RPC (leaked token can add rows until rotated); comment in header.
 
 ## Decided with the user (2026-11-29)
 - Shortcut category: from the existing rules on the description; no match = uncategorised, so it shows in the weekly check-in. Amount cap EGP 20,000.

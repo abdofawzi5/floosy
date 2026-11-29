@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (handles a secret token on the phone; never below sonnet)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 161 (RPC contract)
 - **Can run in parallel with:** 165–168
 
@@ -26,7 +26,7 @@ Write `docs/shortcut-cash.md`: step-by-step Shortcuts setup for "Hey Siri, cash 
 - Code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Added `docs/shortcut-cash.md`: contract, owner steps, Shortcut build, flag off, rotate, do-nots. Notes 017 not applied (task 164) and no rate limit. Token via `openssl rand -hex 32` (matches 017 header), not the task's secrets.token_urlsafe line. No secrets, URLs keys or amounts. Checked by re-reading against 017; Shortcut steps need a human try on a phone (task 170).
 
 ## Decided with the user (2026-11-29)
 - Shortcut category: from the existing rules on the description; no match = uncategorised, so it shows in the weekly check-in. Amount cap EGP 20,000.

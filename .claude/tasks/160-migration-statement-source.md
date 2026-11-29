@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** complex   → model: opus (constraints, guard, policies on bank data: opus)
-- **Status:** todo
+- **Status:** done (not applied; task 164 applies)
 - **Depends on:** 114 (013 redefines transactions_guard), 083
 - **Can run in parallel with:** 161, 120–159 (new file only)
 
@@ -29,7 +29,15 @@ Write `supabase/migrations/016_statement_source.sql`: allow `source = 'statement
 - MCP tools, skill.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Wrote `supabase/migrations/016_statement_source.sql` only (001-015 untouched; ingest() not changed).
+- Source check now ('sms','manual','statement'). New columns `statement_ref text` (unique constraint `transactions_statement_ref_key`; must start with the row's bank + ':', <= 200 chars, no control chars) and `statement_batch uuid` (one id per import). Both required for statement rows, null otherwise (`transactions_statement_shape`). Statement shape: account not null, amount > 0, 3-letter currency, kind in charge/refund/atm/xfer_out/xfer_in/salary/card_payment.
+- `transactions_manual_shape` redefined: guard `source = 'sms' or` became `source <> 'manual' or` (else statement rows would fail it); body otherwise 011's.
+- Guard diff vs 013 (stated in header): statement_ref/statement_batch frozen; bank-from-account and future-date check also for statement; trigger sets id 'stmt:' || gen_random_uuid() on statement insert (a column default cannot depend on source).
+- Policy `owner_insert_statement`; column grant insert (statement_ref, statement_batch). No delete policy for statement rows: undo is `delete_statement_batch(batch uuid)` (security definer, owner-only, fails closed, authenticated only, not anon), per the owner decision (batch only, no single-row delete).
+- Views not changed: statement rows count by kind like SMS rows; v_review stays SMS-only (example_sms looks up raw_sms by max(t.id)); sms_id null for them (004 generated column).
+- Idempotent re-import for task 165: insert with on_conflict=statement_ref, ignore duplicates. MCP sends statement_ref as '<bank>:<hash>' and its own batch uuid.
+- Checked: SQL text review against 004/011/013/015, grep for anon grants (none). Not executed: no local Postgres. Task 162 should live-test the behaviour list at the end of the file.
+- Note for 153 (018): the statement kind list in `transactions_statement_shape` must gain 'fee' if fees may come from statements.
 
 ## Decided with the user (2026-11-29)
 - Statement match window: ±3 days (same account, currency, amount). Each import is one batch with an id; a mistaken import can be undone as a whole batch (owner-only delete of statement rows by batch id). Single statement rows are not deletable one by one.
