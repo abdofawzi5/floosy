@@ -56,6 +56,7 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
   const list = h('ul', { class: 'cb-list', id: `${uid}-list`, role: 'listbox', 'aria-labelledby': label ? `${uid}-l` : null,
     'aria-label': label ? null : placeholder || tr('choose') });
   const live = h('div', { class: 'sr', role: 'status', 'aria-live': 'polite' });
+  const empty = h('div', { class: 'cb-none' }); // attached only when empty, outside the listbox
   const panel = h('div', { class: 'cb-panel', popover: 'manual' },
     h('div', { class: 'cb-sheet-head' }, h('span', { class: 'cb-grab' }), h('span', { class: 'cb-title', text: label }), closeBtn),
     searchable && h('div', { class: 'cb-search' }, search, clear), list, live);
@@ -77,9 +78,11 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
   }
   function paintList() {
     if (!items.length) {
-      list.replaceChildren(h('li', { class: 'cb-none', role: 'presentation' }, h('strong', { text: tr('none') }), h('span', { text: tr('none2') })));
+      list.hidden = true; list.after(empty);
+      empty.replaceChildren(h('strong', { text: tr('none') }), h('span', { text: tr('none2') }));
       live.textContent = tr('none'); return;
     }
+    list.hidden = false; empty.remove();
     list.replaceChildren(...items.map((o, i) => h('li', { class: 'cb-opt', id: optId(i), role: 'option',
       'aria-selected': String(o.value === cur), 'aria-disabled': o.disabled ? 'true' : null,
       on: { mousedown: e => e.preventDefault(), mousemove: () => { if (!o.disabled && hi !== i) { hi = i; paintHi(); } }, click: () => pick(o) } },
@@ -110,8 +113,9 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
     const inPanel = e.clientX >= p.left && e.clientX <= p.right && e.clientY >= p.top && e.clientY <= p.bottom;
     if (!inPanel && !trigger.contains(e.target)) close(false);
   };
-  const onScroll = e => { if (!panel.contains(e.target)) close(false); };
-  const onResize = () => close(false);
+  // The sheet stays open on mobile: the on-screen keyboard fires resize/scroll.
+  const onScroll = e => { if (!matchMedia(MOBILE).matches && !panel.contains(e.target)) close(false); };
+  const onResize = () => { if (!matchMedia(MOBILE).matches) close(false); };
 
   function open(seed = '') {
     if (isOpen || trigger.disabled) return;
@@ -154,6 +158,7 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
     }
     if (key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
     else if (key === 'Tab') close(true);
+    else if (key === ' ' && !searchable) { e.preventDefault(); if (items[hi]) pick(items[hi]); }
     else if (key === 'ArrowDown') { e.preventDefault(); move(nextEnabled(items, hi, 1)); }
     else if (key === 'ArrowUp') { e.preventDefault(); move(nextEnabled(items, hi < 0 ? items.length : hi, -1)); }
     else if ((key === 'Home' || key === 'End') && (!searchable || mod)) {
@@ -173,7 +178,15 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
   search?.addEventListener('input', () => refilter(search.value));
   clear?.addEventListener('click', () => { search.value = ''; refilter(''); search.focus(); });
   closeBtn.addEventListener('click', () => close(true));
-  window.addEventListener('floosy:lang', () => { paintTrigger(); if (isOpen) refilter(search?.value ?? ''); });
+  const onLang = () => {
+    if (!root.isConnected) { window.removeEventListener('floosy:lang', onLang); return; } // re-rendered away
+    paintTrigger();
+    closeBtn.setAttribute('aria-label', tr('close')); clear?.setAttribute('aria-label', tr('clear'));
+    search?.setAttribute('aria-label', tr('search', { l: label }));
+    if (!label) list.setAttribute('aria-label', placeholder || tr('choose'));
+    if (isOpen) refilter(search?.value ?? '');
+  };
+  window.addEventListener('floosy:lang', onLang);
 
   paintTrigger();
   Object.defineProperty(root, 'value', { get: () => cur, set: v => { cur = v; paintTrigger(); } });

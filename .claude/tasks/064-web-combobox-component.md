@@ -33,3 +33,7 @@ Design: panel is native `popover=manual` (top layer, not clipped by dialog); fli
 Extras: option `chip` (text, e.g. Disabled), `colorHex`; `root.trigger` exposed for aria-invalid/focus.
 Not done: no search icon in search box (sprite in index.html has none; not my file). Add `i-search` later.
 Human click-through needed: popover in a dialog (Esc keeps dialog open), flip up, 375 sheet, RTL/dark, 44px targets, screen reader, search autofocus on touch (always focuses).
+
+
+### Fix after 069
+- `web/combobox.js`: floosy:lang listener removes itself once root is detached, and refreshes trigger/close/clear/search/listbox aria text while connected; resize/scroll close skipped under MOBILE (keyboard no longer closes sheet); Space selects on open non-searchable combobox; empty state is a sibling div outside the listbox (ul hidden while empty). `node --check` + combobox.check.mjs pass. Needs human click-through: mobile sheet with keyboard, empty state look.
