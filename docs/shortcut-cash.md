@@ -2,7 +2,7 @@
 
 Saves one cash expense through the RPC `add_cash_shortcut` (migration `017_cash_shortcut.sql`).
 
-**Status:** migration 017 is **not applied yet** (task 164). Do the steps below only after it is live.
+**Status:** migration 017 is **applied** (live since 2026-11-29). The owner steps below remain: token, hash, flag, Shortcut.
 **Risk:** there is no rate limit. A leaked token can add many rows (each at most EGP 20,000) until you rotate it.
 
 ## Contract
