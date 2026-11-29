@@ -93,7 +93,7 @@ def build(rows):
         acct = f"{bank}:{r['card']}" if r['card'] else f'{bank}:main'
         accounts.setdefault(acct, {'account_id': acct, 'bank': bank, 'type': ACCOUNT_TYPE.get(r['kind'], '')})
         tx.append({'tx_id': guid, 'datetime': dt, 'bank': bank, 'account_id': acct, 'kind': r['kind'],
-                   'currency': r['cur'], 'amount': r['amt'], 'merchant_id': mid, 'date': r['date'], 'ts': ts})
+                   'currency': r['cur'], 'amount': r['amt'], 'merchant_id': mid, 'fee_egp': r.get('fee_egp'), 'date': r['date'], 'ts': ts})
     return sms, tx, list(accounts.values())
 
 
