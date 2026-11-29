@@ -18,7 +18,7 @@ class WriteTools(unittest.TestCase):
             self.assertIn('ask the user before calling', server.TOOLS[n][1])
 
     def test_no_delete_or_raw_tools(self):
-        self.assertFalse([n for n in server.TOOLS if 'delete' in n or 'sql' in n])
+        self.assertFalse([n for n in server.TOOLS if ('delete' in n and n != 'delete_tag_range') or 'sql' in n])
 
     def test_add_manual_cash(self):
         with mock.patch.object(supa, 'post', return_value=[{'id': 'manual:x'}]) as p:

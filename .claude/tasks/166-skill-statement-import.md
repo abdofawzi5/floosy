@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (privacy-critical workflow)
-- **Status:** todo
+- **Status:** done (live run blocked: migration 016 not applied, MCP login is an owner step)
 - **Depends on:** 165
 - **Can run in parallel with:** 169, 171
 
@@ -25,7 +25,9 @@ Write `.claude/skills/statement-import/SKILL.md` and add `imports/` to .gitignor
 - Code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: `.claude/skills/statement-import/SKILL.md` (new), `.gitignore` (+`imports/`). Tool names/params taken from server.py TOOLS. Checked: `git check-ignore imports/x.pdf` prints the path. Not checked: live run (blocked, see Status). Skill does not read imports/.
 
 ## Decided with the user (2026-11-29)
 - Statement match window: ±3 days (same account, currency, amount). Each import is one batch with an id; a mistaken import can be undone as a whole batch (owner-only delete of statement rows by batch id). Single statement rows are not deletable one by one.
+
+- Follow-up fix 2026-11-29: SKILL step 2 ref now includes the line number (identical same-day lines no longer collide); notes ref is per bank, not per account. Review 167 finding 2 and minor 3.

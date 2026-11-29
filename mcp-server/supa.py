@@ -116,13 +116,13 @@ def refresh(s):
                              params={'grant_type': 'refresh_token'}))
 
 
-def request(method, path, params=None, json_body=None):
+def request(method, path, params=None, json_body=None, prefer=None):
     """PostgREST call as the owner. `path` is under /rest/v1/, e.g. 'transactions' or 'rpc/some_fn'.
     Refreshes when the token is expired or a call returns 401, then retries once."""
     s = load_session()
     if s.get('expires_at', 0) - SKEW <= time.time():
         s = refresh(s)
-    prefer = {'Prefer': 'return=representation'} if method in ('POST', 'PATCH', 'DELETE') else None
+    prefer = {'Prefer': prefer or 'return=representation'} if method in ('POST', 'PATCH', 'DELETE') else None
     call = lambda token: http(method, f'/rest/v1/{path.lstrip("/")}', json_body, token, params, prefer)
     try:
         return call(s['access_token'])
@@ -136,8 +136,8 @@ def get(path, params=None):
     return request('GET', path, params)
 
 
-def post(path, json_body=None, params=None):
-    return request('POST', path, params, json_body)
+def post(path, json_body=None, params=None, prefer=None):
+    return request('POST', path, params, json_body, prefer)
 
 
 def patch(path, json_body, params=None):

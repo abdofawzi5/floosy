@@ -7,7 +7,7 @@ import json, re, sys
 from datetime import date, datetime, timedelta
 
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))  # -I drops the script dir
-import supa
+import supa, statement_match
 
 PROTOCOL = '2025-06-18'
 KINDS = ['charge', 'refund', 'declined', 'atm', 'xfer_out', 'xfer_in', 'salary', 'card_payment', 'cash_expense']
@@ -284,6 +284,188 @@ def set_rate(a):
     return rows or supa.post('fx_rates', {'currency': 'USD', 'month': f'{m}-01', 'egp_per_unit': r, 'source': 'manual'})
 
 
+# ---- 142: feature flags, worth-it, monthly letters, tag date ranges ----
+FLAG_KEYS = ['checkin', 'worth_it', 'letter', 'sub_watch', 'cash_check', 'fees', 'usd_view', 'trip_tags', 'heatmap',
+             'left_today', 'cash_shortcut']  # same 11 keys as valid_features() in 012
+UUID = re.compile(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')
+LETTER_MAX = 4000
+
+
+def get_flags(a):
+    _no_extra(a, [])
+    row = (supa.get('settings', {'select': 'features', 'limit': '1'}) or [{}])[0]
+    on = row.get('features') or {}
+    return {k: on.get(k) is True for k in FLAG_KEYS}
+
+
+def set_flag(a):
+    _no_extra(a, ['key', 'on'])
+    k = a.get('key')
+    if k not in FLAG_KEYS:
+        raise ToolError('Bad key')
+    if not isinstance(a.get('on'), bool):
+        raise ToolError('on must be true or false')
+    row = (supa.get('settings', {'select': 'features', 'limit': '1'}) or [None])[0]
+    if row is None:
+        raise ToolError('Settings not found')
+    return _one(supa.patch('settings', {'features': {**(row.get('features') or {}), k: a['on']}}, {'id': 'eq.true'}), 'Settings')
+
+
+def set_worth_it(a):
+    _no_extra(a, ['transaction_id', 'value'])
+    t = _need(a, 'transaction_id', lambda a, n: _str(a, n, SLUG))
+    if 'value' not in a or not (a['value'] is None or isinstance(a['value'], bool)):
+        raise ToolError('value must be true, false or null')
+    return _one(supa.patch('transactions', {'worth_it': a['value']}, {'id': 'eq.' + t}), 'Transaction')
+
+
+def _prev_month(m):
+    y, mo = int(m[:4]), int(m[5:])
+    return f'{y - 1}-12' if mo == 1 else f'{y}-{mo - 1:02d}'
+
+
+def letter_inputs(a):
+    """Numbers only: per-category spend for the month and the month before, biggest changes, regret totals."""
+    _no_extra(a, ['month'])
+    m = _need(a, 'month', _month)
+    prev = _prev_month(m)
+    cols = {'select': 'month,category_id,category_name,spent_egp,spent_usd,tx_count', 'limit': '500'}
+    cats = supa.get('v_monthly_summary', {**cols, 'month': f'in.({m},{prev})'}) or []
+    by = {mo: {r['category_id']: r for r in cats if r['month'] == mo} for mo in (m, prev)}
+    num = lambda r, f: float((r or {}).get(f) or 0)
+    changes = sorted(({'category_id': c, 'egp_now': num(by[m].get(c), 'spent_egp'), 'egp_before': num(by[prev].get(c), 'spent_egp')}
+                      for c in set(by[m]) | set(by[prev])), key=lambda d: -abs(d['egp_now'] - d['egp_before']))
+    for d in changes:
+        d['egp_change'] = d['egp_now'] - d['egp_before']
+    totals = supa.get('v_monthly_totals', {'select': '*', 'month': f'in.({m},{prev})'}) or []
+    regret = supa.get('v_monthly_regret', {'select': 'month,category_id,regret_egp,tx_count', 'month': f'in.({m},{prev})'}) or []
+    return {'month': m, 'previous_month': prev, 'totals': totals, 'biggest_changes': changes[:10],
+            'regret': regret, 'regret_total_egp': sum(num(r, 'regret_egp') for r in regret if r['month'] == m)}
+
+
+def store_letter(a):
+    _no_extra(a, ['month', 'lang', 'body'])
+    m, lang = _need(a, 'month', _month), a.get('lang')
+    if lang not in ('en', 'ar'):
+        raise ToolError('Bad lang: en or ar')
+    body = a.get('body')
+    if not isinstance(body, str) or not body.strip() or len(body) > LETTER_MAX or re.search(r'[\x00-\x08\x0b-\x1f]', body):
+        raise ToolError(f'Bad body: plain text, 1 to {LETTER_MAX} chars')
+    key = {'month': f'eq.{m}-01', 'lang': 'eq.' + lang}
+    rows = supa.patch('monthly_letters', {'body': body.strip()}, key)  # 014 grants update on body only
+    return rows or supa.post('monthly_letters', {'month': f'{m}-01', 'lang': lang, 'body': body.strip()})
+
+
+def _range_dates(a, need):
+    d1, d2 = _date(a, 'since'), _date(a, 'until')
+    if need and (d1 is None or d2 is None):
+        raise ToolError('since and until are required')
+    if d1 and d2 and d1 > d2:
+        raise ToolError('since must not be after until')
+    return {k: v.isoformat() for k, v in (('since', d1), ('until', d2)) if v}
+
+
+def add_tag_range(a):
+    _no_extra(a, ['tag_id', 'since', 'until'])
+    return supa.post('tag_ranges', {'tag_id': _need(a, 'tag_id', lambda a, n: _str(a, n, SLUG)), **_range_dates(a, True)})
+
+
+def _range_id(a):
+    return _need(a, 'id', lambda a, n: _str(a, n, UUID, 36))
+
+
+def edit_tag_range(a):
+    _no_extra(a, ['id', 'since', 'until'])
+    rid, b = _range_id(a), _range_dates(a, False)
+    if not b:
+        raise ToolError('Nothing to change')
+    return _one(supa.patch('tag_ranges', b, {'id': 'eq.' + rid}), 'Tag range')
+
+
+def delete_tag_range(a):
+    _no_extra(a, ['id'])
+    return _one(supa.delete('tag_ranges', {'id': 'eq.' + _range_id(a)}), 'Tag range')
+
+
+# ---- 165: bank-statement rows (contract: migration 016). The server fixes source, id, bank and batch. ----
+STATEMENT_KINDS = ['charge', 'refund', 'atm', 'xfer_out', 'xfer_in', 'salary', 'card_payment']
+STATEMENT_MAX_ROWS = 200
+STATEMENT_REF = re.compile(r'^[A-Za-z0-9._-]{1,64}$')
+STATEMENT_ROW_KEYS = ['date', 'amount', 'currency', 'kind', 'ref', 'description', 'category_override']
+
+
+def _rows(a):
+    rows = a.get('rows')
+    if not isinstance(rows, list) or not 1 <= len(rows) <= STATEMENT_MAX_ROWS:
+        raise ToolError(f'rows: a list of 1 to {STATEMENT_MAX_ROWS}')
+    for r in rows:
+        if not isinstance(r, dict):
+            raise ToolError('Each row must be an object')
+        _no_extra(r, STATEMENT_ROW_KEYS)
+    return rows
+
+
+def _row_core(r, n):
+    """(date, amount, currency) of one row, validated; errors name the row number."""
+    try:
+        d = _need(r, 'date', _date)
+        if d > date.today() + timedelta(days=1):
+            raise ToolError('date cannot be in the future')
+        if _num(r, 'amount', 0, 1e12) is None:
+            raise ToolError('amount is required')
+        cur = _need(r, 'currency', lambda a, k: _str(a, k, CURRENCY, 3))
+    except ToolError as e:
+        raise ToolError(f'Row {n + 1}: {e}') from None
+    return d, r['amount'], cur
+
+
+def match_statement_rows(a):
+    _no_extra(a, ['account_id', 'rows', 'days'])
+    acc, rows = _need(a, 'account_id', lambda a, n: _str(a, n, SLUG)), _rows(a)
+    days = 3 if a.get('days') is None else _int(a, 'days', 0, 14)
+    core = [dict(zip(('date', 'amount', 'currency'), _row_core(r, n))) for n, r in enumerate(rows)]
+    lo, hi = min(c['date'] for c in core) - timedelta(days=days + 1), max(c['date'] for c in core) + timedelta(days=days + 2)
+    existing = supa.get('v_transactions', {'select': 'id,occurred_at,amount,currency', 'account_id': 'eq.' + acc, 'limit': '500', 'order': 'occurred_at.asc',
+                                           'and': f'(occurred_at.gte.{lo.isoformat()},occurred_at.lt.{hi.isoformat()})'}) or []
+    if len(existing) >= 500:  # a cut-off read would show existing rows as "new" and invite duplicates
+        raise ToolError('Too many existing transactions in this date range to compare safely. Split the statement into shorter date ranges.')
+    return statement_match.match(core, existing, days)
+
+
+def import_statement_rows(a):
+    _no_extra(a, ['account_id', 'rows'])
+    acc, rows = _need(a, 'account_id', lambda a, n: _str(a, n, SLUG)), _rows(a)
+    acct = supa.get('accounts', {'select': 'bank', 'id': 'eq.' + acc, 'limit': '1'})
+    if not acct:
+        raise ToolError('Account not found')
+    bank, batch, body, refs = acct[0]['bank'], str(__import__('uuid').uuid4()), [], set()
+    for n, r in enumerate(rows):
+        d, amount, cur = _row_core(r, n)
+        try:
+            kind, ref = r.get('kind'), _need(r, 'ref', lambda a, k: _str(a, k, STATEMENT_REF, 64))
+            if kind not in STATEMENT_KINDS:
+                raise ToolError('Bad kind')
+            if ref in refs:
+                raise ToolError('ref repeated in this import')
+            refs.add(ref)
+            row = {'occurred_at': f'{d.isoformat()}T12:00:00+02:00', 'account_id': acc, 'kind': kind, 'currency': cur,
+                   'amount': amount, 'source': 'statement', 'statement_ref': f'{bank}:{ref}', 'statement_batch': batch}
+            if _str(r, 'description', None, 200): row['description'] = r['description'].strip()
+            if _str(r, 'category_override', SLUG): row['category_override'] = r['category_override'].strip()
+        except ToolError as e:
+            raise ToolError(f'Row {n + 1}: {e}') from None
+        body.append(row)
+    # on_conflict + ignore-duplicates: a re-imported row is skipped, so the same file twice is a no-op
+    done = supa.post('transactions', body, {'on_conflict': 'statement_ref'}, 'resolution=ignore-duplicates,return=representation') or []
+    return {'batch': batch, 'imported': len(done), 'skipped_duplicates': len(body) - len(done)}
+
+
+def undo_statement_import(a):
+    _no_extra(a, ['batch'])
+    n = supa.post('rpc/delete_statement_batch', {'batch': _need(a, 'batch', lambda a, k: _str(a, k, UUID, 36))})
+    return {'deleted': n}
+
+
 def _obj(props=None, required=None):
     return {'type': 'object', 'properties': props or {}, 'additionalProperties': False, **({'required': required} if required else {})}
 
@@ -332,6 +514,39 @@ TOOLS = {
         'transaction_id': S('Transaction id'), 'tag_id': S('Tag id')}, ['transaction_id', 'tag_id'])),
     'set_rate': (set_rate, 'Set the manual USD to EGP rate for a month.' + ASK, _obj({
         'month': MONTH_S, 'egp_per_usd': {'type': 'number', 'description': 'EGP per 1 USD (1 to 1000)'}}, ['month', 'egp_per_usd'])),
+    'get_flags': (get_flags, 'Show which feature flags are on.', _obj()),
+    'set_flag': (set_flag, 'Turn a feature flag on or off.' + ASK, _obj({
+        'key': {'type': 'string', 'enum': FLAG_KEYS}, 'on': {'type': 'boolean'}}, ['key', 'on'])),
+    'set_worth_it': (set_worth_it, 'Rate a transaction worth it (true), not worth it (false) or unrated (null).' + ASK, _obj({
+        'transaction_id': S('Transaction id'), 'value': {'type': ['boolean', 'null']}}, ['transaction_id', 'value'])),
+    'letter_inputs': (letter_inputs, 'Numbers for a monthly letter: month and previous month spend by category, '
+        'biggest changes, regret totals. No SMS text.', _obj({'month': MONTH_S}, ['month'])),
+    'store_letter': (store_letter, 'Save the monthly letter (plain text, max 4000 chars); replaces the same month and language.' + ASK, _obj({
+        'month': MONTH_S, 'lang': {'type': 'string', 'enum': ['en', 'ar']}, 'body': S('Plain text letter', maxLength=LETTER_MAX)},
+        ['month', 'lang', 'body'])),
+    'add_tag_range': (add_tag_range, 'Tag every transaction dated from since to until (inclusive).' + ASK, _obj({
+        'tag_id': S('Tag id'), 'since': DATE_S, 'until': DATE_S}, ['tag_id', 'since', 'until'])),
+    'edit_tag_range': (edit_tag_range, 'Change the dates of a tag range. Give only the fields to change.' + ASK, _obj({
+        'id': S('Range id (uuid)'), 'since': DATE_S, 'until': DATE_S}, ['id'])),
+    'delete_tag_range': (delete_tag_range, 'Delete a tag range.' + ASK, _obj({'id': S('Range id (uuid)')}, ['id'])),
+    'match_statement_rows': (match_statement_rows, 'Compare bank-statement rows with existing transactions of one account '
+        '(same amount and currency, date within days, default 3). Each row comes back matched (with the transaction id), new, '
+        'or ambiguous (candidate ids; never guessed). Reads only.', _obj({
+        'account_id': S('Account id, e.g. CIB:0000'), 'days': {'type': 'integer', 'minimum': 0, 'maximum': 14},
+        'rows': {'type': 'array', 'minItems': 1, 'maxItems': STATEMENT_MAX_ROWS, 'items': _obj({
+            'date': DATE_S, 'amount': {'type': 'number', 'exclusiveMinimum': 0}, 'currency': S('3-letter code', pattern='^[A-Z]{3}$')},
+            ['date', 'amount', 'currency'])}}, ['account_id', 'rows'])),
+    'import_statement_rows': (import_statement_rows, 'Import bank-statement rows the user approved as one batch (source statement). '
+        'ref is the statement reference or a line hash, unique per bank. Importing the same rows again is a no-op. '
+        'Returns the batch id.' + ASK, _obj({
+        'account_id': S('Account id, e.g. CIB:0000'),
+        'rows': {'type': 'array', 'minItems': 1, 'maxItems': STATEMENT_MAX_ROWS, 'items': _obj({
+            'date': DATE_S, 'amount': {'type': 'number', 'exclusiveMinimum': 0}, 'currency': S('3-letter code', pattern='^[A-Z]{3}$'),
+            'kind': {'type': 'string', 'enum': STATEMENT_KINDS}, 'ref': S('Reference or line hash, letters, digits . _ -'),
+            'description': S('Optional, max 200 chars'), 'category_override': S('Optional category id')},
+            ['date', 'amount', 'currency', 'kind', 'ref'])}}, ['account_id', 'rows'])),
+    'undo_statement_import': (undo_statement_import, 'Delete every row of one statement import (by batch id). Whole batch only.'
+        + ASK, _obj({'batch': S('Batch id (uuid) returned by import_statement_rows')}, ['batch'])),
 }
 
 

@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (live DB change touching grants: never below sonnet)
-- **Status:** todo
+- **Status:** done (shortcut token: blocked: owner step)
 - **Depends on:** 119 (013–015 applied), 163 (no open critical) AND explicit user go-ahead
 - **Can run in parallel with:** 165, 169
 
@@ -24,4 +24,9 @@ Apply 016 and 017 and run live tests. The user sets the shortcut token hash them
 - Other migrations.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Applied by the manager session on 2026-11-29 with Supabase MCP `apply_migration` on samakrgrdarewmzlondm.
+- Go-ahead: the owner's waiver of 2026-11-29, relayed in the brief: "continue until you finish everything, don't wait for my approval or review". It covers live migrations 009–018. Before applying, 162's live tests passed 185/185 (rolled back) and 163 (opus) found no open critical.
+- In order: 016_statement_source, then 017_cash_shortcut. md5 of the schema_migrations statements (trailing newline stripped) matches the files: 016 ad1650b762bbaf1e8643bd23f4c25b7c, 017 110bcc34a211ecc03b67cba932b794c8.
+- Self-checks true: the source check includes 'statement'; anon cannot run delete_statement_batch; anon has no column grants on transactions; v_transactions still ends with worth_it; add_cash_shortcut is executable by anon only and is security definer with search_path "".
+- Advisors (security): WARN only, no ERROR. The new WARNs are expected: add_cash_shortcut is token-gated and anon-executable, and delete_statement_batch is owner-checked and runnable by authenticated.
+- No `shortcut_token_sha256` row exists. Blocked, owner step: create the token, store its hash and turn the flag on (see docs/shortcut-cash.md). The token never appears in any file or chat.
