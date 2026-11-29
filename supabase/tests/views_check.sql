@@ -1,5 +1,5 @@
--- View arithmetic check for migrations 004..008 (cash/USD, categories/tags, settings/fx_rates,
--- FX sync RPCs, fail-closed token). Task 019.
+-- View arithmetic check for migrations 004..010 (cash/USD, categories/tags, settings/fx_rates,
+-- FX sync RPCs, fail-closed token, custom colours/icons, merchant names/logos). Task 019.
 -- Runs in the Supabase SQL editor as the table owner, inside ONE transaction, and never saves anything:
 -- the final DO block always raises the report (which aborts the transaction) and `rollback;` follows.
 -- Only made-up data: ids start with ZZTEST / zztest / zz_test, dated in the year 2000 (months 2000-01..2000-07).
@@ -7,7 +7,7 @@
 -- The real ingest_token row in private.config is overwritten inside the transaction and restored by rollback;
 -- it is never selected or printed.
 --
--- Migrations 003..008 are embedded below (copied from rls_check.sql, verbatim from the migration files)
+-- Migrations 003..010 are embedded below (copied from rls_check.sql, verbatim from the migration files)
 -- and each runs only if it is not live yet.
 
 begin;
@@ -75,7 +75,7 @@ $sql03$;
   perform set_config('views_check.applied', current_setting('views_check.applied') || ' 003:embedded', true);
 end $mig$;
 
--- ---------- 1b. migrations 004..008 ----------
+-- ---------- 1b. migrations 004..010 ----------
 -- Full copies of supabase/migrations/00N_*.sql (file text verbatim, comments included). Keep in sync by
 -- hand. Each one is skipped when it is already live, so the same script tests the state after task 021.
 do $mig$
@@ -768,6 +768,230 @@ revoke all on function merchant_categories(text) from public, authenticated;
 grant execute on function merchant_categories(text) to anon;
 $sql08$;
   perform set_config('views_check.applied', current_setting('views_check.applied') || ' 008:embedded', true);
+end $mig$;
+
+do $mig$
+begin
+  -- 009 adds categories.color_hex; "live" = that column exists.
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'categories' and column_name = 'color_hex') then
+    raise notice 'migration 009: already applied, testing live state';
+    perform set_config('views_check.applied', current_setting('views_check.applied') || ' 009:live', true);
+    return;
+  end if;
+  raise notice 'migration 009: not live, applying inside this transaction';
+  execute $sql09$
+-- 009: custom colours for categories and tags; categories.icon can hold any Lucide icon name.
+-- NOT APPLIED by the task that wrote it (053). Task 057 applies it.
+--
+-- What changes and why:
+--   * categories.color_hex and tags.color_hex: nullable text '#RRGGBB'. Existing rows stay null.
+--   * Decision: `color` (smallint preset 0..9 -> --pal-N) stays required as the fallback preset.
+--     categories.owner_insert keeps `color is not null` and tags.color stays not null.
+--     A custom row stores color_hex plus a preset index in color; the web sends both.
+--     So no policy changes: 005's owner_insert/owner_update on both tables never mention color_hex.
+--   * categories.icon: the 16-name check from 005 is dropped and replaced by a named format check
+--     (lowercase letters, digits, hyphen, 1..48 chars). Default 'card' and not null stay.
+--     All 16 old names pass it, so existing rows are unchanged. The DB does not know which names
+--     exist in Lucide; the web falls back to the tag icon for an unknown name.
+--   * Grants: column grants add to what 005 granted; the full 005 column lists are repeated here
+--     anyway so each statement shows the whole set. icon grants are unchanged (already in 005).
+--     Nothing for anon.
+--   * Views: none select categories/tags colour or icon (v_spending reads only name and type;
+--     the web reads the tables directly under 003/005 select grants), so no view changes.
+-- ingest() and merchant_categories() are not changed; neither lists icon names.
+
+-- ---------- colour ----------
+alter table categories add column color_hex text check (color_hex ~ '^#[0-9A-Fa-f]{6}$');
+alter table tags       add column color_hex text check (color_hex ~ '^#[0-9A-Fa-f]{6}$');
+
+-- ---------- icon: drop 005's inline check by lookup (its name was generated, not chosen) ----------
+do $$
+declare r record; n int := 0;
+begin
+  for r in
+    select con.conname
+    from pg_constraint con
+    join pg_attribute a on a.attrelid = con.conrelid and a.attname = 'icon'
+    where con.conrelid = 'public.categories'::regclass
+      and con.contype = 'c'
+      and con.conkey = array[a.attnum]
+  loop
+    execute format('alter table public.categories drop constraint %I', r.conname);
+    n := n + 1;
+  end loop;
+  if n <> 1 then
+    raise exception 'expected one icon check on categories, found %', n;
+  end if;
+end $$;
+
+-- Postgres regex: $ is end of string only (not newline-sensitive), so a trailing newline fails.
+alter table categories add constraint categories_icon_format check (icon ~ '^[a-z0-9-]{1,48}$');
+
+-- ---------- grants (full 005 column sets plus color_hex) ----------
+grant insert (name, name_ar, icon, color, color_hex, monthly_budget_egp) on categories to authenticated;
+grant update (name, name_ar, icon, color, color_hex, disabled, monthly_budget_egp) on categories to authenticated;
+
+grant insert (name, name_ar, color, color_hex) on tags to authenticated;
+grant update (name, name_ar, color, color_hex, disabled) on tags to authenticated;
+$sql09$;
+  perform set_config('views_check.applied', current_setting('views_check.applied') || ' 009:embedded', true);
+end $mig$;
+
+do $mig$
+begin
+  -- 010 adds merchants.app_domain; "live" = that column exists.
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'merchants' and column_name = 'app_domain') then
+    raise notice 'migration 010: already applied, testing live state';
+    perform set_config('views_check.applied', current_setting('views_check.applied') || ' 010:live', true);
+    return;
+  end if;
+  raise notice 'migration 010: not live, applying inside this transaction';
+  execute $sql10$
+-- 010: owner-set merchant name and app domain, plus a small logo per merchant filled by the Mac sync.
+-- NOT APPLIED by the task that wrote it (072). Task 076 applies it, after 009.
+--
+-- What is stored (all on merchants, never on subscriptions: ingest() deletes and rebuilds
+-- subscriptions on every sync, so user data there would be lost):
+--   * display_name    (existing column): the owner's name for the merchant. Now checked: trimmed,
+--                     1..80 chars, no control characters. ingest() still inserts it as the merchant
+--                     id with `on conflict (id) do nothing`, so it never overwrites an owner name.
+--   * app_domain      : lowercase hostname set by the owner, e.g. 'example.com'. No scheme, path,
+--                     port, user-info, IP literal or trailing dot.
+--   * logo_data       : a small raster image as a data: URI (png, x-icon, gif, jpeg, webp), at most
+--                     28,000 chars (about 20 KB raw). Only the Mac sync writes it, via an RPC.
+--   * logo_checked_at : when the sync last tried; a null logo with a recent check means
+--                     "tried, nothing usable" and stops refetching for 30 days.
+-- The domain is the only thing sent to the icon service, and only from the Mac sync; the database
+-- itself never calls out. SVG is excluded because it can carry script. The browser shows the logo
+-- as <img src="data:..."> so the CSP (img-src 'self' data:) is unchanged.
+-- Changing app_domain clears the logo (trigger below) so the sync fetches the new one.
+-- Grants: the web may update display_name and app_domain (added to 003's category_id grant).
+-- Nobody gets a grant on logo_data or logo_checked_at; nothing for anon on the table.
+-- 003's owner_update policy (using/with check is_owner(), no column list) covers the new columns.
+-- ingest() and merchant_categories() are not changed.
+
+-- ---------- columns ----------
+alter table public.merchants
+  add column app_domain      text,
+  add column logo_data       text,
+  add column logo_checked_at timestamptz;
+
+-- ---------- checks (table checks bind every writer, including ingest()) ----------
+alter table public.merchants
+  add constraint merchants_display_name_check check (
+    display_name is null
+    or (char_length(btrim(display_name)) between 1 and 80
+        and display_name = btrim(display_name)
+        and display_name !~ '[[:cntrl:]]')),
+  add constraint merchants_app_domain_check check (
+    app_domain is null
+    or (char_length(app_domain) <= 253
+        and app_domain ~ '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$')),
+  add constraint merchants_logo_data_check check (
+    logo_data is null
+    or (char_length(logo_data) <= 28000
+        and logo_data ~ '^data:image/(png|x-icon|gif|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$'));
+
+-- ---------- trigger: a new domain clears the old logo ----------
+-- Coexists with merchants_categorise (001), which only reacts to category changes; this one only
+-- fires on app_domain updates and only touches logo_data and logo_checked_at.
+create function public.merchants_logo_reset() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+begin
+  if new.app_domain is distinct from old.app_domain then
+    new.logo_data := null;
+    new.logo_checked_at := null;
+  end if;
+  return new;
+end $$;
+revoke all on function public.merchants_logo_reset() from public, anon, authenticated;
+create trigger merchants_logo_reset before update of app_domain on public.merchants
+  for each row execute function public.merchants_logo_reset();
+
+-- ---------- grants ----------
+grant update (display_name, app_domain) on public.merchants to authenticated;
+
+-- ---------- merchant_logo_todo ----------
+-- Merchants with a domain and no logo, not tried in the last 30 days. Id and domain only, at most 100.
+create function public.merchant_logo_todo(token text) returns table (merchant_id text, app_domain text)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(token, '') = ''
+     or token is distinct from (select c.value from private.config c where c.key = 'ingest_token') then
+    raise exception 'bad token';
+  end if;
+
+  return query
+  select m.id, m.app_domain from public.merchants m
+  where m.app_domain is not null and m.logo_data is null
+    and (m.logo_checked_at is null or m.logo_checked_at < now() - interval '30 days')
+  order by m.id
+  limit 100;
+end $$;
+revoke all on function public.merchant_logo_todo(text) from public, authenticated;
+grant execute on function public.merchant_logo_todo(text) to anon;
+
+-- ---------- set_merchant_logos ----------
+-- p = {token, logos: [{merchant_id, app_domain, logo_data | null}]}, at most 100.
+-- Writes only logo_data and logo_checked_at, and only where the domain still matches, so a domain
+-- the owner changed during the fetch is not overwritten. logo_data null = tried, nothing usable.
+-- A bad entry (not an object, missing id/domain, logo not a string or failing the pattern/length)
+-- is skipped and counted, never stored and never raising. An entry that matches no row (unknown
+-- id or changed domain) also counts as skipped. Returns {saved, empty, skipped}.
+create function public.set_merchant_logos(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  x jsonb; logo text; n int;
+  n_saved int := 0; n_empty int := 0; n_skipped int := 0;
+begin
+  if coalesce(p->>'token', '') = ''
+     or p->>'token' is distinct from (select c.value from private.config c where c.key = 'ingest_token') then
+    raise exception 'bad token';
+  end if;
+
+  if jsonb_typeof(p->'logos') is distinct from 'array' or jsonb_array_length(p->'logos') > 100 then
+    raise exception 'logos must be an array of at most 100 items';
+  end if;
+
+  for x in select e from jsonb_array_elements(p->'logos') e loop
+    if jsonb_typeof(x) is distinct from 'object'
+       or jsonb_typeof(x->'merchant_id') is distinct from 'string'
+       or jsonb_typeof(x->'app_domain') is distinct from 'string'
+       or coalesce(jsonb_typeof(x->'logo_data'), 'null') not in ('string', 'null') then
+      n_skipped := n_skipped + 1;
+      continue;
+    end if;
+
+    logo := x->>'logo_data';  -- JSON null or absent -> SQL null
+    -- Same rule as merchants_logo_data_check, checked here so a bad logo skips instead of raising.
+    if logo is not null
+       and (char_length(logo) > 28000
+            or logo !~ '^data:image/(png|x-icon|gif|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$') then
+      n_skipped := n_skipped + 1;
+      continue;
+    end if;
+
+    update public.merchants m set logo_data = logo, logo_checked_at = now()
+    where m.id = x->>'merchant_id' and m.app_domain = x->>'app_domain';
+    get diagnostics n = row_count;
+
+    if n = 0 then
+      n_skipped := n_skipped + 1;
+    elsif logo is null then
+      n_empty := n_empty + 1;
+    else
+      n_saved := n_saved + 1;
+    end if;
+  end loop;
+
+  return jsonb_build_object('saved', n_saved, 'empty', n_empty, 'skipped', n_skipped);
+end $$;
+revoke all on function public.set_merchant_logos(jsonb) from public, authenticated;
+grant execute on function public.set_merchant_logos(jsonb) to anon;
+$sql10$;
+  perform set_config('views_check.applied', current_setting('views_check.applied') || ' 010:embedded', true);
 end $mig$;
 
 -- ---------- 2. made-up test data (as the session role, i.e. postgres) ----------

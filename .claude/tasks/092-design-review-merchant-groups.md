@@ -2,7 +2,7 @@
 
 - **Role:** designer
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** approved by delegation 2026-11-29 (owner waived review)
 - **Depends on:** 063 (approved dropdown), 071 (approved display-name look in Review)
 - **Can run in parallel with:** 082 (different design folder)
 
@@ -33,4 +33,6 @@ Design how Review groups uncategorised merchants with alike names under one coll
 - Code.
 
 ## Result
-<!-- Filled by the agent when done. -->
+Done. `docs/design/review-groups/` has DESIGN.md, prototype.html, groups.js, groups.css. Decision: client only, no migration (reuses `merchants` update and `rules` insert). Grouping rule checked with node on made-up ids. Prototype covers collapsed/expanded, group assign, rule on/off with live match status, validation (must match every member), outside-match notice, partial save failure, singles, bulk and select-all, loading/empty/error, EN/AR, light/dark. Open questions are at the top of DESIGN.md (defaults apply). Needs a human click-through: no browser was available, so only `node --check` and the grouping function were run.
+
+- 2026-11-29 manager: approval recorded by the manager. The owner said on 2026-11-29 (relayed in the manager brief): "continue until you finish everything, don't wait for my approval or review". Open-question defaults in DESIGN.md stand; owner may revisit.

@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 063 (approved), 058 and 061 (they may append to web/style.css; wait so the CSS append does not clash)
 - **Can run in parallel with:** 055, 056, 057
 
@@ -27,3 +27,9 @@ Build web/combobox.js and append its CSS to web/style.css under a header, per th
 - Swapping call sites (065–069). Do not edit data.js, ui.js, icons.js, icon-lib.js, settings-catalog.js, dialogs/icon-picker.js.
 
 ## Result
+Files: web/combobox.js, web/combobox.check.mjs, CSS appended to web/style.css under `/* ---- 064 ---- */`.
+Checks: `node web/combobox.check.mjs` ok (normalize, EN+AR filter, nextEnabled, label fallback); `node --check`; grep innerHTML/style= empty (only CSSOM setProperty for --c/--cb-x/--cb-y/--cb-w).
+Design: panel is native `popover=manual` (top layer, not clipped by dialog); flips up; sheet under 900px with ::backdrop scrim + scroll lock. Esc preventDefault+stopPropagation (keeps dialog open). Ctrl/Cmd+Home/End in search box; Home/End in select-only.
+Extras: option `chip` (text, e.g. Disabled), `colorHex`; `root.trigger` exposed for aria-invalid/focus.
+Not done: no search icon in search box (sprite in index.html has none; not my file). Add `i-search` later.
+Human click-through needed: popover in a dialog (Esc keeps dialog open), flip up, 375 sheet, RTL/dark, 44px targets, screen reader, search autofocus on touch (always focuses).

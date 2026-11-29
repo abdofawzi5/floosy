@@ -2,7 +2,7 @@
 
 - **Role:** designer
 - **Complexity:** normal   → model: sonnet (design inside the approved system)
-- **Status:** todo
+- **Status:** approved by delegation 2026-11-29 (owner waived review)
 - **Depends on:** 071 (approved subscriptions look)
 - **Can run in parallel with:** other design tasks 120–125, 151; any build task (writes only its design folder)
 
@@ -27,4 +27,7 @@ Design subscription alerts (flag `sub_watch`): price rise (uses previous_price),
 - Code in web/.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: docs/design/subscription-watch/{DESIGN.md,prototype.html,watch.js,watch.css}. Reuses (read-only) dashboard/prototype.css, subscriptions/subs.css, subscriptions/logos.js.
+Design: Alerts card (price rise <=60d, new recurring <=30d, back again <=30d; session-only dismiss), Cancel candidates card (reasons printed on screen; worth_it rule only when `worth_it` on), "All subscriptions" section with the same row (manager decision). Flag `sub_watch` off: nothing of the feature shown, 071 screen + All subscriptions remain. States: loaded, loading, empty, error, all dismissed, flag off. EN/AR, light/dark, 375/1280 by CSS.
+Checked: node --check, node fake-DOM smoke render of all states and both languages. Needs human: browser click-through at 375px and 1280px, RTL, dark.
+Approval: 2026-11-29 approved by delegation (owner waived review); owner has not seen the prototype.

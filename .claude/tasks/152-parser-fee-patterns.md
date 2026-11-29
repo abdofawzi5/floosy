@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (parser change feeding ingest())
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 151 (approved decision)
 - **Can run in parallel with:** 153, 154
 
@@ -29,3 +29,7 @@ Add fee patterns to mac-sync/parse.py per the 151 decision, with unit tests from
 
 ## Result
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: mac-sync/parse.py (new FEE regex; parse() returns `fee_egp`, float or None, only for `charge`), mac-sync/tests/test_parse_fees.py (5 tests, made-up samples). No new kind, so no 156 dependency; live sync unaffected (parse() just has an extra key).
+Proof fee is not added: test charges EGP 1,200.00 with and without the fee text; `amt` is 1200.0 in both, fee_egp 45.5 vs None.
+Checks: `python3 -I -m unittest discover -s mac-sync/tests` all pass. Shape 2 (instalment SMS) NOT parsed (optional stretch, skipped).
+**For task 153/sync.py (not edited here):** sync.py row building (~line 96, dict with currency/amount/merchant_id/date/ts) must add `'fee_egp': r.get('fee_egp')` to the transaction row, and ingest() must accept and insert `fee_egp` once migration 018 adds the column. Until then sync.py ignores the field.

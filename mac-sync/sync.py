@@ -7,7 +7,7 @@ Usage:
 
 Config: config.json -> {"supabase_url": "...", "publishable_key": "...", "token": "..."}
 """
-import json, os, re, sys, sqlite3, datetime, time, http.client, urllib.request, urllib.error
+import base64, json, os, re, sys, sqlite3, datetime, time, http.client, urllib.request, urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -218,6 +218,81 @@ def fill_rates_safe(cfg):
         print(f'  FX rates: failed ({type(e).__name__}), will retry next sync')
 
 
+LOGO_URL = 'https://icons.duckduckgo.com/ip3/{domain}.ico'
+LOGO_MAX = 20480
+DOMAIN_RE = r'([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}'  # same as merchants_app_domain_check (010)
+
+
+def valid_domain(d):
+    return isinstance(d, str) and len(d) <= 253 and re.fullmatch(DOMAIN_RE, d) is not None
+
+
+def sniff_mime(b):
+    """Image MIME from magic bytes only (never Content-Type), or None. SVG/HTML/empty -> None."""
+    if b[:8] == b'\x89PNG\r\n\x1a\n':
+        return 'png'
+    if b[:4] == b'\x00\x00\x01\x00':
+        return 'x-icon'
+    if b[:6] in (b'GIF87a', b'GIF89a'):
+        return 'gif'
+    if b[:3] == b'\xff\xd8\xff':
+        return 'jpeg'
+    if b[:4] == b'RIFF' and b[8:12] == b'WEBP':
+        return 'webp'
+    return None
+
+
+def logo_data_uri(b):
+    """data: URI for image bytes, or None if empty, oversize or not a known image."""
+    mime = sniff_mime(b) if 0 < len(b) <= LOGO_MAX else None
+    return f'data:image/{mime};base64,{base64.b64encode(b).decode()}' if mime else None
+
+
+def fetch_logo(domain):
+    # Privacy: only the domain leaves this Mac, over HTTPS, with a generic User-Agent (no name, email or token).
+    req = urllib.request.Request(LOGO_URL.format(domain=domain), headers={'User-Agent': 'Mozilla/5.0'})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            if r.status != 200:
+                return None
+            return logo_data_uri(r.read(LOGO_MAX + 1))
+    except (OSError, ValueError, http.client.HTTPException):
+        return None
+
+
+def fill_logos(cfg):
+    """Fetch icons for merchants with a domain and no logo; misses are sent as null so they wait 30 days."""
+    status, todo = fx_rpc(cfg, 'merchant_logo_todo', {'token': cfg['token']})
+    if status == 404:  # migration 010 not applied yet
+        print('  Logos: merchant_logo_todo not available yet, skipped')
+        return
+    if status != 200 or not isinstance(todo, list):
+        print(f'  Logos: could not list merchants (status {status}), skipped')
+        return
+    logos, skipped = [], 0
+    for t in todo[:100]:  # RPC cap
+        if not (isinstance(t, dict) and isinstance(t.get('merchant_id'), str) and valid_domain(t.get('app_domain'))):
+            skipped += 1
+            continue
+        logos.append({'merchant_id': t['merchant_id'], 'app_domain': t['app_domain'], 'logo_data': fetch_logo(t['app_domain'])})
+    if not logos:
+        print(f'  Logos: 0 saved, 0 none, {skipped} skipped')
+        return
+    status, res = fx_rpc(cfg, 'set_merchant_logos', {'p': {'token': cfg['token'], 'logos': logos}})
+    if status != 200 or not isinstance(res, dict):
+        print(f'  Logos: saving failed (status {status}), will retry next sync')
+        return
+    print(f"  Logos: {res.get('saved', 0)} saved, {res.get('empty', 0)} none, {res.get('skipped', 0) + skipped} skipped")
+
+
+def fill_logos_safe(cfg):
+    # Broad catch on purpose: logos are optional and must never fail the SMS sync (HTTPException, json, timeout...).
+    try:
+        fill_logos(cfg)
+    except Exception as e:
+        print(f'  Logos: failed ({type(e).__name__}), will retry next sync')
+
+
 def subscriptions(cfg):
     """Detect recurring charges from ALL local SMS, using the categories stored in the database."""
     cats = {m['merchant_id']: m['category_id'] for m in rpc(cfg, 'merchant_categories', {'token': cfg['token']})}
@@ -247,6 +322,7 @@ def main():
     cfg = json.load(open(os.path.join(HERE, 'config.json')))
     if not rows:
         fill_rates_safe(cfg)
+        fill_logos_safe(cfg)
         return
     for i in range(0, len(sms), CHUNK):
         ids = {s['sms_id'] for s in sms[i:i + CHUNK]}
@@ -261,6 +337,7 @@ def main():
     print(f'  {len(subs)} recurring charges updated')
     json.dump({'last_rowid': max(r[0] for r in rows), 'synced_at': datetime.datetime.now().isoformat()}, open(STATE, 'w'))
     fill_rates_safe(cfg)
+    fill_logos_safe(cfg)
     print('Done.')
 
 

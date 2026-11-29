@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (handles the sync token and untrusted network bytes: never below sonnet)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 072 (RPC names and payload shape)
 - **Can run in parallel with:** 073, 074, 077 (different files)
 
@@ -28,4 +28,6 @@ Add a logo step to `mac-sync/sync.py` (standard library only): ask `merchant_log
 - Other icon services or fallbacks. Changing `ingest`, subscriptions detection or FX code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Files: mac-sync/sync.py (base64 import, valid_domain, sniff_mime, logo_data_uri, fetch_logo, fill_logos, fill_logos_safe; called next to fill_rates_safe in both paths), mac-sync/test_logos.py (new).
+- Checked: unittest discover passes (5 tests); `--dry-run` works, no network; faked fx_rpc run of fill_logos (1 valid + 1 bad domain -> 1 sent, 404 -> "not available yet" line).
+- Not run: real fetch from DuckDuckGo and real RPCs (migration 010 not applied).

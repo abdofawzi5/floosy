@@ -1,0 +1,22 @@
+// node web/combobox.check.mjs — pure helpers (DOM modules stubbed just enough to import).
+import assert from 'node:assert/strict';
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+globalThis.document = { documentElement: {} };
+globalThis.window = { dispatchEvent() {}, addEventListener() {} };
+globalThis.addEventListener = () => {};
+const { normalize, filterOptions, nextEnabled, optLabel } = await import('./combobox.js');
+assert.equal(normalize('أحمد'), normalize('احمد'));
+assert.equal(normalize('كـتاب'), 'كتاب');
+const o = [{ value: 1, label: 'Food', labelAr: 'طعام' }, { value: 2, label: 'Fuel' }, { value: 3, label: 'Rent', labelAr: 'إيجار', disabled: true }];
+assert.deepEqual(filterOptions(o, 'FO').map(x => x.value), [1]);
+assert.deepEqual(filterOptions(o, 'طع').map(x => x.value), [1]);
+assert.deepEqual(filterOptions(o, 'ايجار').map(x => x.value), [3]);
+assert.equal(filterOptions(o, 'zzz').length, 0);
+assert.equal(filterOptions(o, ' ').length, 3);
+assert.equal(optLabel(o[1], 'ar'), 'Fuel');
+assert.equal(optLabel({ labelAr: 'س' }, 'en'), 'س');
+assert.equal(nextEnabled(o, -1, 1), 0);
+assert.equal(nextEnabled(o, 1, 1), -1);
+assert.equal(nextEnabled(o, 3, -1), 1);
+console.log('combobox check ok');
+process.exit(0);

@@ -2,7 +2,7 @@
 
 - **Role:** designer
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** approved by delegation 2026-11-29 (owner waived review)
 - **Depends on:** 063 (approved dropdown look: kind, account, category, merchant and currency pickers use web/combobox.js)
 - **Can run in parallel with:** 092 (different design folder), any build task
 
@@ -43,4 +43,5 @@ User decisions 2026-11-29 (fixed, not open questions):
 - Code in web/ or supabase/. Any duplicate detection (dropped, user decision 2026-11-29).
 
 ## Result
-<!-- Filled by the agent when done. -->
+Done. `docs/design/manual-transactions/DESIGN.md` + `prototype.html` (reuses `../dashboard/prototype.css`, dashboard files untouched). Covers: field list and show/hide per type, cash/account pairing with status lines, validation EN+AR, optional merchant and title, tags and tag-failure flow, rate states (EGP, foreign with rate, USD pending filled by sync, other pending until typed), edit and delete, entry-point labels EN+AR, shared components with the options to add.
+Checked headless Chrome 1280 dark: no console errors; add, errors (AR/RTL), EUR with rate, merchant picker open reviewed. Needs a human click-through: 375 width and the combobox sheet inside the dialog, light theme, keyboard paths, delete/tag-failed screens visually. Five open questions at the top of DESIGN.md were answered with the planner defaults.

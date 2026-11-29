@@ -3,8 +3,9 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date } from '../format.js';
-import { bidi, stateLoading, stateEmpty, stateError, toast, categoryChip, dataChanged } from '../ui.js';
-import { load, category, name, pickable, userCategories } from '../data.js';
+import { bidi, stateLoading, stateEmpty, stateError, toast, dataChanged } from '../ui.js';
+import { combobox } from '../combobox.js';
+import { load, category, name, pickable, userCategories, merchantName } from '../data.js';
 
 const T = {
   en: { title: 'Review', sub: 'Sort each merchant once. Its past and future charges follow.', empty: 'All caught up', empty_b: 'Every merchant has a category.',
@@ -39,17 +40,11 @@ export async function render(container) {
   let bulkPick = '', busy = false;
 
   const catSelect = (value, onPick) => {
-    const s = h('select', { class: 'input', 'aria-label': tr('pick') },
-      h('option', { value: '', text: tr('choose') }),
-      ...pickable(userCategories(), value).map(c => h('option', { value: c.id, text: name(c, lang()) })));
-    s.value = value || '';
-    const pv = h('span', { class: 'pv', 'aria-live': 'polite' });
-    const show = () => pv.replaceChildren(...(s.value ? [categoryChip(category(s.value))] : []));
-    s.addEventListener('change', () => { s.removeAttribute('aria-invalid'); onPick(s.value); show(); });
-    show();
-    return { wrap: h('div', { class: 'pickwrap' }, s, pv), s };
+    const cb = combobox({ label: tr('pick'), placeholder: tr('choose'), value: value || null,
+      options: pickable(userCategories(), value).map(c => ({ value: c.id, label: c.name, labelAr: c.name_ar || c.name, icon: c.icon, color: c.color, colorHex: c.color_hex })),
+      onChange: v => { cb.trigger.removeAttribute('aria-invalid'); onPick(v); } });
+    return { wrap: h('div', { class: 'pickwrap' }, cb), cb };
   };
-
   // Writes. Each reloads the list on success; the row vanishes with a toast, no undo.
   const done = async msg => { dataChanged(); toast(msg); items = (await db.from('v_review').select('*')).data ?? []; sel.clear(); draw(); };
   const guard = async fn => {
@@ -69,19 +64,20 @@ export async function render(container) {
     if (u.error) throw u.error;
     await done(tr('rule_saved', { m: id, c: name(category(cat), lang()) }));
   });
-  const need = s => { s.setAttribute('aria-invalid', 'true'); s.focus(); };
+  const need = cb => { cb.trigger.setAttribute('aria-invalid', 'true'); cb.trigger.focus(); };
 
   function card(r, i) {
     const cur = pick.get(r.merchant_id) || '';
     const main = catSelect(cur, v => pick.set(r.merchant_id, v));
-    const go = h('button', { class: 'btn btn-primary', type: 'button', text: tr('assign'), on: { click: () => main.s.value ? assign([r.merchant_id], main.s.value) : need(main.s) } });
+    const go = h('button', { class: 'btn btn-primary', type: 'button', text: tr('assign'), on: { click: () => main.cb.value ? assign([r.merchant_id], main.cb.value) : need(main.cb) } });
     const ruleBtn = h('button', { class: 'btn btn-secondary', type: 'button', 'aria-expanded': open.has(r.merchant_id), text: tr('make_rule'),
       on: { click: () => { open.has(r.merchant_id) ? open.delete(r.merchant_id) : open.add(r.merchant_id); draw(); } } });
     return h('article', { class: 'card rv', 'aria-labelledby': `rv${i}` },
       h('div', { class: 'head' },
         h('label', { class: 'rv-check' }, h('input', { type: 'checkbox', 'aria-label': r.merchant_id, checked: sel.has(r.merchant_id),
           on: { change: e => { e.target.checked ? sel.add(r.merchant_id) : sel.delete(r.merchant_id); draw(`rvc${i}`); } }, id: `rvc${i}` })),
-        h('div', {}, h('h3', { id: `rv${i}`, class: 'merch', text: r.merchant_id }),
+        h('div', {}, h('h3', { id: `rv${i}`, class: 'merch', dir: 'auto' }, merchantName(r.merchant_id),
+            merchantName(r.merchant_id) !== r.merchant_id && h('span', { class: 'muted', dir: 'ltr', text: ` ${r.merchant_id}` })),
           h('p', { class: 'stats' }, h('span', { text: r.tx_count === 1 ? tr('charge1') : tr('charges', { n: r.tx_count }) }),
             h('span', {}, bidi(money(Number(r.total_egp), 'EGP', lang()))), h('span', { text: tr('last_seen', { d: date(r.last_seen, lang()) }) })))),
       r.example_sms && h('details', {}, h('summary', { text: tr('example') }), h('p', { text: r.example_sms })),
@@ -98,7 +94,7 @@ export async function render(container) {
     const save = h('button', { class: 'btn btn-primary', type: 'button', text: tr('rule_save'), on: { click: () => {
       const p = pat.value.trim();
       if (!p) { pat.setAttribute('aria-invalid', 'true'); err.hidden = false; return pat.focus(); }
-      if (!rc) return need(cat.s);
+      if (!rc) return need(cat.cb);
       saveRule(r.merchant_id, p, rc);
     } } });
     return h('div', { class: 'rule' },
@@ -111,7 +107,7 @@ export async function render(container) {
     const n = tr('n_sel', { n: sel.size });
     return h('div', { class: 'bulk', role: 'region', 'aria-label': n }, h('strong', { text: n }), c.wrap,
       h('button', { class: 'btn btn-primary', type: 'button', text: tr('assign_sel'),
-        on: { click: () => c.s.value ? assign([...sel], c.s.value) : need(c.s) } }),
+        on: { click: () => c.cb.value ? assign([...sel], c.cb.value) : need(c.cb) } }),
       h('button', { class: 'btn btn-ghost', type: 'button', text: tr('clear'), on: { click: () => { sel.clear(); draw(); } } }));
   }
 

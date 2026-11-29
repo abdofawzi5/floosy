@@ -1,7 +1,9 @@
 // Shared controls. Data goes in only as text nodes (dom.js h()). Colour goes through style.setProperty (CSP blocks style=).
 import { h, ico } from './dom.js';
 import { lang, t } from './i18n.js';
+import { palVar } from './data.js';
 import { money, rate, monthLabel } from './format.js';
+import { combobox } from './combobox.js';
 import { categoryIcon, inheritedIcon, tagIcon } from './icons.js';
 
 const S = {
@@ -15,8 +17,7 @@ const S = {
     tag_from: 'من تصنيف {c}', uncat: 'بدون تصنيف', sw: '{n}: {s}' },
 };
 const tr = (k, v) => t(S, k, v);
-const pal = c => (c == null ? 'var(--gray)' : `var(--pal-${c + 1})`); // c = 0..9, index into the curated palette
-const withColor = (el, c) => (el.style.setProperty('--c', pal(c)), el);
+const withColor = (el, c, hex) => (el.style.setProperty('--c', palVar(c, hex)), el);
 
 // Isolates Latin text, digits and amounts inside Arabic lines.
 export const bidi = text => h('span', { dir: 'ltr', text });
@@ -62,14 +63,17 @@ export const stateError = (container, { onRetry, title, body } = {}) =>
 // months: ascending 'YYYY-MM' list. Returns the picker; it updates itself and calls onChange(month).
 export function monthPicker(months, current, onChange) {
   let i = Math.max(months.indexOf(current), 0);
-  const lbl = h('span', { class: 'lbl', 'aria-live': 'polite' });
+  const opts = [...months].reverse().map(m => ({ value: m, label: monthLabel(m, 'en'), labelAr: monthLabel(m, 'ar') }));
+  const live = h('span', { class: 'sr', 'aria-live': 'polite' });
+  const cb = combobox({ label: tr('month'), options: opts, value: months[i], searchMin: Infinity,
+    onChange: m => { i = months.indexOf(m); sync(); onChange(m); } });
   const prev = h('button', { class: 'icon-btn bordered', type: 'button', 'aria-label': tr('prev') }, ico('chev', 'pv'));
   const next = h('button', { class: 'icon-btn bordered', type: 'button', 'aria-label': tr('next') }, ico('chev', 'flip'));
-  const sync = () => { lbl.textContent = monthLabel(months[i], lang()); prev.disabled = i === 0; next.disabled = i === months.length - 1; };
+  const sync = () => { cb.value = months[i]; live.textContent = monthLabel(months[i], lang()); prev.disabled = i === 0; next.disabled = i === months.length - 1; };
   const go = d => () => { i += d; sync(); onChange(months[i]); };
   prev.addEventListener('click', go(-1)); next.addEventListener('click', go(1));
   sync();
-  return h('div', { class: 'month', role: 'group', 'aria-label': tr('month') }, prev, lbl, next);
+  return h('div', { class: 'month', role: 'group', 'aria-label': tr('month') }, prev, cb, next, live);
 }
 
 const chipEl = (cls, ...kids) => h('span', { class: `chip ${cls}`.trim() }, ...kids);
@@ -87,7 +91,7 @@ export const chip = {
 // cat: { name, name_ar, icon, color, disabled } or null for Uncategorised. lang is explicit so lists can force it.
 export function categoryChip(cat, l = lang()) {
   const name = cat ? (l === 'ar' ? (cat.name_ar || cat.name) : cat.name) : S[l].uncat;
-  const dot = withColor(h('span', { class: 'cico sm' }, categoryIcon(cat?.icon)), cat?.color);
+  const dot = withColor(h('span', { class: 'cico sm' }, categoryIcon(cat?.icon)), cat?.color, cat?.color_hex);
   return h('span', { class: 'catchip' }, dot, h('span', { text: name }), cat?.disabled && chip.disabled());
 }
 
@@ -98,7 +102,7 @@ export function tagChip(tag, { inherited = false, fromCategory = '' } = {}) {
     inherited ? inheritedIcon() : tagIcon(),
     h('span', { class: 'tn', text: lang() === 'ar' ? (tag.name_ar || tag.name) : tag.name }),
     tag.disabled && h('span', { class: 'off', text: tr('disabled') }),
-    inherited && h('span', { class: 'sr', text: from })), tag.color);
+    inherited && h('span', { class: 'sr', text: from })), tag.color, tag.color_hex);
 }
 
 // onChange(next) may return a promise; a rejection puts the switch back.
@@ -126,3 +130,23 @@ export function segmented(items, value, onChange, { label } = {}) {
 }
 
 export const dataChanged = () => window.dispatchEvent(new Event('floosy:data-changed'));
+
+// 078: merchant logo with category-icon fallback. src: data URI from merchants.logo_data (only raster data: URIs are shown).
+const LOGO_OK = /^data:image\/(png|x-icon|gif|jpeg|webp);base64,/;
+export function logoIcon(src, cat) {
+  const fallback = () => withColor(h('span', { class: 'cico' }, categoryIcon(cat?.icon)), cat?.color, cat?.color_hex);
+  if (!LOGO_OK.test(src || '')) return fallback();
+  const img = h('img', { class: 'logo40', alt: '', src });
+  img.addEventListener('error', () => img.replaceWith(fallback()), { once: true });
+  return img;
+}
+
+// 078: wires a button to a panel (aria-expanded, aria-controls, hidden). onToggle(open) fires on every change; the button is a native one, so keyboard works.
+let discN = 0;
+export function disclosure(btn, panel, { open = false, onToggle } = {}) {
+  panel.id ||= `dc-${++discN}`;
+  btn.setAttribute('aria-controls', panel.id);
+  const set = v => { btn.setAttribute('aria-expanded', String(v)); panel.hidden = !v; onToggle?.(v); };
+  btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+  set(open);
+}

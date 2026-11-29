@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (one module plus vendored data; CSP-sensitive but no auth or DB)
-- **Status:** todo
+- **Status:** done (needs browser check)
 - **Depends on:** none (stored names already work; the DB check opens in 053/057)
 - **Can run in parallel with:** 052, 053, 054, 055, 056, 057 (file ownership: 060 owns web/icons.js, web/icon-lib.js, web/vendor/lucide/*; not data.js, ui.js, dom.js, settings-catalog.js). Run before 061.
 
@@ -34,4 +34,11 @@ Make any Lucide icon name render in chips, rows and charts, with no CDN. Feature
 - The picker UI (061), settings-catalog.js (058), the DB (053), service worker or caching headers, tag icons (tags have none).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Vendored `lucide-static@1.83.0` (npm pack --ignore-scripts, tarball sha256 20633f31cfc397d1751fffad4c6a4122c7f9f6d52de049082224ba1fa4721f52, sha1 ea7e50ac47582f178b347e546037d5fa221eb6f7). 2140 icons, icons.json 867 KB (under 1 MB). Files: web/vendor/lucide/{icons.json,README.md,LICENSE,build.py}, web/icon-lib.js (new), web/icons.js (categoryIcon).
+- icon-lib.js exports: `loadLibrary`, `searchIcons(lib, q, limit=60)`, `ALIASES`, plus `libName(key)` (validated, alias-resolved name or null) and `NAME_RE` for 061. Self-check runs with `node web/icon-lib.js`.
+- Aliases checked vs release: cart/bag/sub/card/home do not exist in Lucide (mapped); terminal and phone DO exist in Lucide but are mapped as the task said (square-terminal, smartphone); zap identical (not in ALIASES).
+- categoryIcon also keeps UI_ICONS names on the sprite. Library icons with `fill` attrs lose it (not allowlisted).
+- Checks: node --check both files, selfcheck ok, grep innerHTML/style= empty. Not done: `graphify update .` (rules say manager runs it). Needs human click-through: library icon renders in browser, offline retry, and that the static server serves /vendor/lucide/icons.json.
+
+### Fix after 062
+- icons.js: Object.hasOwn(lib, name); fill allowed only for none/currentColor; icon-lib.js fetch URL relative to module via import.meta.url. node --check and icon-lib selfcheck pass.

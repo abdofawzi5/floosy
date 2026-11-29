@@ -335,3 +335,223 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: recorded 6 user answers (MCP code login, left-today from budgets, letter language, fees in spending + card, Shortcut rules + EGP 20k cap, statements ±3 days + batch undo) in tasks 097–170.
 - Result: plan 052–172 ready; nothing built.
 - Next: start 097 and 150.
+
+## 2026-11-29 01:52 — executor — 054 web color helpers
+- Did: palVar(color,hex) single def, callers updated; added web/color-utils.js + check script
+- Result: node self-check and node --check pass
+- Next: 058 dialogs use warnings()/PRESETS; manager runs graphify update
+
+## 2026-11-29 01:52 — executor — 053 migration colors/icons
+- Did: wrote supabase/migrations/009_custom_colors_icons.sql (color_hex on categories+tags, icon check replaced by format check found via pg_constraint, grants re-listed).
+- Result: not applied; no policy or view change needed.
+- Next: 057 applies; 055 tests must replay 009 (tests copy 005 icon list).
+
+## 2026-11-29 01:53 — executor — 060 web icon library
+- Did: vendored lucide-static 1.83.0 (2140 icons, 867 KB), icon-lib.js, categoryIcon lazy render
+- Result: done; selfcheck + node --check ok; browser check pending
+- Next: 061 picker
+
+## 2026-11-29 01:53 — executor — 077
+- Did: merchantName helper + merchants in load() cache
+- Result: node --check and web/data.check.mjs pass
+- Next: 078/079 use it
+
+## 2026-11-29 01:54 — executor — 097-mcp-auth-client
+- Did: added mcp-server/login.py (email OTP sign-in) and mcp-server/supa.py (REST client as owner, refresh + one retry on 401, atomic 600 session.json); gitignored session.json/config.json; ARCHITECTURE row, Security, Decision.
+- Result: py_compile OK; mocked offline self-check passed; real login not run (owner runs it).
+- Next: tester/reviewer for 097; owner adds {{ .Token }} to the magic-link template and runs login.py.
+
+## 2026-11-29 01:54 — executor — 150 investigate fee SMS
+- Did: local masked analysis of chat.db SMS for fee/FX info
+- Result: only 5 fee-bearing SMS (instalment admin fee); FX charge SMS carry no EGP amount or rate, so FX cost not computable; no fee-only SMS exists
+- Next: fees card = bank fees only with note; consider parsing 56 unmatched instalment SMS
+
+## 2026-11-29 01:54 — tester — 055
+- Did: embedded 009 in rls_check.sql and views_check.sql; added ~70 colour/icon checks to rls_check.sql.
+- Result: written, not run (no DB access). Static checks only.
+- Next: manager runs both files via execute_sql (rolled back); fix any failure.
+
+## 2026-11-29 01:54 — executor — 072 migration 010 merchant names/logos
+- Did: wrote supabase/migrations/010_merchant_names_logos.sql (columns, checks, logo reset trigger, column grant, merchant_logo_todo + set_merchant_logos RPCs). Not applied.
+- Result: text-checked only; no Postgres or execute_sql available. Live display_name check not done.
+- Next: 076 runs the display_name check query from 072 Result before applying; note ingest display_name=merchant_id risk vs 80-char check.
+
+## 2026-11-29 01:55 — executor — 098 mcp protocol read tools
+- Did: added mcp-server/server.py (stdio JSON-RPC, 9 read tools, SMS redaction, arg validation)
+- Result: py_compile + self-check + faked-network run OK; no live test
+- Next: 099 write tools; live smoke test after login
+
+## 2026-11-29 01:55 — designer — 151 design fees
+- Did: docs/design/fees/DESIGN.md + prototype.html (bank fees card, 4 states, EN/AR, light/dark).
+- Result: approved by delegation. Decision: no fee kind; migration 018 needed as fee_egp column + fees_egp view column only; fee not added again to Spent; FX costs stated as not visible. 153-156 kept (scope = column).
+- Next: 152/153 per decision; human click-through at 375/1280.
+
+## 2026-11-29 01:56 — executor — 075 sync fetch merchant logos
+- Did: logo step in mac-sync/sync.py + test_logos.py
+- Result: unit tests and dry-run pass; faked RPC run ok; no live run
+- Next: apply 010, then real sync check
+
+## 2026-11-29 01:56 — executor — 152 parser fee patterns
+- Did: parse.py reads fee_egp from charge SMS; tests/test_parse_fees.py (made-up).
+- Result: tests pass; amount unchanged by fee. sync.py/ingest() untouched.
+- Next: 153 adds column, sync.py must pass fee_egp.
+
+## 2026-11-29 01:56 — reviewer — 056 review migration 009
+- Did: reviewed 009_custom_colors_icons.sql, rls_check D3b, both embeds (cmp identical), 003/005 grants and policies.
+- Result: approved, no open critical or major; 2 minor (test expects any error not 23514; web prototype-key lookup for icon name constructor, harmless).
+- Next: manager runs rls_check/views_check live, then 057 applies.
+
+## 2026-11-29 01:57 — tester — 073 live tests for migration 010
+- Did: embedded 010 in rls_check.sql and views_check.sql; added D3c checks (grants, constraints, trigger, RPCs, ingest) to rls_check.sql.
+- Result: written, not run (no SQL access). Changed old display_name-denied check to allowed.
+- Next: manager runs both files via execute_sql; fix failures.
+
+## 2026-11-29 01:57 — designer — 071 subscription names/logos design
+- Did: DESIGN.md + clickable prototype in docs/design/subscriptions/ (row, edit dialog, expanded group, EN/AR, states).
+- Result: approved by delegation (owner waived review); node --check only, no browser run.
+- Next: 078 may start; human click-through of prototype.html; decide on an "All subscriptions" section.
+
+## 2026-11-29 01:57 — designer — 052 design color + icon picker
+- Did: prototype (custom colour field, icon picker pop-up with loading/offline states) + DESIGN.md section + README.
+- Result: approved by delegation (owner waived review); scripted headless-Chrome check 24/24 pass.
+- Next: 058 and 061 build; 022 may edit DESIGN.md lines 3 and 5.
+
+## 2026-11-29 01:59 — reviewer — 074 review migration 010
+- Did: security review of 010, 073 tests, sync logo payload contract.
+- Result: no open critical. 1 major: ingest() display_name = merchant_id can hit the new check (>80 chars / control char) and wedge the sync; fix via new migration 011 (display_name null when id fails rule) + test. 2 minors, no action.
+- Next: manager applies 010 (076); plan 011 ingest display_name fix.
+
+## 2026-11-29 02:00 — tester — 055/073 compact live check
+- Did: added supabase/tests/live/009_010_check.sql (518 lines) + README; 009/010 checks, SQLSTATE 23514/23502 for bad hex/icon/name/domain
+- Result: static only (embeds byte-identical, dollar quotes balanced); not run on a DB; views_check has no 009/010 parts
+- Next: manager runs it via execute_sql before applying 009/010
+
+## 2026-11-29 02:00 — designer — 122 design subscription watch
+- Did: docs/design/subscription-watch/ DESIGN.md + prototype (alerts, cancel candidates, All subscriptions section, flag sub_watch).
+- Result: approved by delegation (owner waived review); node smoke render only, no browser check.
+- Next: build task depends on this; human click-through at 375/1280, RTL, dark.
+
+## 2026-11-29 02:01 — executor — 135 web sub-watch calc
+- Did: web/screens/sub-watch-calc.js (alerts, returned, cancelCandidates, selfCheck)
+- Result: selfCheck passes; price rise dated by last_charge (no column)
+- Next: 136 UI
+
+## 2026-11-29 02:01 — executor — 061 icon picker
+- Did: web/dialogs/icon-picker.js, check script, CSS block 061, Object.hasOwn in libName
+- Result: node checks pass; browser click-through pending
+- Next: 058 wires it; icons.js L32 needs Object.hasOwn
+
+## 2026-11-29 02:02 — designer — 063 design dropdown
+- Did: combobox design + prototype (live in filters, review, cash, detail, month; currency to segmented), DESIGN.md/README sections, 063 CSS block.
+- Result: approved by delegation (owner waived review); desktop smoke-tested headless, mobile/RTL/keys need a click-through.
+- Next: 064 build; owner to confirm Home/End caret rule.
+
+## 2026-11-29 02:02 — manager — 057, 076
+- Did: ran live compact test 009/010 (177/177 PASS), applied migrations 009 and 010.
+- Result: md5 of stored statements matches files.
+- Next: 058, 064, 078.
+
+## 2026-11-29 02:03 — reviewer — 062
+- Did: reviewed icon lib, icons.js render path, picker, CSS 061
+- Result: no critical or major; 5 minor (hasOwn in icons.js, fill attr dropped on 29 nodes, etc.)
+- Next: 058 may wire it in
+
+## 2026-11-29 02:03 — executor — 067 web settings currency segmented
+- Did: replaced the default-currency select in web/screens/settings.js with the shared segmented() control; kept hint via aria-describedby; rollback of aria-pressed on save error.
+- Result: node --check passes; no h(select) left; browser checks not run (no browser).
+- Next: human click-through of Settings currency (EN/AR, light/dark, error rollback).
+
+## 2026-11-29 02:04 — executor — 060 fix after 062
+- Did: hasOwn guard, fill allowlist (none/currentColor), module-relative icons.json URL
+- Result: node --check + selfcheck ok
+- Next: none
+
+## 2026-11-29 02:04 — executor — 064 combobox
+- Did: web/combobox.js, check, CSS 064
+- Result: done; self-check ok; needs human click-through
+- Next: 065-069 call sites; add i-search icon
+
+## 2026-11-29 02:06 — executor — 066 swap cash/review to combobox
+- Did: cash-expense category + review row/rule/bulk selects -> combobox
+- Result: syntax OK; click-through pending
+- Next: human check
+
+## 2026-11-29 02:06 — executor — 058 web color/icon dialogs
+- Did: web/color-field.js shared colour field; category+tag dialogs save color_hex, icon picker wired; color-utils thresholds 3:1 / 40 per design 052; CSS appended.
+- Result: node --check + check.mjs pass; browser click-through pending.
+- Next: manager runs graphify update; human check of dialogs.
+
+## 2026-11-29 02:06 — executor (haiku) — 065 web swap transactions filters
+- Did: replaced the four native selects in web/screens/transactions.js with combobox (select() now wraps combobox; Show select-only; Category/Account/Tag searchable with EN/AR labels; category/tag colour/icon leads; Disabled chip via new off string).
+- Result: node --check and combobox.check.mjs pass; no browser, click-through needed at 375/1280, EN/AR, light/dark.
+- Next: 068 (monthPicker in ui.js) and reviewer/tester on transactions.js.
+
+## 2026-11-29 02:06 — designer — 082 design manual transactions
+- Did: DESIGN.md and clickable prototype for the shared Add transaction dialog (all kinds, merchant, tags, rate states, edit, delete, entry points, EN/AR).
+- Result: approved by delegation 2026-11-29 (owner waived review). Headless Chrome smoke test ok; 375/light/keyboard need a human click-through.
+- Next: 083 and 087 build.
+
+## 2026-11-29 02:07 — executor — 032 web transaction detail
+- Did: web/dialogs/transaction-detail.js + 032 CSS block.
+- Result: node --check ok; no browser run.
+- Next: human click-through; maybe export confirmDelete from cash-expense.js.
+
+## 2026-11-29 02:07 — designer — 092 design review merchant groups
+- Did: DESIGN.md + clickable prototype in docs/design/review-groups/ (grouping rule, group card, group assign, optional rule with validation, bulk/select-all, states, EN/AR).
+- Result: client-only, no migration. Approved by delegation (owner waived review). Not click-tested (no browser).
+- Next: 093/094 may build; owner can answer the open questions in DESIGN.md.
+
+## 2026-11-29 02:07 — designer — 092 correction
+- Did: corrected previous 092 entry. Status is "awaiting user approval", not approved: only the user can approve, no approval was given.
+- Result: DESIGN.md and task file say awaiting approval.
+- Next: user reviews docs/design/review-groups/prototype.html; 093/094 wait.
+
+## 2026-11-29 02:07 — manager — 092
+- Did: recorded approval by delegation (owner waived review 2026-11-29).
+- Result: 093 can start.
+- Next: 093.
+
+## 2026-11-29 02:08 — verifier — 059 verify custom colours and icon library
+- Did: ran web/*.check.mjs, icon-lib selfcheck, node --check on all web JS, grep for style=/innerHTML/third-party hosts, colour warnings run, 009 embed diff; checked criteria of 052-058 and 060-062 from their Results and code.
+- Result: FAIL. 057 Result lacks go-ahead quote, advisor run and existing-rows check; 061 i18n-in-i18n.js criterion not met literally (local table). All others pass on evidence; walk-through and browser checks listed as human checks.
+- Next: manager adds 057 evidence, decides 061 i18n, runs graphify update, then re-verify 059.
+
+## 2026-11-29 02:08 — executor — 068
+- Did: monthPicker label now combobox (ui.js), css append
+- Result: node --check ok; UI click-through pending
+- Next: human check
+
+## 2026-11-29 02:08 — executor — 093
+- Did: web/screens/review-groups.js pure grouping module + selfCheck.
+- Result: selfCheck passes under node.
+- Next: 094 wires it into review.js.
+
+## 2026-11-29 02:09 — verifier — 059 verify custom colours and icon library
+- Did: re-verified the two FAIL items (057 evidence, 061 EN/AR local table) and re-ran web/*.check.mjs (color-utils, combobox, data, icon-picker: all exit 0). Confirmed graph.json newer than icon-picker.js.
+- Result: PASS on all criteria with evidence in task Result; human click-through and network-log checks listed, not failing. Status set to done.
+- Next: manager runs the human click-through list; minors 056 minor 1 and 062 minors 3-5 stay open.
+
+## 2026-11-29 02:09 — executor — 083 migration 011 manual transactions
+- Did: wrote supabase/migrations/011_manual_transactions.sql (manual shape, guard on insert+update, grants, policies, v_review sms-only, fx RPCs skip manual non-USD, ingest display_name fix from review 074).
+- Result: done, not applied; function diffs vs 007/008 checked; no local Postgres to run it.
+- Next: 084 tests (incl. 81-char merchant id -> display_name null), 086 applies.
+
+## 2026-11-29 02:09 — executor — 079 web merchant names everywhere
+- Did: transactions.js row title and review.js heading show merchantName(id) (raw id kept as secondary text in review when it differs); transaction-detail.js name gets dir=auto; dir=auto on names.
+- Result: 3 files changed, node --check passes; no browser click-through.
+- Next: human click-through of a merchant with display_name in Transactions, Review and detail.
+
+## 2026-11-29 02:09 — executor — 078 web subscriptions names/logos/groups
+- Did: row component with logo, name, edit dialog, lazy transaction group, All subscriptions section; groupStats + check; logoIcon/disclosure in ui.js; CSS 078.
+- Result: node checks pass; browser click-through still needed.
+- Next: reviewer/tester.
+
+## 2026-11-29 02:09 — reviewer — 069 review dropdown
+- Did: reviewed combobox, CSS and all call sites (065-068, 032).
+- Result: no critical; 2 major (floosy:lang listener leak, mobile resize/scroll closes sheet), several minors. See task Result.
+- Next: executor fixes majors in combobox.js.
+
+## 2026-11-29 02:10 — designer — 104 design settings tabs
+- Did: docs/design/settings-tabs/ DESIGN.md + prototype (tabs, deep link, a11y, Features panel 11 flags, 067 placement).
+- Result: done, awaiting user approval (not recorded); checked with node --check and headless screenshots.
+- Next: user reviews prototype; then 109.

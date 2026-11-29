@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (one module, protocol plumbing; auth already done in 097)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 097
 - **Can run in parallel with:** 104–108, 150 (different files)
 
@@ -31,4 +31,5 @@ Add `mcp-server/server.py`: a stdio MCP server (JSON-RPC 2.0, newline-delimited)
 - Feature-specific tools (142, 165).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Added `mcp-server/server.py` (stdio JSON-RPC: initialize, notifications, ping, tools/list, tools/call; -32601 for unknown; logs to stderr). 9 read tools, no SQL tool. Args validated (type, enum, length, date/month format, unknown keys rejected); search text containing `, ( ) * % " \` is rejected, never escaped; values go in as query params. `review_inbox` redacts `example_sms` via pure `redact_sms` (self-check: `python3 -I mcp-server/server.py --check`).
+- Checked: `py_compile`, `--check`, faked `supa.request` run of handshake, bad inputs, search/month params, stdio ping + parse error. Not checked against a live Supabase (no session); column list in `TX_COLS` and the 011 v_review follow migrations 001-006 (011 file absent).

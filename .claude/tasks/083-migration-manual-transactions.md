@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** complex   → model: opus (RLS, grants, constraints, trigger, token-checked RPCs: security-sensitive)
-- **Status:** todo
+- **Status:** done (written, not applied; 086 applies)
 - **Depends on:** 082 (user-approved design), 072 (010 file exists; 011 is written on top of 009 and 010)
 - **Can run in parallel with:** 092, 093 (different files; 087 needs this file as its contract)
 
@@ -37,4 +37,27 @@ User decisions 2026-11-29: no duplicate view; manual non-USD foreign rows are ne
 - Editing applied migrations 001–010. Tests (084). Applying (086). web/. Duplicate detection (dropped 2026-11-29).
 
 ## Result
-<!-- Filled by the agent when done. -->
+Files: `supabase/migrations/011_manual_transactions.sql` (new, only file written besides this task).
+
+What it does: replaces `transactions_manual_shape` (8 kinds, no declined; any 3-letter currency; cash = bank cash + no account + cash_expense, else account set + not cash_expense; merchant_id free, FK only; spending kinds need category_override); `transactions_guard` now BEFORE INSERT OR UPDATE (SMS rows frozen as 004, source read-only on update, manual: no future Cairo date, bank set from `accounts.bank` or 'cash'); grants insert (account_id, merchant_id, fx_rate, fx_source) and update (kind, account_id, currency, merchant_id); replaces `owner_insert_manual` (owner, manual, not future, fx_source null or manual, spending category rule) and restrictive `manual_spending_category` (spending kinds only); `v_review` counts `source = 'sms'` only; `pending_fx_dates` / `set_fx_rates` skip `source = 'manual' and currency <> 'USD'`.
+
+Review 074 major finding folded in: `ingest()` (008 is the latest definition; 009 and 010 do not redefine it) is `create or replace`d with the 008 body, except merchants.display_name is `case when char_length(m) <= 80 and m = btrim(m) and m !~ '[[:cntrl:]]' then m end` (null otherwise, no truncation). Signature, security definer, `search_path = public`, revoke/grant unchanged. This overrides the criterion "ingest() is not changed"; the header says so. **084 must add:** ingest of an 81-char merchant id succeeds with display_name null. `fee_egp` not added (migration 018 owns it).
+
+Deviations / notes:
+- "No grant on source": 004 already grants insert on `source` and the web must send `source = 'manual'` (default is 'sms'), so it stays; there is no update grant on source and the trigger also blocks changing it. No grant on id.
+- Design caps description at 120 chars in the UI; DB keeps 004's 200.
+- Bank is set by the trigger (not just checked), so the client may send any bank; it is overwritten.
+
+Checks: diffed the three redefined function bodies against 007/008 with a python difflib script: only the intended lines differ. No local Postgres, so SQL was not executed; 084 runs it in a rolled-back transaction.
+
+Existing-row check (086 runs live; expect 0):
+```sql
+select count(*) from public.transactions where source = 'manual' and not (
+  amount > 0 and btrim(coalesce(description,'')) <> ''
+  and kind in ('charge','refund','cash_expense','atm','xfer_out','xfer_in','salary','card_payment')
+  and currency ~ '^[A-Z]{3}$'
+  and ((bank = 'cash' and account_id is null and kind = 'cash_expense')
+       or (account_id is not null and kind <> 'cash_expense'))
+  and (kind not in ('charge','refund','cash_expense') or category_override is not null));
+```
+(All live manual rows are 004-shaped EGP cash expenses, which satisfy this.)

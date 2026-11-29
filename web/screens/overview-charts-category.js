@@ -32,7 +32,7 @@ export function render(el, data) {
   const M = v => bidi(fmt(v));
   const label = (cat, id) => (id === 'other' ? tr('other') : cat ? name(cat, lang) : tr('uncat'));
   const drill = id => () => { location.hash = `#transactions?category=${encodeURIComponent(id)}&month=${month}`; };
-  const colour = (e, c) => (e.style.setProperty('--c', palVar(c)), e);
+  const colour = (e, c, hex) => (e.style.setProperty('--c', palVar(c, hex)), e);
 
   if (!rows.length) { el.append(card('cat', tr('cat'), '', empty()), card('share', tr('share'), '', empty())); return; }
 
@@ -42,11 +42,11 @@ export function render(el, data) {
     const nm = label(r.cat, r.id), b = budgetState(r.spent, r.budget), off = r.cat?.disabled;
     const al = [`${nm}${off ? `, ${tr('disabled')}` : ''}: ${fmt(r.spent)}`,
       b.kind === 'over' ? tr('over', { a: fmt(b.diff) }) : b.kind === 'of' ? tr('of', { a: fmt(r.budget) }) : tr('none'), tr('drill')].join('. ');
-    const fill = h('i'); fill.style.setProperty('width', `${(r.spent / scale) * 100}%`); fill.style.setProperty('background', palVar(r.cat?.color ?? null));
+    const fill = h('i'); fill.style.setProperty('width', `${(r.spent / scale) * 100}%`); fill.style.setProperty('background', palVar(r.cat?.color ?? null, r.cat?.color_hex));
     const trk = h('span', { class: 'trk', 'aria-hidden': 'true' }, fill);
     if (r.budget) { const tick = h('b'); tick.style.setProperty('inset-inline-start', `calc(${(r.budget / scale) * 100}% - 1px)`); trk.append(tick); }
     return h('li', {}, h('button', { type: 'button', class: 'catrow', 'aria-label': al, on: { click: drill(r.id) } },
-      colour(h('span', { class: 'cico' }, categoryIcon(r.cat?.icon)), r.cat?.color ?? null),
+      colour(h('span', { class: 'cico' }, categoryIcon(r.cat?.icon)), r.cat?.color ?? null, r.cat?.color_hex),
       h('span', { class: 'cr-main' },
         h('span', { class: 'cr-t' }, h('span', { class: `cr-n${r.id === 'uncategorised' ? ' muted' : ''}` }, h('strong', { text: nm }), off && chip.disabled()), M(r.spent)),
         trk,
@@ -61,7 +61,7 @@ export function render(el, data) {
   const sep = lang === 'ar' ? '، ' : ', ';
   const info = d.slices.map(s => ({ ...s, nm: label(byId.get(s.id)?.cat, s.id), cat: byId.get(s.id)?.cat,
     inc: s.other?.map(id => label(byId.get(id).cat, id)).join(sep) }));
-  const grey = s => (s.id === 'other' ? 'var(--other)' : palVar(s.cat?.color ?? null));
+  const grey = s => (s.id === 'other' ? 'var(--other)' : palVar(s.cat?.color ?? null, s.cat?.color_hex));
   const alt = tr('alt', { s: info.map(s => `${s.nm} ${tr('pct', { p: s.p })} ${fmt(s.v)}`).join('; ') });
 
   let donut = h('p', { class: 'small muted', text: tr('few') }), setCentre = () => {}, hi = () => {};

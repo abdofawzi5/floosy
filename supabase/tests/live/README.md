@@ -1,0 +1,6 @@
+# Live checks per migration batch
+One compact file per not-yet-live migration batch, small enough to send as ONE `execute_sql` query.
+Each embeds its migrations verbatim (skipped when already live), runs in one transaction and
+ends with a deliberate `RLS_CHECK REPORT: N of N PASS, 0 FAIL` error, so nothing is saved.
+Current: `009_010_check.sql` (needs 003..008 live). Delete a file once its batch is live and covered below.
+The big `../rls_check.sql` and `../views_check.sql` stay the full regression suite.

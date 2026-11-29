@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 054 (owns web/data.js until done)
 - **Can run in parallel with:** 073, 074, 075, 076
 
@@ -23,4 +23,4 @@ One helper that turns a merchant id into what the owner sees: the display name, 
 - Using it in screens (078, 079). Search by display name in Transactions.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Changed web/data.js (load() fetches merchants id+display_name; `merchantName` export). Added web/data.check.mjs (node; evaluates the helper source against a fake cache, covers set/null/blank/unknown/empty/pre-load). Needs table `merchants` (migration 010) live, else load() throws.

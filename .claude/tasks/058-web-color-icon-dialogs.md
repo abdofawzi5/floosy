@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (component from an approved design)
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 052 (user-approved), 054, 057, 060, 061, 062 (no open critical findings)
 - **Can run in parallel with:** none (touches settings-catalog.js; no other task may edit it now)
 
@@ -30,4 +30,7 @@ Build the approved design: 11th Custom swatch, native colour input plus hex fiel
 - Migration, design changes, the picker itself (061) and the icon library (060).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: new `web/color-field.js` (shared colour field: presets + Custom swatch, native picker, hex field, inline error, non-blocking warnings, "Also used by", preview chip; also owns `radios`); `web/screens/settings-catalog.js` (category + tag dialogs use it, save sends `color` fallback + `color_hex` (null for presets, uppercase); icon radios replaced by icon field + `openIconPicker`, old names like `cart` kept unless another is picked; openTag now async to read tags); `web/color-utils.js` + `.check.mjs` thresholds aligned to design 052 (3:1 contrast, distance 40; check file colours adjusted); CSS appended to `web/style.css` under `/* ---- 058 ---- */`.
+Checks: `node --check` on both JS files; all `web/*.check.mjs` run (color-utils ok). Used colours = every other category/tag incl. disabled, preset hexes (light and dark) for preset items; edited item, income and Uncategorised excluded.
+Needs human click-through: dialogs in EN/AR, light/dark, keyboard (arrows on swatches, Tab to hex), invalid hex blocks Save and focuses hex, picked non-sprite icon in chip/row/legend after reload (consumers already read color_hex via palVar).
+Left: unused `curated`/`also` strings removed from catalog copy (now in color-field). `graphify update .` not run (manager does, per parallel rules).

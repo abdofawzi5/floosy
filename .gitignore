@@ -2,6 +2,9 @@
 mac-sync/config.json
 mac-sync/.sync_state.json
 mac-sync/report.html
+mcp-server/session.json
+mcp-server/config.json
+mcp-server/.session-*.tmp
 __pycache__/
 .DS_Store
 graphify-out/

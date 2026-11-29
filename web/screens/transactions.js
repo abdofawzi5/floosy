@@ -5,12 +5,13 @@ import { lang, t } from '../i18n.js';
 import { money, dayLabel, cairoMonth, prevMonth, monthLabel } from '../format.js';
 import { bidi, chip, monthPicker, tagChip, stateLoading, stateEmpty, stateError } from '../ui.js';
 import { categoryIcon } from '../icons.js';
-import { load, category, tag, name, palVar } from '../data.js';
+import { combobox } from '../combobox.js';
+import { load, category, tag, name, palVar, merchantName } from '../data.js';
 
 const T = {
   en: { title: 'Transactions', search: 'Search merchant or note', show: 'Show', cat: 'Category', acct: 'Account', tag: 'Tag',
     all: 'All activity', exp: 'Expenses', cash: 'Cash expenses', usd: 'Dollar charges', pend: 'Waiting for a rate', mov: 'Money moving',
-    all_cats: 'All categories', all_acc: 'All accounts', all_tags: 'All tags', no_tag: 'No tag',
+    all_cats: 'All categories', all_acc: 'All accounts', all_tags: 'All tags', no_tag: 'No tag', off: 'Disabled',
     n_shown: '{n} shown', tag_sum: 'Expenses shown: {a}', more: 'Load more', loading_more: 'Loading',
     empty: 'No transactions in {m}', empty_b: 'Add a cash expense to get started.', add: 'Add cash expense',
     none: 'No matching transactions', none_b: 'Try different filters.', clear: 'Clear filters', cash_paid: 'Paid in cash',
@@ -18,7 +19,7 @@ const T = {
     k_xfer_in: 'Transfer in', k_salary: 'Salary', k_card_payment: 'Card payment', k_cash_expense: 'Cash expense', k_other: 'Transaction' },
   ar: { title: 'المعاملات', search: 'ابحث في التاجر أو الملاحظة', show: 'عرض', cat: 'التصنيف', acct: 'الحساب', tag: 'الوسم',
     all: 'كل النشاط', exp: 'المصروفات', cash: 'مصروفات نقدية', usd: 'مشتريات بالدولار', pend: 'بانتظار السعر', mov: 'أموال منقولة',
-    all_cats: 'كل التصنيفات', all_acc: 'كل الحسابات', all_tags: 'كل الوسوم', no_tag: 'بدون وسم',
+    all_cats: 'كل التصنيفات', all_acc: 'كل الحسابات', all_tags: 'كل الوسوم', no_tag: 'بدون وسم', off: 'معطّل',
     n_shown: '{n} معروضة', tag_sum: 'المصروفات المعروضة: {a}', more: 'عرض المزيد', loading_more: 'جارٍ التحميل',
     empty: 'لا توجد معاملات في {m}', empty_b: 'أضف مصروفًا نقديًا للبدء.', add: 'إضافة مصروف نقدي',
     none: 'لا توجد معاملات مطابقة', none_b: 'جرّب مرشحات أخرى.', clear: 'مسح المرشحات', cash_paid: 'مدفوع نقدًا',
@@ -90,12 +91,12 @@ function row(x, accounts) {
   const spend = EXPENSE.includes(x.kind);
   const cat = spend ? category(x.category_id) : null;
   const kindName = tr(`k_${x.kind}`) === `k_${x.kind}` ? tr('k_other') : tr(`k_${x.kind}`);
-  const title = x.merchant_id || x.description || kindName;
+  const title = merchantName(x.merchant_id) || x.description || kindName;
   const acct = accounts.get(x.account_id);
   const tagIds = x.tag_ids ?? [], inh = new Set(x.inherited_tag_ids ?? []);
   const tags = tagIds.map(tag).filter(Boolean);
   const icon = spend ? h('span', { class: 'cico' }, categoryIcon(cat?.icon)) : h('span', { class: 'ic mv' }, ico(KIND_ICON[x.kind] || 'list'));
-  if (spend) icon.style.setProperty('--c', palVar(cat?.color));
+  if (spend) icon.style.setProperty('--c', palVar(cat?.color, cat?.color_hex));
   const second = x.kind === 'declined' ? [chip.declined()] : spend
     ? [cat ? name(cat, lang()) : '', cat?.disabled && chip.disabled()] : [`${kindName} · `, chip.notExpense()];
   const where = x.account_id ? (acct ? acct.label || acct.id : x.account_id) : x.kind === 'cash_expense' ? tr('cash_paid') : '';
@@ -105,7 +106,7 @@ function row(x, accounts) {
     'aria-label': `${title}, ${kindName}`, on: { click: () => openDetail(x.id) } },
     icon,
     h('span', { class: 'mid' },
-      h('span', { class: 'n' }, h('span', { class: 'merch', text: title }), x.source === 'manual' && chip.manual()),
+      h('span', { class: 'n' }, h('span', { class: 'merch', dir: 'auto', text: title }), x.source === 'manual' && chip.manual()),
       h('span', { class: 'm' }, ...second, where && ` · ${where}`),
       tags.length > 0 && h('span', { class: 'tgs' },
         ...tags.slice(0, 2).map(g => tagChip(g, { inherited: inh.has(g.id), fromCategory: cat ? name(cat, lang()) : '' })),
@@ -114,11 +115,9 @@ function row(x, accounts) {
   return btn;
 }
 
-function select(label, value, opts, onChange) {
-  const sel = h('select', { class: 'input', 'aria-label': label, on: { change: e => onChange(e.target.value) } },
-    ...opts.map(([v, l]) => h('option', { value: v, selected: v === value, text: l })));
-  return h('div', { class: 'field' }, sel);
-}
+// Option from a categories/tags row: EN and AR names (the combobox picks one and searches both); switched-off rows get a chip.
+const rowOpt = (x, extra) => ({ value: x.id, label: x.name, labelAr: x.name_ar, chip: x.disabled ? tr('off') : undefined, ...extra });
+const select = (label, value, options, onChange) => h('div', { class: 'field' }, combobox({ label, value, options, onChange }));
 
 export async function render(container, params = {}) {
   await load();
@@ -189,10 +188,10 @@ export async function render(container, params = {}) {
     on: { input: e => { clearTimeout(timer); timer = setTimeout(() => set('q')(e.target.value), 300); } } });
   const filters = h('div', { class: 'filters', role: 'search' },
     h('div', { class: 'field search' }, search),
-    select(tr('show'), f.show, SHOWS.map(s => [s, tr(s)]), set('show')),
-    select(tr('cat'), f.cat, [['', tr('all_cats')], ...[...categories].sort(byName).map(c => [c.id, name(c, lang(), true)])], set('cat')),
-    select(tr('acct'), f.acct, [['', tr('all_acc')], ...accounts.map(a => [a.id, a.label || a.id])], set('acct')),
-    select(tr('tag'), f.tag, [['', tr('all_tags')], ['_none', tr('no_tag')], ...[...tags].sort(byName).map(g => [g.id, name(g, lang(), true)])], set('tag')));
+    select(tr('show'), f.show, SHOWS.map(s => ({ value: s, label: tr(s) })), set('show')),
+    select(tr('cat'), f.cat, [{ value: '', label: tr('all_cats') }, ...[...categories].sort(byName).map(c => rowOpt(c, { icon: c.icon, color: c.color, colorHex: c.color_hex }))], set('cat')),
+    select(tr('acct'), f.acct, [{ value: '', label: tr('all_acc') }, ...accounts.map(a => ({ value: a.id, label: a.label || a.id }))], set('acct')),
+    select(tr('tag'), f.tag, [{ value: '', label: tr('all_tags') }, { value: '_none', label: tr('no_tag') }, ...[...tags].sort(byName).map(g => rowOpt(g, { color: g.color, colorHex: g.color_hex }))], set('tag')));
 
   const head = h('div', { class: 'page-h' }, h('h1', { text: tr('title') }),
     monthPicker(months, f.month, m => { f.month = m; reload(); }));

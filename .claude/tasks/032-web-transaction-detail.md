@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 027, 031, 064 (the detail category picker MUST use web/combobox.js, not a native select; no later swap task needed)
 - **Can run in parallel with:** 029, 030, 033, 034, 036
 
@@ -34,4 +34,6 @@ The detail dialog for every row: fix the category or note, set a missing dollar 
 - Hiding an inherited tag per transaction (open question 13).
 
 ## Result
-<!-- Filled by the agent when done. -->
+Files: new `web/dialogs/transaction-detail.js` (`open(id)`, matches the call in transactions.js); appended `/* ---- 032 ---- */` CSS (`.tgl`, `.chips`) to `web/style.css`.
+Checks: `node --check` ok. Not run in a browser; needs a click-through: override set/clear, pending USD rate, tag toggles (hand+inherited), Esc/focus, EN/AR, light/dark, 375/1280.
+Notes: category uses combobox ("Automatic" = value ''). Manual Delete has its own small confirm in this file because cash-expense.js does not export its confirm; if wanted, export it there and reuse. Tag chip off-state is dimmed, on-state has a check mark. Rate regex allows up to 6 decimals.

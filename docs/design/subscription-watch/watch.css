@@ -1,0 +1,17 @@
+/* Subscription watch prototype (task 122). Extends dashboard + subscriptions css; tokens only. */
+.alert-item{border-block-start:1px solid var(--color-border)}
+.alert-item:first-of-type{border-block-start:0}
+.alert-item .sub2{border-block-start:0}
+.alert-msg{display:flex;align-items:flex-start;gap:8px;margin-inline-start:52px;padding-block-end:12px}
+.alert-msg>svg{margin-block-start:2px;color:var(--warn)}
+.alert-msg.ret>svg{color:var(--info)}.alert-msg.new>svg{color:var(--info)}
+.alert-msg p{flex:1;font-size:14px;overflow-wrap:anywhere}
+.alert-msg .btn{min-height:44px;padding:4px 12px;font-size:14px}
+.reasons{display:flex;flex-wrap:wrap;gap:4px}
+.yr{font-size:14px}
+.how{margin-block-start:12px;padding:12px 16px;border-radius:var(--r-lg);background:var(--muted-bg);font-size:14px}
+.how h3{margin-block-end:4px}
+.how ul{margin:0;padding-inline-start:20px;display:grid;gap:2px}
+.how p{margin-block-start:8px;color:var(--color-text-muted)}
+.card .sub-h{margin-block-end:4px;color:var(--color-text-muted);font-size:14px}
+.pb-flag{padding:12px 16px;border:1px dashed var(--color-border);border-radius:var(--r-lg);font-size:14px;color:var(--color-text-muted)}

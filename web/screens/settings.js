@@ -87,13 +87,19 @@ export async function render(container) {
   const row = (label, ctl) => h('div', { class: 'setrow' }, h('span', { text: label }), ctl);
   // The top bar re-renders on 'floosy:lang' (app.js route()), so it also picks up the new theme icon.
   const pickTheme = v => { setTheme(v); window.dispatchEvent(new Event('floosy:lang')); };
-  const cur = h('select', { id: 'set-cur', class: 'input', 'aria-describedby': 'set-cur-h', on: { change: async () => {
-    const v = cur.value;
+  const curItems = [{ value: 'EGP', label: tr('egp') }, { value: 'USD', label: tr('usd') }];
+  let savedCur = defaultCurrency();
+  const cur = segmented(curItems, savedCur, async v => {
+    if (v === savedCur) return;
     const { error } = await db.from('settings').update({ default_currency: v }).eq('id', true);
-    if (error) { cur.value = defaultCurrency(); return toast(tr('fail')); }
-    toast(tr('cur_saved', { c: v })); dataChanged();
-  } } }, h('option', { value: 'EGP', text: tr('egp') }), h('option', { value: 'USD', text: tr('usd') }));
-  cur.value = defaultCurrency();
+    if (error) {
+      // segmented() already flipped aria-pressed on click; put it back on the saved currency.
+      [...cur.children].forEach((b, i) => b.setAttribute('aria-pressed', String(curItems[i].value === savedCur)));
+      return toast(tr('fail'));
+    }
+    savedCur = v; toast(tr('cur_saved', { c: v })); dataChanged();
+  }, { label: tr('cur_l') });
+  cur.setAttribute('aria-describedby', 'set-cur-h');
   const catalog = h('div', { class: 'stack' });
 
   container.replaceChildren(h('div', { class: 'page-h' }, h('h1', { text: tr('title') })),
@@ -102,7 +108,7 @@ export async function render(container) {
         row(tr('lang'), segmented([{ value: 'en', label: 'English', lang: 'en' }, { value: 'ar', label: 'العربية', lang: 'ar' }], lang(), setLang, { label: tr('lang') })),
         row(tr('theme'), segmented([{ value: 'light', label: tr('light') }, { value: 'dark', label: tr('dark') }], getTheme() ?? effectiveTheme(), pickTheme, { label: tr('theme') }))),
       h('section', { class: 'card', 'aria-labelledby': 'h-cur' }, h('h2', { id: 'h-cur', text: tr('cur_t') }),
-        h('div', { class: 'field' }, h('label', { for: 'set-cur', text: tr('cur_l') }), cur, h('span', { class: 'help', id: 'set-cur-h', text: tr('cur_h') })),
+        h('div', { class: 'field' }, h('span', { class: 'lbl', text: tr('cur_l') }), cur, h('span', { class: 'help', id: 'set-cur-h', text: tr('cur_h') })),
         h('h3', { text: tr('rates_t') }), h('p', { class: 'small muted', text: tr('rates_h') }),
         rates.length ? ratesTable(rates, sources) : h('p', { class: 'muted', text: tr('no_rates') })),
       catalog));

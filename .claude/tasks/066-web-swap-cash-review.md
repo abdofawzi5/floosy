@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 064
 - **Can run in parallel with:** 065, 067, 068
 
@@ -23,3 +23,8 @@ Replace the category select in web/dialogs/cash-expense.js (~L75) and the per-ro
 - settings-catalog.js, ui.js, data.js.
 
 ## Result
+Files: web/dialogs/cash-expense.js, web/screens/review.js, web/style.css (appended /* ---- 066 ---- */, sr-only label in .rv/.bulk).
+- Both selects replaced by combobox (options: icon/color, EN/AR names, disabled hidden unless current). Old preview chip dropped (trigger shows icon+colour). Validation: aria-invalid on trigger (cash trigger id c-cat). Cash field has no separate label (combobox label shows it).
+- Checked: node module syntax check on both files; no `<select` left.
+- Needs human: stacking/Esc inside cash dialog, one-open-at-a-time in Review, 375/1280, AR/RTL, dark.
+- Note: Review draw() rebuilds rows on checkbox toggle; an open list is dropped then (its document pointerdown listener lingers until next outside click; harmless).

@@ -2,7 +2,7 @@
 
 - **Role:** designer
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** approved by delegation 2026-11-29 (owner waived review)
 - **Depends on:** none
 - **Can run in parallel with:** 072, 073, 074, 075, 077 (different files; writes only docs/design/subscriptions/)
 
@@ -33,3 +33,4 @@ Design the Subscriptions screen changes (user request 2026-11-29): each subscrip
 
 ## Result
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: docs/design/subscriptions/{DESIGN.md,prototype.html,subs.css,subs.js,logos.js} (reuses ../dashboard/prototype.css). Checked: `node --check subs.js` only; no browser, so click-through (expand, edit validation, RTL, dark, 375/1280) is unverified. Approval: by delegation 2026-11-29, owner waived review (no owner quote). Open: a subscription renewing after 30 days shows in no section (suggest "All subscriptions"); needs owner decision.

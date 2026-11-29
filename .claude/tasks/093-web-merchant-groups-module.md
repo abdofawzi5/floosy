@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (string normalisation with edge cases)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 092 (approved)
 - **Can run in parallel with:** 083, 084, 085, 086, 087
 
@@ -25,4 +25,6 @@ New `web/screens/review-groups.js`: pure functions, no DOM, no fetch, following 
 - review.js (094).
 
 ## Result
-<!-- Filled by the agent when done. -->
+- Files: `web/screens/review-groups.js` (new). Exports `groupKey`, `groupMerchants` (-> `{groups:[{key,title,members,count,total}], singles}`), `matches(pattern,id)`, `rulePattern(group, pattern=key)` (-> `{pattern, valid, matchesAll, unmatched}`; accepts an edited pattern for the live status), `selfCheck`.
+- Checked: `node --check`; `selfCheck()` passes (console.assert, throws if any fail). Fields used: `merchant_id`, `tx_count`, `total_egp` (v_review).
+- Notes: `re:` uses JS regex (design Q6). Disclosure helper in ui.js and rule() refactor belong to 094.

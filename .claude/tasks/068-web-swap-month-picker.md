@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 064, 054 (054 owns web/ui.js)
 - **Can run in parallel with:** 065, 066, 067
 
@@ -21,3 +21,6 @@ In web/ui.js monthPicker(), keep prev/next arrows but make the month label a com
 - Callers; data.js; color-utils.js.
 
 ## Result
+- Files: web/ui.js (monthPicker uses combobox, newest first, searchMin Infinity, sr live region), web/style.css (/* ---- 068 ---- */).
+- Checked: node --check ui.js. Needs human check: 375 sheet, 1280 popover, RTL, dark, keyboard, arrows/list sync.
+- Note: `.month .lbl` css (style.css L121) now unused; left alone.

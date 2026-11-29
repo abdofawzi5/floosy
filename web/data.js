@@ -14,12 +14,16 @@ export async function load() {
   inflight ??= Promise.all([
     get(db.from('categories').select('*')), get(db.from('tags').select('*')), get(db.from('accounts').select('*')),
     get(db.from('settings').select('*').maybeSingle()), get(db.from('v_month_rates').select('*')),
-  ]).then(([categories, tags, accounts, settings, rates]) => (cache = { categories, tags, accounts, settings, rates }))
+    get(db.from('merchants').select('id, display_name')), // never logo_data: too heavy for every screen
+  ]).then(([categories, tags, accounts, settings, rates, merchants]) => (cache = { categories, tags, accounts, settings, rates, merchants }))
     .finally(() => { inflight = null; });
   return inflight;
 }
 
 export const category = id => cache?.categories.find(c => c.id === id);
+// Owner-facing merchant name: display_name, else the id. Callers render it with textContent.
+export const merchantName = id =>
+  id ? cache?.merchants.find(m => m.id === id)?.display_name?.trim() || id : '';
 export const tag = id => cache?.tags.find(t => t.id === id);
 
 // marked: add "(disabled)" for filter lists.
@@ -28,8 +32,8 @@ export const name = (item, lang, marked = false) => {
   return marked && item.disabled ? `${n} (${lang === 'ar' ? 'معطّل' : 'disabled'})` : n;
 };
 
-// c = 0..9 index into --pal-1..10; null = grey.
-export const palVar = c => (c == null ? 'var(--gray)' : `var(--pal-${c + 1})`);
+// hex (custom #RRGGBB) wins; else c = 0..9 index into --pal-1..10; else grey.
+export const palVar = (c, hex) => hex || (c == null ? 'var(--gray)' : `var(--pal-${c + 1})`);
 
 // A row keeps its current value (keepId) even when that item is disabled.
 export const pickable = (list, keepId) => list.filter(i => !i.disabled || i.id === keepId);

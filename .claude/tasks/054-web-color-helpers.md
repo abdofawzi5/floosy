@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (one module, small pure logic)
-- **Status:** todo
+- **Status:** done (graphify update left to manager per parallel rules)
 - **Depends on:** none (only needs the column name color_hex)
 - **Can run in parallel with:** 052, 053, 060, 061 (file ownership: 054 owns data.js, ui.js, color-utils.js and the palVar call sites; 060 owns icons.js and the vendored icon files; 061 owns the picker files)
 
@@ -25,4 +25,7 @@ One palette function for the web, honouring `color_hex`, plus pure helpers for t
 - The dialogs (058). No DB access.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- `palVar(color, hex)` in web/data.js: hex wins, else --pal-N, else --gray. Duplicate `pal` removed from ui.js (imports palVar; `withColor(el,c,hex)`). Callers updated: ui.js (category dot, tagChip), settings-catalog.js (`colored`, tag picker, list rows), transactions.js, overview-charts-category.js. Dialog previews in settings-catalog (lines ~138, ~226) and preset swatch left as is (058 owns dialogs; presets pass no hex).
+- New web/color-utils.js (pure): `isHex`, `contrast`, `warnings(hex, usedHexes)` -> `{codes:['pale'|'dark'|'close'], closeTo}`, `PRESETS` (light/dark hex of --pal-1..10 for the caller to add to usedHexes). Surfaces/presets are literals copied from tokens.css (pure, no DOM); update if tokens change. Thresholds: contrast <1.5, RGB distance <30.
+- Check: `node web/color-utils.check.mjs` passes; `node --check` on edited files OK. No inline style=.
+- Needs human click-through: category/tag colours unchanged on Overview, Transactions, Settings.

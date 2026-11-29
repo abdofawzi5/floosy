@@ -31,3 +31,9 @@ Full redesign with the approved Floosy brand: EN/AR (RTL), light/dark, cash and 
 18. **Palette size.** 10 colours; an 11th category would reuse one (the dialog says which). Is 10 enough?
 19. **Arabic copy** for all new text is mine; please have a native reader check it.
 20. Pre-existing: the Review per-merchant checkbox is 24px (not 44px). Left as approved; the build can enlarge its hit area.
+
+## Task 052 (custom colour and icon picker)
+Approved by delegation 2026-11-29 (owner waived review). In the prototype, Settings, then Edit (or Add) a category: the Icon field opens the picker (use the dashed "Icon library" strip for Loading and Offline; type "zzz" for the empty state); the Colour field has an 11th spectrum swatch. Try hex `#F6F0C8` (pale), `#101820` (dark), `#2A78D7` (close to Blue users), `#12` (invalid, Save is blocked). Gifts (disabled) has a custom colour, to see an edit with Custom preselected. Tags: same colour field, no icon. The icon grid is a 63-icon sample of Lucide.
+
+## Task 063 (shared searchable dropdown)
+Approved by delegation 2026-11-29 (owner waived review). In the prototype: Settings, scroll to the "Dropdown states" card (all states at once, including the 375 bottom-sheet look). Live: Transactions filters (Category and Tag have search; Show and Account do not), Review, Add cash, a transaction's details, the month name. Default currency is now a segmented control. Below 900px the open list is a bottom sheet. Try keys: Down/Up/Home/End/Enter/Esc, type to filter (English or Arabic).

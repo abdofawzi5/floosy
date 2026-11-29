@@ -16,6 +16,8 @@ P=[
  ('salary', re.compile(r'account has been credited with '+AMT+' from your Employer', re.S)),
  ('card_payment', re.compile(r'تم سداد مبلغ ([\d,.]+)', re.S)),
 ]
+# Optional instalment admin fee stated inside a charge SMS; already part of the charged amount.
+FEE=re.compile(r'admin fees? is EGP\s*([\d,]+(?:\.\d+)?)', re.I)
 def parse(o):
     x=o['x'] or ''
     for kind,p in P:
@@ -30,7 +32,8 @@ def parse(o):
         elif kind=='salary': cur,amt=g; card=''; mer='Employer'
         elif kind in('xfer_out','xfer_in'): card,cur,amt=g; mer=''
         elif kind=='card_payment': amt,=g; cur='EGP'; card=''; mer=''
-        return dict(kind=kind,card=card[-4:],cur=cur,amt=float(amt.replace(',','')),merchant=mer.strip(),
+        fee=FEE.search(x) if kind=='charge' else None
+        return dict(kind=kind,fee_egp=float(fee.group(1).replace(',','')) if fee else None,card=card[-4:],cur=cur,amt=float(amt.replace(',','')),merchant=mer.strip(),
                     ts=o['t'],date=datetime.datetime.fromtimestamp(o['t']).strftime('%Y-%m-%d'),bank=o['s'])
     return None
 if __name__=='__main__':

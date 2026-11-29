@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (live DB change touching grants: never below sonnet)
-- **Status:** todo
+- **Status:** done 2026-11-29 (applied live by manager)
 - **Depends on:** 057 (009 applied first), 074 (no open critical findings) AND explicit user go-ahead
 - **Can run in parallel with:** 075, 077
 
@@ -25,3 +25,5 @@ Apply `010_merchant_names_logos.sql` to project samakrgrdarewmzlondm and run the
 
 ## Result
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+
+- 2026-11-29 manager: live display_name check 0 bad / 881. Compact test 177/177 PASS. Applied 010 as `010_merchant_names_logos` (version 20261129000241); stored md5 84bb7cf69a96ad7b050392240e7bb1c3 = file md5. Major finding from 074 (ingest display_name >80 chars) goes into migration 011.

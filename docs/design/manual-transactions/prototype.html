@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>floosy add-transaction prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../dashboard/prototype.css">
+<style>
+[data-theme="light"]{--color-background:#FBF8F3;--color-surface:#FFFFFF;--color-text:#17302B;--color-text-muted:#4F625D;--color-primary:#0B5D4F;color-scheme:light}
+[data-theme="dark"]{color-scheme:dark}
+body{padding-block-start:0}
+.proto{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;border-block-end:2px dashed var(--color-border);font-size:13px}
+.proto button{min-height:44px;padding:0 12px;border:1px solid var(--input-border);border-radius:var(--r-md);background:var(--color-surface);color:var(--color-text);font:inherit;cursor:pointer}
+.proto button[aria-pressed="true"]{background:var(--tint);border-color:var(--color-primary);color:var(--color-primary);font-weight:600}
+main{padding:16px;display:grid;gap:16px;max-width:960px;margin-inline:auto}
+.eps{display:grid;gap:16px}
+@media(min-width:900px){.eps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ep{border:1px solid var(--color-border);border-radius:var(--r-lg);padding:16px;background:var(--color-surface);display:grid;gap:12px;align-content:start}
+.ep h3{margin:0;font-size:14px;color:var(--color-text-muted);font-weight:600}
+dialog .dlg-b{padding:16px}
+.row2{display:grid;gap:16px}
+@media(min-width:520px){.row2{grid-template-columns:1fr 1fr}}
+.cb-sc{display:none}
+.hint{font-size:14px;color:var(--color-text-muted);display:flex;gap:8px;align-items:center}
+.pv-eg{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.tgb svg.i{width:16px;height:16px}
+.seg.wide{display:flex;width:100%}.seg.wide button{flex:1}
+.hide{display:none!important}
+.ttl{display:grid;gap:2px}
+.ttl b{font-size:16px}
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype controls (not part of the design)">
+ <b>PROTOTYPE</b>
+ <button id="lang">EN / AR</button>
+ <button id="theme">Light / Dark</button>
+ <span>Open:</span>
+ <button data-s="add">Add (empty)</button>
+ <button data-s="cash">Cash expense</button>
+ <button data-s="merchant">Expense + merchant</button>
+ <button data-s="salary">Salary (flow kind)</button>
+ <button data-s="usd">USD pending</button>
+ <button data-s="eur">EUR pending</button>
+ <button data-s="rate">EUR with rate</button>
+ <button data-s="errors">Errors shown</button>
+ <button data-s="tagfail">Tags failed after save</button>
+ <button data-s="edit">Edit</button>
+ <button data-s="delete">Delete confirm</button>
+</div>
+<main>
+ <h1 id="pg-title" style="margin:0"></h1>
+ <p class="muted" id="pg-sub" style="margin:0"></p>
+ <div class="eps" id="eps"></div>
+</main>
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let lang = 'en';
+const D = {
+ en: {
+  pg:'Add transaction: design prototype', pgsub:'Three entry points open the same dialog. Use the bar above to open each state.',
+  ep1:'Sidebar button (and the mobile floating button)', ep2:'Overview, empty month', ep3:'Transactions, toolbar',
+  add:'Add transaction', add_s:'Add', edit:'Edit transaction', empty:'No spending in November', empty_b:'Spending appears here after the next sync or when you add a transaction.',
+  close:'Close', kind:'Type', account:'Account', amount:'Amount', currency:'Currency', other:'Other', code:'Currency code', code_h:'Three letters, for example EUR.',
+  rate:'EGP per 1 {c}', date:'Date', desc:'Where or what', desc_h:'For example, Corner shop or Taxi.', merchant:'Merchant (optional)', m_none:'No merchant',
+  m_h:'Pick a saved merchant to use its name as the title. New merchants are not created here.', cat:'Category', cat_opt:'Category (optional)', cat_def:'Default for this type', choose:'Choose…',
+  tags:'Tags (optional)', note:'Note (optional)', save:'Save', cancel:'Cancel', delete:'Delete', search:'Search', none:'No matches', none_b:'Try another word.', dis:'Unavailable',
+  e_kind:'Choose a type.', e_acc:'Choose an account.', e_amount:'Enter an amount above zero, with up to 2 decimals.', e_code:'Enter a 3-letter currency code, like EUR. EGP is the default, so pick EGP above for that.',
+  e_rate:'Enter a rate above zero, or leave it empty.', e_date:'Pick a date, not in the future.', e_desc:'Say where or what (up to 120 characters).', e_cat:'Choose a category.',
+  a_set:'Account set to Cash, because cash expenses are paid in cash.', t_set:'Type set to Cash expense, because the account is Cash.', t_back:'Type changed to Expense, because the account is a bank account.', a_clear:'Account cleared. Pick a bank account for this type.',
+  r_pend:'Rate pending', r_hand:'By hand', r_usd_h:'Leave empty and the Mac sync adds the online rate for that day.', r_other_h:'There is no online rate for {c}. Type the rate to count this in your totals.',
+  r_usd_n:'Waiting for the online rate. It is not in your totals until the next Mac sync adds it. You can also type a rate now.', r_other_n:'Waiting for a rate. It is not in your totals until you type one. {c} rates are never filled in automatically.',
+  prev:'About EGP {a}',
+  added:'Added. {k} {a}.', added_p:'Added. {k} {a}. Waiting for a rate.', updated:'Updated.', deleted:'Deleted. {k} {a}.',
+  tag_fail:'Saved, but the tags were not saved. The transaction is in your list. Try the tags again.', save_tags:'Save tags', later:'Skip tags', fail:'Couldn’t save. Nothing was changed. Try again.',
+  del_q:'Delete this transaction?', del_b:'It will no longer count in your totals. This can’t be undone.', del_yes:'Delete transaction',
+  k:{charge:'Expense',refund:'Refund',cash_expense:'Cash expense',salary:'Salary',xfer_in:'Transfer in',xfer_out:'Transfer out',atm:'ATM withdrawal',card_payment:'Card repayment'},
+  kh:{charge:'Counts as an expense.',refund:'Reduces your expenses.',cash_expense:'Paid in cash. Counts as an expense.',salary:'Money in. Counts as salary.',xfer_in:'Money moving in. Not an expense.',xfer_out:'Money moving out. Not an expense.',atm:'Cash taken out. Not an expense.',card_payment:'Paying off a card. Not an expense.'},
+  cash:'Cash', cat_n:{groc:'Groceries',trans:'Transport',dine:'Dining',bills:'Bills',health:'Health',shop:'Shopping',fun:'Fun',home:'Home',sal:'Salary',xfer:'Transfers',cashc:'Cash',card:'Card payments'}
+ },
+ ar: {
+  pg:'إضافة معاملة: نموذج التصميم', pgsub:'ثلاث نقاط دخول تفتح نفس النافذة. استخدم الشريط أعلاه لفتح كل حالة.',
+  ep1:'زر الشريط الجانبي (والزر العائم على الجوال)', ep2:'نظرة عامة، شهر فارغ', ep3:'المعاملات، شريط الأدوات',
+  add:'إضافة معاملة', add_s:'إضافة', edit:'تعديل معاملة', empty:'لا مصروفات في نوفمبر', empty_b:'تظهر المصروفات هنا بعد المزامنة التالية أو عند إضافة معاملة.',
+  close:'إغلاق', kind:'النوع', account:'الحساب', amount:'المبلغ', currency:'العملة', other:'أخرى', code:'رمز العملة', code_h:'ثلاثة أحرف، مثل EUR.',
+  rate:'جنيه لكل 1 {c}', date:'التاريخ', desc:'أين أو ماذا', desc_h:'مثلًا: بقالة الحي أو تاكسي.', merchant:'التاجر (اختياري)', m_none:'بدون تاجر',
+  m_h:'اختر تاجرًا محفوظًا ليصبح اسمه العنوان. لا تُنشأ تجار جدد هنا.', cat:'التصنيف', cat_opt:'التصنيف (اختياري)', cat_def:'الافتراضي لهذا النوع', choose:'اختر…',
+  tags:'الوسوم (اختياري)', note:'ملاحظة (اختياري)', save:'حفظ', cancel:'إلغاء', delete:'حذف', search:'بحث', none:'لا نتائج', none_b:'جرّب كلمة أخرى.', dis:'غير متاح',
+  e_kind:'اختر نوعًا.', e_acc:'اختر حسابًا.', e_amount:'أدخل مبلغًا أكبر من صفر، بحد أقصى خانتان عشريتان.', e_code:'أدخل رمز عملة من 3 أحرف، مثل EUR. الجنيه هو الافتراضي، فاختر ج.م أعلاه.',
+  e_rate:'أدخل سعرًا أكبر من صفر، أو اتركه فارغًا.', e_date:'اختر تاريخًا لا يكون في المستقبل.', e_desc:'اكتب أين أو ماذا (حتى 120 حرفًا).', e_cat:'اختر تصنيفًا.',
+  a_set:'تم ضبط الحساب على نقدي، لأن المصروف النقدي يُدفع نقدًا.', t_set:'تم ضبط النوع على مصروف نقدي، لأن الحساب نقدي.', t_back:'تم تغيير النوع إلى مصروف، لأن الحساب بنكي.', a_clear:'تم مسح الحساب. اختر حسابًا بنكيًا لهذا النوع.',
+  r_pend:'السعر قيد الانتظار', r_hand:'يدويًا', r_usd_h:'اتركه فارغًا وستضيف مزامنة الماك السعر الإلكتروني لذلك اليوم.', r_other_h:'لا يوجد سعر إلكتروني لـ {c}. اكتب السعر ليُحسب ضمن إجمالياتك.',
+  r_usd_n:'بانتظار السعر الإلكتروني. لا يدخل في إجمالياتك حتى تضيفه مزامنة الماك التالية. ويمكنك أيضًا كتابة سعر الآن.', r_other_n:'بانتظار سعر. لا يدخل في إجمالياتك حتى تكتب واحدًا. أسعار {c} لا تُملأ تلقائيًا أبدًا.',
+  prev:'نحو {a} ج.م',
+  added:'تمت الإضافة. {k} {a}.', added_p:'تمت الإضافة. {k} {a}. بانتظار السعر.', updated:'تم التحديث.', deleted:'تم الحذف. {k} {a}.',
+  tag_fail:'تم الحفظ، لكن لم تُحفظ الوسوم. المعاملة موجودة في قائمتك. جرّب حفظ الوسوم مرة أخرى.', save_tags:'حفظ الوسوم', later:'تخطي الوسوم', fail:'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.',
+  del_q:'حذف هذه المعاملة؟', del_b:'لن تُحسب بعد الآن ضمن إجمالياتك. لا يمكن التراجع عن ذلك.', del_yes:'حذف المعاملة',
+  k:{charge:'مصروف',refund:'مرتجع',cash_expense:'مصروف نقدي',salary:'راتب',xfer_in:'تحويل وارد',xfer_out:'تحويل صادر',atm:'سحب من ماكينة',card_payment:'سداد بطاقة'},
+  kh:{charge:'يُحسب كمصروف.',refund:'يقلل مصروفاتك.',cash_expense:'مدفوع نقدًا. يُحسب كمصروف.',salary:'مال وارد. يُحسب كراتب.',xfer_in:'مال وارد بالتحويل. ليس مصروفًا.',xfer_out:'مال صادر بالتحويل. ليس مصروفًا.',atm:'نقد تم سحبه. ليس مصروفًا.',card_payment:'سداد بطاقة. ليس مصروفًا.'},
+  cash:'نقدي', cat_n:{groc:'بقالة',trans:'مواصلات',dine:'مطاعم',bills:'فواتير',health:'صحة',shop:'تسوق',fun:'ترفيه',home:'المنزل',sal:'راتب',xfer:'تحويلات',cashc:'نقد',card:'سداد البطاقات'}
+ }
+};
+const tt = k => D[lang][k];
+const t = (k, v = {}) => (D[lang][k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x]);
+const KINDS = ['charge','refund','cash_expense','salary','xfer_in','xfer_out','atm','card_payment'];
+const SPEND = ['charge','refund','cash_expense'];
+const CATS = [['groc','#199e70'],['trans','#3987e5'],['dine','#d95926'],['bills','#b565c4'],['health','#e66767'],['shop','#c9a227'],['fun','#6b8afd'],['home','#8a7a68']];
+const FLOWCATS = [['sal','#0b9f8c'],['xfer','#8a7a68'],['cashc','#8a7a68'],['card','#8a7a68']];
+const ACC = [['cib-d','CIB debit ····4821','CIB debit ····4821'],['cib-c','CIB credit ····7730','CIB credit ····7730'],['hsbc','HSBC credit ····2056','HSBC credit ····2056'],['cash','Cash','نقدي']];
+const MER = [['m1','Corner Cafe','كورنر كافيه'],['m2','Green Market','جرين ماركت'],['m3','Nile Taxi','نايل تاكسي'],['m4','Blue Pharmacy','صيدلية بلو'],['m5','Orbit Cinema','سينما أوربت'],['m6','Sunrise Bakery','مخبز الشروق'],['m7','Metro Mart','مترو مارت'],['m8','Delta Books','دلتا للكتب']];
+const TAGS = [['w','Work','عمل','#3987e5'],['f','Family','عائلة','#199e70'],['tr','Trip','رحلة','#d95926'],['g','Gift','هدية','#b565c4']];
+const ICO = {
+ x:'<path d="M6 6l12 12M18 6L6 18"/>', chev:'<path d="M9 6l6 6-6 6"/>', check:'<path d="M5 12l5 5 9-10"/>', warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/>', plus:'<path d="M12 5v14M5 12h14"/>', trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>', tag:'<path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.5" cy="8.5" r="1"/>'
+};
+const ico = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
+const money = (n, cur = 'EGP') => lang === 'ar' && cur === 'EGP' ? `${Number(n).toFixed(2)} ج.م` : `${cur} ${Number(n).toFixed(2)}`;
+const bidi = s => `<bdi dir="ltr">${s}</bdi>`;
+const todayStr = '2026-11-29';
+const blank = () => ({ mode:'add', kind:'', account:'', amount:'', cur:'EGP', code:'', rate:'', date:todayStr, desc:'', merchant:'', cat:'', tags:new Set(), note:'', errors:false, tagFail:false, notes:'' });
+let S = blank(), OPEN = null, FOCUS = '';
+
+/* ---- combobox (prototype copy of the approved 063 look; build uses web/combobox.js) ---- */
+const CBN = {};
+function cb(id, label, opts, value, { ph = '', search, err } = {}) {
+  const sr = search ?? opts.length > 7, cur = opts.find(o => o.v === value), open = OPEN === id;
+  CBN[id] = { opts, sr };
+  const q = (CBN[id].q || '');
+  const vis = opts.filter(o => !q || (o.l + ' ' + (o.alt || '')).toLowerCase().includes(q.toLowerCase()));
+  if (open && CBN[id].hi == null) CBN[id].hi = Math.max(0, vis.findIndex(o => o.v === value));
+  return `<div class="cb" data-cb="${id}" ${open ? 'data-open' : ''}>
+  <input type="hidden" id="${id}" value="${esc(value)}">
+  <button type="button" class="input cb-t" id="${id}-t" role="combobox" aria-haspopup="listbox" aria-expanded="${open}" aria-controls="${id}-lb" aria-labelledby="${id}-l ${id}-v" ${err ? `aria-invalid="true" aria-describedby="${id}-e"` : ''}>
+   <span class="cb-lead">${cur?.lead || ''}</span><span class="cb-v ${cur ? '' : 'ph'}" id="${id}-v">${esc(cur ? cur.l : ph)}</span>${ico('chev', 'cb-chev')}</button>
+  <div class="cb-sc" data-cbx></div>
+  <div class="cb-p" ${open ? '' : 'hidden'}>
+   <div class="cb-hd"><span class="cb-grab" aria-hidden="true"></span><strong>${esc(label)}</strong><button type="button" class="icon-btn" data-cbx aria-label="${t('close')}">${ico('x')}</button></div>
+   ${sr ? `<div class="cb-s">${ico('search')}<input class="input" id="${id}-q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="${id}-lb" aria-label="${esc(t('search') + ' ' + label)}" autocomplete="off" value="${esc(q)}" placeholder="${t('search')}"></div>` : ''}
+   <ul class="cb-l" role="listbox" id="${id}-lb" aria-labelledby="${id}-l">${open ? vis.map((o, i) => `<li role="option" class="cb-o" id="${id}-o${i}" data-v="${esc(o.v)}" aria-selected="${o.v === value}" ${i === CBN[id].hi ? 'data-hi' : ''}>${o.lead || ''}<span class="cb-ot">${esc(o.l)}</span>${o.v === value ? ico('check', 'cb-ck') : ''}</li>`).join('') : ''}</ul>
+   <div class="cb-none" ${open && !vis.length ? '' : 'hidden'}>${ico('search')}<div><strong>${t('none')}</strong><br><span class="small muted">${t('none_b')}</span></div></div>
+  </div></div>`;
+}
+const dot = c => `<span class="cbdot" data-c="${c}"></span>`;
+
+/* ---- field wrapper ---- */
+const fld = (id, label, ctl, { help = '', err = '' } = {}) => `<div class="field"><label id="${id}-l" for="${id}">${esc(label)}</label>${ctl}${help ? `<span class="help" id="${id}-h">${help}</span>` : ''}<span class="err" id="${id}-e" ${err ? '' : 'hidden'}>${ico('warn')}<span>${esc(err)}</span></span></div>`;
+const isFlow = () => S.kind && !SPEND.includes(S.kind);
+const fx = () => S.cur !== 'EGP';
+const curCode = () => S.cur === 'OTHER' ? (S.code || '???').toUpperCase() : S.cur;
+const AMT = /^\d+(\.\d{1,2})?$/;
+function errs() {
+  const e = {}, a = S.amount.replace(/,/g, '').trim();
+  if (!S.kind) e.kind = 'e_kind';
+  if (!S.account) e.account = 'e_acc';
+  if (!AMT.test(a) || Number(a) <= 0) e.amount = 'e_amount';
+  if (S.cur === 'OTHER' && !(/^[A-Za-z]{3}$/.test(S.code) && S.code.toUpperCase() !== 'EGP')) e.code = 'e_code';
+  if (fx() && S.rate.trim() && !(Number(S.rate) > 0)) e.rate = 'e_rate';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(S.date) || S.date > todayStr) e.date = 'e_date';
+  if (!S.desc.trim() || S.desc.trim().length > 120) e.desc = 'e_desc';
+  if (SPEND.includes(S.kind) && !S.cat) e.cat = 'e_cat';
+  return e;
+}
+const kindName = k => tt('k')[k];
+
+function render() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  $('#pg-title').textContent = t('pg'); $('#pg-sub').textContent = t('pgsub');
+  $('#eps').innerHTML = `
+   <div class="ep"><h3>${t('ep1')}</h3><button class="btn btn-primary block" type="button" data-s="add">${ico('plus')}${t('add')}</button></div>
+   <div class="ep"><h3>${t('ep2')}</h3><div class="empty"><strong>${t('empty')}</strong><span class="muted">${t('empty_b')}</span><button class="btn btn-primary" type="button" data-s="add">${ico('plus')}${t('add')}</button></div></div>
+   <div class="ep"><h3>${t('ep3')}</h3><div style="display:flex;justify-content:flex-end"><button class="btn btn-secondary" type="button" data-s="add">${ico('plus')}${t('add_s')}</button></div><span class="small muted">${lang === 'ar' ? 'يظهر بجانب البحث والفلاتر، وعلى الجوال بجانب عنوان الصفحة.' : 'Sits beside search and filters; on mobile it sits beside the page title.'}</span></div>`;
+  if ($('#dlg').open) draw();
+}
+function draw() {
+  const e = S.errors ? errs() : {}, k = S.kind, spend = SPEND.includes(k);
+  const kopts = KINDS.map(x => ({ v:x, l:kindName(x) })), aopts = ACC.map(a => ({ v:a[0], l:lang === 'ar' ? a[2] : a[1] }));
+  const cats = (spend || !k ? CATS : [...FLOWCATS, ...CATS]).map(c => ({ v:c[0], l:tt('cat_n')[c[0]], alt:c[0], lead:dot(c[1]) }));
+  const mopts = [{ v:'', l:t('m_none') }, ...MER.map(m => ({ v:m[0], l:lang === 'ar' ? m[2] : m[1] }))];
+  const c = curCode(), code = esc(c);
+  const amtN = Number(S.amount.replace(/,/g, '')), rateN = Number(S.rate);
+  const pv = fx() && S.rate && rateN > 0 && amtN > 0 ? `<span class="pv-eg">${bidi('= ' + money(amtN * rateN))}</span>` : '';
+  const pend = fx() && !(S.rate.trim() && rateN > 0), usd = c === 'USD';
+  const rateBlock = fx() ? `
+   ${fld('f-rate', t('rate', { c }), `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><input class="input" style="flex:1;min-width:140px" id="f-rate" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="0.00" value="${esc(S.rate)}" aria-describedby="f-rate-h${e.rate ? ' f-rate-e' : ''}" ${e.rate ? 'aria-invalid="true"' : ''}><span id="rate-st" aria-live="polite">${pend ? `<span class="chip warn">${ico('info')}${t('r_pend')}</span>` : `<span class="chip">${t('r_hand')}</span>`}</span></div><span id="rate-pv" aria-live="polite">${pv}</span>`, { help: usd ? t('r_usd_h') : t('r_other_h', { c }), err: e.rate ? t(e.rate) : '' })}
+   ${pend ? `<div class="notice ${usd ? 'info' : 'warn'}" role="note">${ico('info')}<p class="grow" style="margin:0">${usd ? t('r_usd_n') : t('r_other_n', { c })}</p></div>` : ''}` : '';
+  const title = S.mode === 'edit' ? t('edit') : t('add');
+  $('#dlg').innerHTML = `
+  <div class="dlg-h"><h2 id="dlg-title" style="margin:0;font-size:18px">${title}</h2><button class="icon-btn" type="button" id="x" aria-label="${t('close')}">${ico('x')}</button></div>
+  <form class="dlg-b stack" id="frm" novalidate>
+   ${S.tagFail ? `<div class="notice err" role="alert">${ico('warn')}<p class="grow" style="margin:0">${t('tag_fail')}</p></div>` : ''}
+   ${S.notes ? `<p class="hint" role="status">${ico('info')}${esc(S.notes)}</p>` : '<p class="hint sr" role="status"></p>'}
+   ${fld('f-kind', t('kind'), cb('f-kind', t('kind'), kopts, k, { ph:t('choose'), err:e.kind }), { help: k ? tt('kh')[k] : '', err: e.kind ? t(e.kind) : '' })}
+   ${fld('f-acc', t('account'), cb('f-acc', t('account'), aopts, S.account, { ph:t('choose'), err:e.account }), { err: e.account ? t(e.account) : '' })}
+   <div class="field"><span class="lbl" id="f-cur-l">${t('currency')}</span>
+    <div class="seg wide" role="group" aria-labelledby="f-cur-l">${['EGP','USD','OTHER'].map(x => `<button type="button" data-cur="${x}" aria-pressed="${S.cur === x}">${x === 'EGP' && lang === 'ar' ? 'ج.م' : x === 'OTHER' ? t('other') : x}</button>`).join('')}</div></div>
+   ${S.cur === 'OTHER' ? fld('f-code', t('code'), `<input class="input" id="f-code" maxlength="3" dir="ltr" autocomplete="off" autocapitalize="characters" value="${esc(S.code)}" aria-describedby="f-code-h${e.code ? ' f-code-e' : ''}" ${e.code ? 'aria-invalid="true"' : ''}>`, { help:t('code_h'), err: e.code ? t(e.code) : '' }) : ''}
+   <div class="row2">
+    ${fld('f-amt', `${t('amount')} (${c === 'EGP' && lang === 'ar' ? 'ج.م' : c})`, `<input class="input" id="f-amt" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="0.00" value="${esc(S.amount)}" ${e.amount ? 'aria-invalid="true" aria-describedby="f-amt-e"' : ''}>`, { err: e.amount ? t(e.amount) : '' })}
+    ${fld('f-date', t('date'), `<input class="input" id="f-date" type="date" max="${todayStr}" value="${S.date}" ${e.date ? 'aria-invalid="true" aria-describedby="f-date-e"' : ''}>`, { err: e.date ? t(e.date) : '' })}
+   </div>
+   ${rateBlock}
+   ${fld('f-desc', t('desc'), `<input class="input" id="f-desc" maxlength="120" autocomplete="off" value="${esc(S.desc)}" aria-describedby="f-desc-h${e.desc ? ' f-desc-e' : ''}" ${e.desc ? 'aria-invalid="true"' : ''}>`, { help:t('desc_h'), err: e.desc ? t(e.desc) : '' })}
+   ${fld('f-mer', t('merchant'), cb('f-mer', t('merchant'), mopts, S.merchant, { ph:t('m_none') }), { help:t('m_h') })}
+   ${fld('f-cat', spend || !k ? t('cat') : t('cat_opt'), cb('f-cat', t('cat'), cats, S.cat, { ph: isFlow() ? t('cat_def') : t('choose'), err:e.cat }), { err: e.cat ? t(e.cat) : '' })}
+   <fieldset class="tagbox"><legend>${t('tags')}</legend><div class="tgpick">${TAGS.map(g => `<button type="button" class="tgb" data-tag="${g[0]}" data-c="${g[3]}" aria-pressed="${S.tags.has(g[0])}">${ico('tag')}${lang === 'ar' ? g[2] : g[1]}</button>`).join('')}</div></fieldset>
+   ${fld('f-note', t('note'), `<textarea class="input" id="f-note">${esc(S.note)}</textarea>`)}
+   <div class="dlg-f">
+    ${S.mode === 'edit' ? `<button class="btn btn-danger" type="button" id="del">${ico('trash')}${t('delete')}</button>` : ''}
+    <button class="btn btn-secondary" type="button" id="cancel">${t('cancel')}</button>
+    <button class="btn btn-primary" type="submit">${S.tagFail ? t('save_tags') : t('save')}</button>
+   </div>
+  </form>`;
+  document.querySelectorAll('#dlg [data-c]').forEach(n => n.style.setProperty('--c', n.dataset.c));
+  const f = FOCUS && document.getElementById(FOCUS); if (f) f.focus(); FOCUS = '';
+}
+
+/* ---- behaviour ---- */
+function pick(id, v) {
+  const prev = { kind:S.kind, account:S.account };
+  if (id === 'f-kind') {
+    S.kind = v; S.notes = '';
+    if (v === 'cash_expense' && S.account !== 'cash') { S.account = 'cash'; S.notes = t('a_set'); }
+    else if (v !== 'cash_expense' && S.account === 'cash') { S.account = ''; S.notes = t('a_clear'); }
+    if (!SPEND.includes(v) && !S.cat) S.cat = '';
+  }
+  if (id === 'f-acc') {
+    S.account = v; S.notes = '';
+    if (v === 'cash' && S.kind !== 'cash_expense') { S.kind = 'cash_expense'; S.notes = t('t_set'); }
+    else if (v !== 'cash' && S.kind === 'cash_expense') { S.kind = 'charge'; S.notes = t('t_back'); }
+  }
+  if (id === 'f-mer') S.merchant = v;
+  if (id === 'f-cat') S.cat = v;
+  OPEN = null; CBN[id].q = ''; CBN[id].hi = null; FOCUS = id + '-t'; draw();
+}
+function openCb(id) { OPEN = id; CBN[id] && (CBN[id].hi = null); FOCUS = CBN[id]?.sr ? id + '-q' : id + '-t'; draw(); }
+function closeCb(id) { OPEN = null; FOCUS = id + '-t'; draw(); }
+function toast(m) { const n = $('#toast'); n.innerHTML = ico('check') + esc(m); n.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => n.hidden = true, 5000); }
+
+const dlg = $('#dlg');
+dlg.addEventListener('click', ev => {
+  const b = ev.target.closest('button,li'); if (!b) { return; }
+  const box = b.closest('[data-cb]');
+  if (b.matches('.cb-t')) { const id = box.dataset.cb; OPEN === id ? closeCb(id) : openCb(id); return; }
+  if (b.matches('[data-cbx]') || ev.target.matches('[data-cbx]')) { closeCb(box.dataset.cb); return; }
+  if (b.matches('li.cb-o')) { pick(box.dataset.cb, b.dataset.v); return; }
+  if (b.id === 'x' || b.id === 'cancel') dlg.close();
+  if (b.dataset.cur) { S.cur = b.dataset.cur; FOCUS = ''; draw(); }
+  if (b.dataset.tag) { S.tags.has(b.dataset.tag) ? S.tags.delete(b.dataset.tag) : S.tags.add(b.dataset.tag); b.setAttribute('aria-pressed', S.tags.has(b.dataset.tag)); }
+  if (b.id === 'del') confirmDelete();
+});
+dlg.addEventListener('input', ev => {
+  const i = ev.target;
+  if (i.id.endsWith('-q')) { const id = i.id.slice(0, -2); CBN[id].q = i.value; CBN[id].hi = 0; draw(); const q = document.getElementById(i.id); q.focus(); q.setSelectionRange(i.value.length, i.value.length); return; }
+  const m = { 'f-amt':'amount', 'f-code':'code', 'f-rate':'rate', 'f-date':'date', 'f-desc':'desc', 'f-note':'note' }[i.id];
+  if (!m) return;
+  S[m] = i.value;
+  if (m === 'rate' || m === 'amount') { // live preview and state chip without losing focus
+    const r = Number(S.rate), a = Number(S.amount.replace(/,/g, '')), pend = !(S.rate.trim() && r > 0);
+    if ($('#rate-pv')) $('#rate-pv').innerHTML = !pend && a > 0 ? `<span class="pv-eg">${bidi('= ' + money(a * r))}</span>` : '';
+    if (m === 'rate') { $('#rate-st').innerHTML = pend ? `<span class="chip warn">${ico('info')}${t('r_pend')}</span>` : `<span class="chip">${t('r_hand')}</span>`; if (pend !== (dlg.dataset.pend === '1')) { dlg.dataset.pend = pend ? '1' : '0'; FOCUS = 'f-rate'; const p = i.selectionStart; draw(); document.getElementById('f-rate').setSelectionRange(p, p); } }
+  }
+  if (m === 'code') { /* header currency labels follow the code on blur */ }
+});
+dlg.addEventListener('focusout', ev => { if (ev.target.id === 'f-code' && !OPEN) { const v = ev.target.value; if (!ev.relatedTarget || ev.relatedTarget.id !== 'cancel') { S.code = v; draw(); } } });
+dlg.addEventListener('keydown', ev => {
+  const cbx = ev.target.closest('[data-cb]');
+  if (!cbx) return;
+  const id = cbx.dataset.cb, C = CBN[id], q = (C.q || '').toLowerCase();
+  const vis = C.opts.filter(o => !q || (o.l + ' ' + (o.alt || '')).toLowerCase().includes(q));
+  if (OPEN !== id) { if (['ArrowDown','ArrowUp','Enter',' '].includes(ev.key) && ev.target.matches('.cb-t')) { ev.preventDefault(); openCb(id); } return; }
+  if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeCb(id); }
+  else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); C.hi = Math.min(vis.length - 1, Math.max(0, (C.hi ?? 0) + (ev.key === 'ArrowDown' ? 1 : -1))); const f = document.activeElement.id; FOCUS = f; draw(); }
+  else if (ev.key === 'Enter') { ev.preventDefault(); if (vis[C.hi ?? 0]) pick(id, vis[C.hi ?? 0].v); }
+  else if (ev.key === 'Tab') { OPEN = null; draw(); }
+});
+dlg.addEventListener('cancel', ev => { if (OPEN) { ev.preventDefault(); closeCb(OPEN); } });
+dlg.addEventListener('submit', ev => {
+  ev.preventDefault();
+  if (S.tagFail) { dlg.close(); toast(t('updated')); return; }
+  S.errors = true; const e = errs(), first = Object.keys(e)[0];
+  if (first) { FOCUS = { kind:'f-kind-t', account:'f-acc-t', amount:'f-amt', code:'f-code', rate:'f-rate', date:'f-date', desc:'f-desc', cat:'f-cat-t' }[first]; draw(); return; }
+  const a = Number(S.amount.replace(/,/g, '')), c = curCode();
+  if (S.mode === 'edit') { dlg.close(); toast(t('updated')); return; }
+  const pend = fx() && !(S.rate.trim() && Number(S.rate) > 0);
+  dlg.close(); toast(t(pend ? 'added_p' : 'added', { k:kindName(S.kind), a:money(a, c) }));
+});
+function confirmDelete() {
+  dlg.innerHTML = `<div class="dlg-h"><h2 id="dlg-title" style="margin:0;font-size:18px">${t('del_q')}</h2><button class="icon-btn" type="button" id="x" aria-label="${t('close')}">${ico('x')}</button></div>
+  <div class="dlg-b stack"><p style="margin:0">${t('del_b')}</p><p class="muted" style="margin:0">${bidi(money(85))} · ${esc(S.desc)}</p>
+  <div class="dlg-f"><button class="btn btn-secondary" type="button" id="back">${t('cancel')}</button><button class="btn btn-danger" type="button" id="yes">${t('del_yes')}</button></div></div>`;
+  $('#back').onclick = () => { draw(); }; $('#x').onclick = () => dlg.close();
+  $('#yes').onclick = () => { dlg.close(); toast(t('deleted', { k:kindName(S.kind), a:money(85) })); };
+  $('#back').focus();
+}
+const SC = {
+  add: () => blank(),
+  cash: () => ({ ...blank(), kind:'cash_expense', account:'cash', amount:'45', desc:'Corner shop', cat:'groc' }),
+  merchant: () => ({ ...blank(), kind:'charge', account:'cib-d', amount:'120.50', desc:'Flat white and a croissant', merchant:'m1', cat:'dine', tags:new Set(['f']) }),
+  salary: () => ({ ...blank(), kind:'salary', account:'cib-d', amount:'25000', desc:'November salary' }),
+  usd: () => ({ ...blank(), kind:'charge', account:'cib-c', cur:'USD', amount:'12.00', desc:'Online course', cat:'fun' }),
+  eur: () => ({ ...blank(), kind:'charge', account:'hsbc', cur:'OTHER', code:'EUR', amount:'30', desc:'Museum tickets', cat:'fun' }),
+  rate: () => ({ ...blank(), kind:'cash_expense', account:'cash', cur:'OTHER', code:'EUR', amount:'20', rate:'52.30', desc:'Lunch on the trip', cat:'dine', tags:new Set(['tr']) }),
+  errors: () => ({ ...blank(), kind:'charge', errors:true, cur:'OTHER', code:'EG', amount:'0', date:'2026-12-31' }),
+  tagfail: () => ({ ...blank(), mode:'edit', kind:'charge', account:'cib-d', amount:'120.50', desc:'Flat white and a croissant', merchant:'m1', cat:'dine', tags:new Set(['f','tr']), tagFail:true }),
+  edit: () => ({ ...blank(), mode:'edit', kind:'cash_expense', account:'cash', amount:'85.00', desc:'Taxi to the station', cat:'trans', tags:new Set(['w']), note:'Late meeting' })
+};
+function show(name) { S = SC[name](); OPEN = null; dlg.dataset.pend = ''; if (!dlg.open) dlg.showModal(); draw(); }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-s]'); if (b) { show(b.dataset.s); } });
+$('#lang').onclick = () => { lang = lang === 'en' ? 'ar' : 'en'; render(); };
+$('#theme').onclick = () => { const d = document.documentElement, cur = d.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); d.dataset.theme = cur === 'dark' ? 'light' : 'dark'; };
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>floosy fees card prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../dashboard/prototype.css">
+<style>
+[data-theme="light"]{--color-background:#FBF8F3;--color-surface:#FFFFFF;--color-text:#17302B;--color-text-muted:#4F625D;--color-primary:#0B5D4F;color-scheme:light}
+[data-theme="dark"]{color-scheme:dark}
+body{padding-block-start:0}
+.proto{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;border-block-end:2px dashed var(--color-border);font-size:13px}
+.proto b{margin-inline-end:4px}
+.proto button{min-height:44px;padding:0 12px;border:1px solid var(--input-border);border-radius:var(--r-md);background:var(--color-surface);color:var(--color-text);font:inherit;cursor:pointer}
+.proto button[aria-pressed="true"]{background:var(--tint);border-color:var(--color-primary);color:var(--color-primary);font-weight:600}
+main{padding-block-end:32px}
+.fee-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-block-end:16px}
+.fee-total .big{font-size:28px;font-weight:600}
+.mrow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;padding-block:8px;min-height:44px}
+.mrow[aria-current="true"] .mn{font-weight:600}
+.types{display:grid;gap:0;margin-block-start:16px;border-block-start:1px solid var(--color-border)}
+.trow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding-block:12px;border-block-end:1px solid var(--color-border)}
+.trow:last-child{border-block-end:0}
+.empty{display:grid;gap:8px;justify-items:start;padding-block:8px}
+.hide{display:none!important}
+@media(min-width:900px){.fees-grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}}
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype controls (not part of the design)">
+ <b>PROTOTYPE</b>
+ <span>State:</span>
+ <button data-state="normal" aria-pressed="true">Normal</button>
+ <button data-state="empty" aria-pressed="false">No fees</button>
+ <button data-state="loading" aria-pressed="false">Loading</button>
+ <button data-state="error" aria-pressed="false">Error</button>
+ <button id="lang">EN / AR</button>
+ <button id="theme">Light / Dark</button>
+</div>
+<main id="main" tabindex="-1">
+ <div class="page-h"><h1 data-t="page">Overview</h1><span class="muted" data-t="monthName">November 2026</span></div>
+ <p class="muted" style="margin-block-end:16px" data-t="ctx">The fees card sits on Overview, after the budget and category cards, only when the <code>fees</code> flag is on.</p>
+
+ <section class="card" aria-labelledby="fh">
+  <div class="card-h"><h2 id="fh" data-t="title">Bank fees</h2><span class="chip tint" data-t="inSpent">Included in Spent</span></div>
+  <div id="body"></div>
+  <div class="notice info" style="margin-block-start:16px">
+   <svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+   <div class="grow"><b data-t="fxH">Foreign-currency costs are not shown</b><div class="muted" data-t="fxP">Bank SMS for dollar charges give only the dollar amount, so the extra cost of converting is not visible. Only fees the bank states in an SMS are listed here.</div></div>
+  </div>
+ </section>
+</main>
+<div id="live" class="sr" aria-live="polite"></div>
+<script>
+const T={en:{page:"Overview",monthName:"November 2026",ctx:"The fees card sits on Overview, after the budget and category cards, only when the fees flag is on.",title:"Bank fees",inSpent:"Included in Spent",
+ thisMonth:"This month",months:"Last 6 months",byType:"By type",instal:"Instalment admin fee",count:n=>n+(n==1?" fee":" fees"),
+ none:"No bank fees this month",noneP:"When a bank SMS states a fee, it shows up here and in your spending.",
+ loading:"Loading fees",err:"Could not load fees",retry:"Try again",fxH:"Foreign-currency costs are not shown",fxP:"Bank SMS for dollar charges give only the dollar amount, so the extra cost of converting is not visible. Only fees the bank states in an SMS are listed here.",
+ cur:v=>"EGP "+v,mo:["Jun","Jul","Aug","Sep","Oct","Nov"],totalLbl:"fees in November",sum:"6-month total"},
+ar:{page:"نظرة عامة",monthName:"نوفمبر 2026",ctx:"بطاقة الرسوم تظهر في النظرة العامة بعد بطاقتي الميزانية والفئات، وفقط عند تفعيل خاصية الرسوم.",title:"رسوم البنك",inSpent:"محسوبة ضمن المصروفات",
+ thisMonth:"هذا الشهر",months:"آخر 6 شهور",byType:"حسب النوع",instal:"رسوم إدارية للتقسيط",count:n=>n==1?"رسم واحد":n==2?"رسمان":n+" رسوم",
+ none:"لا رسوم بنكية هذا الشهر",noneP:"عندما تذكر رسالة البنك رسوماً ستظهر هنا وفي مصروفاتك.",
+ loading:"جارٍ تحميل الرسوم",err:"تعذر تحميل الرسوم",retry:"حاول مرة أخرى",fxH:"تكاليف العملات الأجنبية غير ظاهرة",fxP:"رسائل البنك لعمليات الدولار تذكر مبلغ الدولار فقط، فلا تظهر تكلفة التحويل الإضافية. تُعرض هنا فقط الرسوم التي يذكرها البنك في الرسالة.",
+ cur:v=>v+" ج.م",mo:["يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر"],totalLbl:"رسوم في نوفمبر",sum:"إجمالي 6 شهور"}};
+// made-up data
+const M=[0,45,0,0,30,45];
+let lang="en",state="normal";
+const $=s=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const amt=(v)=>{const e=el("span","amt",T[lang].cur(v.toFixed(2)));return e};
+function render(){
+ const t=T[lang],b=$("#body");b.replaceChildren();
+ document.querySelectorAll("[data-t]").forEach(n=>{const v=t[n.dataset.t];if(typeof v==="string")n.textContent=v});
+ if(state==="loading"){const s=el("div","muted",t.loading);s.setAttribute("role","status");b.append(s);
+  for(let i=0;i<3;i++){const k=el("div","bar");k.style.margin="16px 0";b.append(k)}return}
+ if(state==="error"){const w=el("div","notice err");w.setAttribute("role","alert");const g=el("div","grow");g.append(el("b","",t.err));const a=el("div","acts");const r=el("button","btn btn-secondary",t.retry);r.onclick=()=>set("normal");a.append(r);g.append(a);w.append(g);b.append(w);return}
+ if(state==="empty"){const w=el("div","empty");w.append(el("b","",t.none),el("span","muted",t.noneP));b.append(w);return}
+ const cur=M[5];
+ const top=el("div","fee-total");top.append(el("span","muted",t.thisMonth),Object.assign(amt(cur),{className:"amt big"}),el("span","chip gold",t.count(1)));b.append(top);
+ const g=el("div","grid fees-grid");
+ const L=el("div");L.append(el("h3","muted",t.months));
+ const max=Math.max(...M);
+ M.forEach((v,i)=>{const r=el("div","mrow");if(i===5)r.setAttribute("aria-current","true");
+  r.append(el("span","mn",t.mo[i]));const bar=el("div","bar"+(v?"":" none"));bar.setAttribute("aria-hidden","true");const f=el("i");f.style.width=(v?Math.max(4,v/max*100):0)+"%";bar.append(f);
+  r.append(bar);r.append(v?amt(v):el("span","muted amt","–"));L.append(r)});
+ const R=el("div");R.append(el("h3","muted",t.byType));
+ const ty=el("div","types");const tr=el("div","trow");const nm=el("div");nm.append(el("b","",t.instal),el("div","muted",t.count(3)));tr.append(nm,amt(120));ty.append(tr);R.append(ty);
+ const sm=el("div","trow");sm.append(el("span","muted",t.sum),amt(M.reduce((a,c)=>a+c,0)));R.append(sm);
+ g.append(L,R);b.append(g);
+}
+function set(s){state=s;document.querySelectorAll("[data-state]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.state===s));render()}
+document.querySelectorAll("[data-state]").forEach(x=>x.onclick=()=>set(x.dataset.state));
+$("#lang").onclick=()=>{lang=lang==="en"?"ar":"en";document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";render()};
+$("#theme").onclick=()=>{const d=document.documentElement,cur=d.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");d.dataset.theme=cur==="dark"?"light":"dark"};
+render();
+</script>
+</body>
+</html>

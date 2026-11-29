@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** simple   → model: haiku (swap one text value in three files)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 077, 065 (owns transactions.js), 066 (owns review.js), 032 (creates transaction-detail.js)
 - **Can run in parallel with:** 078
 
@@ -26,4 +26,9 @@ Where a merchant id is shown to the owner, show `merchantName(id)` from web/data
 - Subscriptions (078). Search or filter by name.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Files changed (3): web/screens/transactions.js, web/screens/review.js, web/dialogs/transaction-detail.js.
+- transactions.js: `title` = `merchantName(x.merchant_id) || x.description || kindName`; name span `dir="auto"`. Search query untouched.
+- review.js: h3 shows `merchantName(r.merchant_id)` (`dir="auto"`); raw id shown as `muted` `dir="ltr"` span only when the name differs. Rule prefill, checkbox aria-label and all `merchant_id` writes still use the raw id.
+- transaction-detail.js: title already used `merchantName`; added `dir="auto"` to the name `strong`.
+- Checks: `node --check` (ESM) on all three files passes. No browser; click-through not done (needs human check: a merchant with a display_name in Transactions, Review and the detail dialog; a merchant without one shows its id).
+- No new UI strings. Ponytail: nothing skipped.

@@ -3,8 +3,9 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, cairoToday, cairoNoon } from '../format.js';
-import { bidi, openDialog, toast, categoryChip, dataChanged } from '../ui.js';
-import { load, category, name, pickable, userCategories } from '../data.js';
+import { bidi, openDialog, toast, dataChanged } from '../ui.js';
+import { combobox } from '../combobox.js';
+import { load, category, pickable, userCategories } from '../data.js';
 
 const T = {
   en: { add: 'Add cash expense', edit: 'Edit cash expense', help: 'Money you paid in cash. It counts as an expense.',
@@ -36,7 +37,7 @@ function shell(title, ...body) {
 
 function field(id, label, control, { help, extra } = {}) {
   const err = h('span', { class: 'err', id: `${id}-e`, hidden: true }, ico('warn'), h('span'));
-  return { err, node: h('div', { class: 'field' }, h('label', { for: id, text: label }), control, extra, help && h('span', { class: 'help', id: `${id}-h`, text: help }), err) };
+  return { err, node: h('div', { class: 'field' }, label && h('label', { for: id, text: label }), control, extra, help && h('span', { class: 'help', id: `${id}-h`, text: help }), err) };
 }
 
 function setErr(input, err, msg) {
@@ -71,24 +72,23 @@ export async function open({ id } = {}) {
   const amt = h('input', { id: 'c-amt', class: 'input', inputmode: 'decimal', autocomplete: 'off', dir: 'ltr', placeholder: '0.00', value: row ? Number(row.amount).toFixed(2) : '' });
   const day = h('input', { id: 'c-date', class: 'input', type: 'date', max: today, value: row ? cairoDate(row.occurred_at) : today });
   const what = h('input', { id: 'c-what', class: 'input', autocomplete: 'off', maxlength: 120, value: row?.description ?? '', 'aria-describedby': 'c-what-h' });
-  const preview = h('span', { class: 'pv', 'aria-live': 'polite' });
-  const cat = h('select', { id: 'c-cat', class: 'input' }, h('option', { value: '', text: tr('choose') }),
-    ...pickable(userCategories(), row?.category_override).map(c => h('option', { value: c.id, text: name(c, lang()) })));
   // A row filed under a category outside the expense list still shows it, so editing doesn't silently drop it.
   const cur = row?.category_override;
-  if (cur && !cat.querySelector(`option[value="${CSS.escape(cur)}"]`) && category(cur)) cat.append(h('option', { value: cur, text: name(category(cur), lang()) }));
-  cat.value = cur ?? '';
-  const showCat = () => preview.replaceChildren(...(cat.value && category(cat.value) ? [categoryChip(category(cat.value))] : []));
-  cat.addEventListener('change', showCat); showCat();
+  const list = pickable(userCategories(), cur);
+  if (cur && !list.some(c => c.id === cur) && category(cur)) list.push(category(cur));
+  const cat = combobox({ label: tr('cat'), placeholder: tr('choose'), value: cur || null,
+    options: list.map(c => ({ value: c.id, label: c.name, labelAr: c.name_ar || c.name, icon: c.icon, color: c.color, colorHex: c.color_hex })),
+    onChange: () => cat.trigger.removeAttribute('aria-invalid') });
+  cat.trigger.id = 'c-cat';
   const note = h('textarea', { id: 'c-note', class: 'input', text: row?.note ?? '' });
 
   const fAmt = field('c-amt', tr('amount'), amt), fDay = field('c-date', tr('date'), day),
-    fWhat = field('c-what', tr('what'), what, { help: tr('what_h') }), fCat = field('c-cat', tr('cat'), cat, { extra: preview }),
+    fWhat = field('c-what', tr('what'), what, { help: tr('what_h') }), fCat = field('c-cat', '', cat),
     fNote = field('c-note', tr('note'), note);
   const checks = [[amt, fAmt.err, () => AMOUNT.test(amt.value.replace(/,/g, '').trim()) && Number(amt.value.replace(/,/g, '')) > 0, 'e_amount'],
     [day, fDay.err, () => /^\d{4}-\d{2}-\d{2}$/.test(day.value) && day.value <= today, 'e_date'],
     [what, fWhat.err, () => what.value.trim().length > 0 && what.value.trim().length <= 120, 'e_what'],
-    [cat, fCat.err, () => !!cat.value, 'e_cat']];
+    [cat.trigger, fCat.err, () => !!cat.value, 'e_cat']];
   const status = h('div');
   const save = h('button', { class: 'btn btn-primary', type: 'submit', text: tr('save') });
 

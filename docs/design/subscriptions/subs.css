@@ -1,0 +1,34 @@
+/* Subscriptions prototype (task 071). Extends ../dashboard/prototype.css; tokens only. */
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+.sub2{display:flex;align-items:center;gap:4px;border-block-start:1px solid var(--color-border)}
+.sub2.first{border-block-start:0}
+.sub2-main{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:12px;padding:8px 0;border:0;background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer;border-radius:var(--r-md)}
+.sub2-main:hover .nm{text-decoration:underline}
+.sub2 .l{min-width:0;flex:1;display:grid;gap:2px}
+.sub2 .nm{font-weight:600;overflow-wrap:anywhere}
+.sub2 .raw{font-family:var(--font-mono);font-size:12px;direction:ltr;unicode-bidi:isolate;text-align:start;color:var(--color-text-muted);overflow-wrap:anywhere}
+.sub2 .chipline{display:flex;flex-wrap:wrap;gap:4px}
+.logo40{width:40px;height:40px;border-radius:12px;flex:none;object-fit:cover;border:1px solid var(--color-border);background:var(--color-surface)}
+.chev{flex:none;transition:transform .15s}
+[dir="rtl"] .chev{transform:scaleX(-1)}
+.sub2-main[aria-expanded="true"] .chev,[dir="rtl"] .sub2-main[aria-expanded="true"] .chev{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){.chev{transition:none}}
+.sub2-edit{width:44px;height:44px;flex:none}
+.panel{margin-inline-start:52px;padding:12px 0 16px;display:grid;gap:16px;border-block-start:1px dashed var(--color-border)}
+.panel[hidden]{display:none}
+.panel h3{font-size:14px;font-weight:600;margin:0 0 4px;color:var(--color-text-muted)}
+.totals{display:flex;flex-wrap:wrap;gap:4px 24px}
+.totals .big{font-size:20px;font-weight:600}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+.hist li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.txs{list-style:none;margin:0;padding:0}
+.tx{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 0;border:0;border-block-start:1px solid var(--color-border);background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.txs li:first-child .tx{border-block-start:0}
+.tx:hover{background:var(--muted-bg)}
+.tx .d{font-size:14px}
+.tx .a{margin-inline-start:auto}
+.hint{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--color-text-muted)}
+.hint svg.i{width:16px;height:16px;margin-block-start:3px}
+.cnt{font-size:12px;color:var(--color-text-muted);text-align:end}
+.panel .skel{height:40px}
+.pb-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}

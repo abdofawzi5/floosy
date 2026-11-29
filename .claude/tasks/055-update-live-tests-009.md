@@ -2,7 +2,7 @@
 
 - **Role:** tester
 - **Complexity:** normal   → model: sonnet (security tests: never below sonnet)
-- **Status:** todo
+- **Status:** done (written, NOT run: no DB access in this session; manager must run both via execute_sql)
 - **Depends on:** 053
 - **Can run in parallel with:** 054, 060, 061 (different files)
 
@@ -29,4 +29,9 @@ Embed migration 009 in the live test scripts and add checks. Scripts run against
 - Applying 009. Editing the migration (send findings back to 053).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: supabase/tests/rls_check.sql, supabase/tests/views_check.sql.
+- Both embed 009 verbatim (diffed against the migration) after 008, guard = categories.color_hex exists ('009:live' / '009:embedded'); headers/markers say 003..009. 009 runs after 005 in file order.
+- rls_check.sql: new block D3b (~70 checks via pg_temp.chk): hex valid/preset-only/null on categories and tags (insert+update); bad hex (red, #12345, #GGGGGG, 7 chars no #, 7 digits with #, trailing newline, empty) on all 4 write paths; null hex on test rows; non-owner and anon denied on color_hex and icon writes; anon has no column privilege; authenticated has insert+update on color_hex (4 of 4); icons: new names (shopping-cart, badge-dollar-sign, a1, 48 chars) and all 16 old names insert+update OK; bad icons (Cart, space, underscore, empty, 49 chars, trailing newline, a;b, <x>, null) rejected; default 'card'; only categories_icon_format remains on icon, no old names.
+- Only made-up ZZTEST data. Whole script runs in begin..rollback and always raises its report.
+- NOT RUN: no psql/Supabase MCP available here; only dollar-quote balance and verbatim-embed diff checked. First real run may need small fixes.
+- Run: send the whole file as one query via execute_sql (rls_check, then views_check). Expect an error whose text is "RLS_CHECK REPORT: N of N PASS, 0 FAIL" (the report is raised on purpose; nothing is saved). The "migrations:" line should show 009:embedded before apply, 009:live after.

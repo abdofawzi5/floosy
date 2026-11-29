@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** complex   → model: opus (grants, RLS, security-definer RPCs and the sync token)
-- **Status:** todo
+- **Status:** done (written, not applied)
 - **Depends on:** none to write it (applying waits for 057 and 074, see 076)
 - **Can run in parallel with:** 071, 053–070 (new file only)
 
@@ -33,4 +33,10 @@ Write NEW file `supabase/migrations/010_merchant_names_logos.sql`. Do NOT apply 
 - Tests (073), applying (076), sync (075), web (077–079).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- **Files:** new `supabase/migrations/010_merchant_names_logos.sql` only. `git status supabase/migrations` shows only 009 (untracked, pre-existing) and 010 new.
+- **Contents:** 3 nullable columns; named checks `merchants_display_name_check`, `merchants_app_domain_check`, `merchants_logo_data_check`; trigger `merchants_logo_reset` (BEFORE UPDATE OF app_domain, security invoker, `search_path = ''`, execute revoked from public/anon/authenticated); `grant update (display_name, app_domain)` to authenticated; RPCs `merchant_logo_todo(text)` and `set_merchant_logos(jsonb)` (security definer, `search_path = ''`, fail-closed token in the 007/008 form, cap 100, revoke public/authenticated, grant anon). `ingest()` / `merchant_categories()` untouched.
+- **Policy:** 003 `owner_update` on merchants has no column list (`using/with check is_owner()`), so it covers the new columns; column grants decide what is writable.
+- **set_merchant_logos counting:** malformed entries, bad logos, and entries matching no row (unknown id or domain changed mid-fetch) count as `skipped`.
+- **Checks:** no Postgres available (no psql, Docker daemon down), so no SQL parse/run. Text review against 007/008 style; domain and logo regexes sanity-checked with made-up samples in Python (accept/reject cases incl. scheme, port, IP, trailing dot, newline, svg).
+- **NOT DONE: live `display_name` check.** No Supabase MCP / `execute_sql` in this session. Task 076 must run read-only, before applying: `select max(char_length(display_name)), count(*) filter (where not (display_name is null or (char_length(btrim(display_name)) between 1 and 80 and display_name = btrim(display_name) and display_name !~ '[[:cntrl:]]'))) from public.merchants;` If the count is not 0, the `alter table ... add constraint` fails (no `not valid` used) and 010 must not be applied as is.
+- **Risk for 075/076 (not fixed, out of scope):** `ingest()` inserts `display_name = merchant_id`. A future merchant id over 80 chars or with a control char would now make the whole ingest chunk fail on `merchants_display_name_check`. `norm()` in mac-sync trims and collapses whitespace but does not cap length. Consider capping/cleaning the id in sync, or having ingest insert a null/truncated display_name.

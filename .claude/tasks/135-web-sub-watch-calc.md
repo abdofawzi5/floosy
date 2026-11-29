@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (pure logic with edge cases)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 122 (approved)
 - **Can run in parallel with:** 126–134, 147
 
@@ -26,4 +26,7 @@ Write `web/screens/sub-watch-calc.js` (pure, `selfCheck()`): price rise, new rec
 - UI (136).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Added `web/screens/sub-watch-calc.js`: `WATCH` constants, `returned(dates, cycle)`, `alerts(subs, datesById, today)`, `cancelCandidates(subs, datesById, today, worthIt, nameOf)`, `selfCheck()` (monthly + yearly, made-up data).
+- Checked: `node --check` and `selfCheck()` pass.
+- Shortcut: no price-change date column, so a price rise is dated by `last_charge` (design's "since" date). Exact date would need a column.
+- Contract for 136: `worthIt` is a Set of ids rated "Not worth it", or null when flag `worth_it` is off; results carry ids, UI adds names/messages.

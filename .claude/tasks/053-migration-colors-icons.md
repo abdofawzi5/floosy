@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** complex   → model: opus (grants and policies: RLS-related, never below sonnet)
-- **Status:** todo
+- **Status:** done (not applied; 057 applies)
 - **Depends on:** none
 - **Can run in parallel with:** 052, 054, 060, 061 (different files)
 
@@ -27,4 +27,10 @@ Add `color_hex` to categories and tags in a NEW file supabase/migrations/009_cus
 - Applying (057), tests (055), web (054, 058).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Added `supabase/migrations/009_custom_colors_icons.sql` (new file only; no existing migration edited).
+- color_hex: nullable text with `^#[0-9A-Fa-f]{6}$` check on categories and tags. No policy change: re-checked 005, owner_insert/owner_update never mention color_hex; `color is not null` (categories insert) and tags.color not null stay, the web sends a preset index with a custom hex.
+- Icon: 005's inline check is dropped by a DO block that finds the check constraint on categories whose conkey is exactly the icon column (no guessed name; raises unless exactly one). Adds `categories_icon_format check (icon ~ '^[a-z0-9-]{1,48}$')`. Postgres ARE `$` is end-of-string only by default, so a trailing newline fails. Default 'card' and not null unchanged; the 16 old names all match.
+- Grants: Postgres column grants are additive; 009 repeats the full 005 column sets plus color_hex for insert/update on both tables. icon grants confirmed in 005, unchanged. Nothing for anon.
+- Views/functions: v_spending reads only categories.name/type; no view, function, ingest() or merchant_categories() selects colour or lists the 16 icon names. No view change.
+- Found: `supabase/tests/views_check.sql` (~L295) and `supabase/tests/rls_check.sql` (~L301) replay 005's 16-name icon list; they need 009 replayed after 005 when tests are updated (task 055).
+- Checked: SQL text review only (no DB, not applied); `git status` shows only the new migration under supabase/migrations.

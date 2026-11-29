@@ -4,6 +4,8 @@ import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date, cairoToday } from '../format.js';
 import { categoryIcon, CATEGORY_ICONS } from '../icons.js';
+import { colorField } from '../color-field.js';
+import { openIconPicker } from '../dialogs/icon-picker.js';
 import { openDialog, toast, switchControl, tagChip, dataChanged, stateError } from '../ui.js';
 import { load, name, palVar, pickable, userCategories } from '../data.js';
 
@@ -13,7 +15,7 @@ const T = {
     add_cat: 'Add category', add_tag: 'Add tag', edit: 'Edit', cancel: 'Cancel', save: 'Save', close: 'Close',
     cat_add: 'Add category', cat_edit: 'Edit category', tag_add: 'Add tag', tag_edit: 'Edit tag',
     n_en: 'Name in English', n_ar: 'Name in Arabic', e_en: 'Enter the English name (up to 40 characters).', e_ar: 'Enter the Arabic name (up to 40 characters).',
-    f_icon: 'Icon', f_color: 'Colour', also: 'Also used by {n}', curated: 'Colours are picked from a set that stays readable in light and dark.',
+    f_icon: 'Icon', f_color: 'Colour', pk_choose: 'Choose', pk_change: 'Change icon, now {n}',
     f_bud: 'Monthly budget (EGP)', bud_h: 'Leave empty for no budget.', e_bud: 'Enter a budget above zero, for example 5000, or leave it empty.',
     bud_on: 'Budget {a} a month', bud_none: 'No budget',
     ct: 'Tags on this category', ct_h: 'Every transaction in this category gets these tags.', ct_new: 'A new category has no past transactions, so its tags apply from now on.',
@@ -33,7 +35,7 @@ const T = {
     add_cat: 'إضافة تصنيف', add_tag: 'إضافة وسم', edit: 'تعديل', cancel: 'إلغاء', save: 'حفظ', close: 'إغلاق',
     cat_add: 'إضافة تصنيف', cat_edit: 'تعديل التصنيف', tag_add: 'إضافة وسم', tag_edit: 'تعديل الوسم',
     n_en: 'الاسم بالإنجليزية', n_ar: 'الاسم بالعربية', e_en: 'أدخل الاسم بالإنجليزية (حتى 40 حرفًا).', e_ar: 'أدخل الاسم بالعربية (حتى 40 حرفًا).',
-    f_icon: 'الأيقونة', f_color: 'اللون', also: 'مستخدم أيضًا في {n}', curated: 'الألوان من مجموعة تبقى واضحة في المظهرين الفاتح والداكن.',
+    f_icon: 'الأيقونة', f_color: 'اللون', pk_choose: 'اختيار', pk_change: 'تغيير الأيقونة، الحالية {n}',
     f_bud: 'الميزانية الشهرية (جنيه)', bud_h: 'اتركه فارغًا لعدم وجود ميزانية.', e_bud: 'أدخل ميزانية أكبر من صفر، مثلًا 5000، أو اتركها فارغة.',
     bud_on: 'ميزانية {a} شهريًا', bud_none: 'لا توجد ميزانية',
     ct: 'وسوم هذا التصنيف', ct_h: 'كل معاملة في هذا التصنيف تحصل على هذه الوسوم.', ct_new: 'التصنيف الجديد ليس له معاملات سابقة، لذلك تُطبَّق وسومه من الآن.',
@@ -51,14 +53,13 @@ const T = {
 };
 const tr = (k, v) => t(T, k, v);
 
-const COLORS = [['Violet', 'بنفسجي'], ['Green', 'أخضر'], ['Cyan', 'سماوي'], ['Pink', 'وردي'], ['Gold', 'ذهبي'], ['Plum', 'برقوقي'], ['Red', 'أحمر'], ['Teal', 'تركوازي'], ['Orange', 'برتقالي'], ['Blue', 'أزرق']];
 const ICON_NAMES = { utensils: ['Food', 'طعام'], cart: ['Cart', 'عربة'], car: ['Car', 'سيارة'], zap: ['Bolt', 'برق'], heart: ['Heart', 'قلب'], bag: ['Bag', 'حقيبة'], sub: ['Repeat', 'تكرار'], terminal: ['Terminal', 'طرفية'],
   calendar: ['Calendar', 'تقويم'], gift: ['Gift', 'هدية'], home: ['Home', 'منزل'], plane: ['Plane', 'طائرة'], book: ['Book', 'كتاب'], coffee: ['Coffee', 'قهوة'], phone: ['Phone', 'هاتف'], card: ['Card', 'بطاقة'] };
 const dlg = () => document.getElementById('dlg');
 const BUD = /^\d+(\.\d{1,2})?$/;
 // undefined = invalid, null = no budget.
 const parseBud = raw => { const s = raw.trim().replace(/,/g, ''); return !s ? null : BUD.test(s) && Number(s) > 0 ? Number(s) : undefined; };
-const colored = (el, c) => (el.style.setProperty('--c', palVar(c)), el);
+const colored = (el, c, hex) => (el.style.setProperty('--c', palVar(c, hex)), el);
 const cut = (rows, key, id) => rows.filter(r => r[key] === id);
 // A link is active today unless it ended on or before today. Cairo dates compare as strings.
 const activeLinks = (links, today = cairoToday()) => links.filter(l => !l.until || l.until > today);
@@ -86,17 +87,6 @@ function field(id, label, control, { help } = {}) {
   return { show, node: h('div', { class: 'field' }, h('label', { for: id, text: label }), control, help && h('span', { class: 'help', id: `${id}-h`, text: help }), err) };
 }
 
-// Native radio group of 48px faces. face(value) builds the visible face.
-function radios(groupName, labelId, items, current, onChange) {
-  return h('div', { class: 'opts', role: 'radiogroup', 'aria-labelledby': labelId },
-    ...items.map(([value, face, label]) => h('label', { class: 'opt' },
-      h('input', { type: 'radio', name: groupName, value: String(value), checked: String(current) === String(value), on: { change: onChange } }),
-      face, h('span', { class: 'tick' }, ico('check')), h('span', { class: 'sr', text: label }))));
-}
-const colorRadios = (groupName, labelId, current, onChange) => radios(groupName, labelId,
-  COLORS.map(([en, ar], i) => { const f = h('span', { class: 'face sw-face' }); f.style.background = palVar(i); return [i, f, lang() === 'ar' ? ar : en]; }), current, onChange);
-const checked = (form, n) => form.querySelector(`[name="${n}"]:checked`).value;
-
 const nameBlock = (item, l = lang()) => {
   const other = l === 'ar' ? item.name : item.name_ar;
   return h('span', { class: 'nm' }, h('strong', { text: name(item, l) }), other && other !== name(item, l) && h('span', { class: 'small muted', text: other, lang: l === 'ar' ? 'en' : 'ar' }));
@@ -117,10 +107,12 @@ async function catTagState(catId) {
 }
 
 async function openCategory(cat, links) {
-  const { tags, categories } = await load();
+  const { tags } = await load();
   const edit = !!cat;
   const usedColors = new Set(userCategories().map(c => c.color));
-  const color0 = cat?.color ?? [...COLORS.keys()].find(i => !usedColors.has(i)) ?? 0;
+  const color0 = cat?.color ?? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].find(i => !usedColors.has(i)) ?? 0;
+  const others = [...userCategories().filter(c => c.id !== cat?.id), ...tags].map(i => ({ name: name(i, lang()), color: i.color, hex: i.color_hex }));
+  let icon = cat?.icon ?? CATEGORY_ICONS[0];
   const draft = new Set();          // tags chosen for a new category
   let mine = links;                 // category_tags rows of this category (edit only)
 
@@ -130,19 +122,24 @@ async function openCategory(cat, links) {
   const fEn = field('c-en', tr('n_en'), en), fAr = field('c-ar', tr('n_ar'), ar), fBud = field('c-bud', tr('f_bud'), bud, { help: tr('bud_h') });
 
   const preview = h('div', { class: 'cprev', 'aria-live': 'polite' });
-  const colorHint = h('span', { class: 'help', 'aria-live': 'polite' });
   const form = h('form', { class: 'stack', novalidate: true });
   const refresh = () => {
-    const color = Number(checked(form, 'c-color')), icon = checked(form, 'c-icon'), b = parseBud(bud.value);
+    const { color, hex } = cf.value(), b = parseBud(bud.value);
     const nm = (lang() === 'ar' ? ar.value : en.value).trim() || '…';
-    preview.replaceChildren(colored(h('span', { class: 'cico' }, categoryIcon(icon)), color), h('strong', { text: nm }),
+    preview.replaceChildren(colored(h('span', { class: 'cico' }, categoryIcon(icon)), color, hex), h('strong', { text: nm }),
       b !== undefined && h('span', { class: 'small muted', id: 'c-bud-p', text: b === null ? tr('bud_none') : tr('bud_on', { a: money(b, 'EGP', lang()) }) }));
-    const others = categories.filter(c => c.color === color && c.id !== cat?.id && c.type !== 'income').map(c => name(c, lang()));
-    colorHint.textContent = others.length ? tr('also', { n: others.join(lang() === 'ar' ? '، ' : ', ') }) : '';
   };
 
-  const iconBox = radios('c-icon', 'c-icon-l', CATEGORY_ICONS.map(n => [n, h('span', { class: 'face' }, categoryIcon(n)), ICON_NAMES[n][lang() === 'ar' ? 1 : 0]]), cat?.icon ?? CATEGORY_ICONS[0], refresh);
-  const colorBox = colorRadios('c-color', 'c-color-l', color0, refresh);
+  const cf = colorField({ name: 'c-color', labelId: 'c-color-l', color: color0, hex: cat?.color_hex, others });
+  const iconLabel = () => ICON_NAMES[icon]?.[lang() === 'ar' ? 1 : 0] ?? icon;
+  const iconFace = h('span', { class: 'face' }), iconName = h('strong', { class: 'grow' });
+  const iconBtn = h('button', { class: 'btn btn-secondary', type: 'button', 'aria-haspopup': 'dialog',
+    on: { click: () => openIconPicker({ current: icon, trigger: iconBtn, onPick: v => { icon = v; drawIcon(); refresh(); } }) } });
+  const drawIcon = () => {
+    iconFace.replaceChildren(categoryIcon(icon)); iconName.textContent = iconLabel();
+    iconBtn.textContent = tr('pk_choose'); iconBtn.setAttribute('aria-label', tr('pk_change', { n: iconLabel() }));
+  };
+  drawIcon();
 
   // Tags on this category: toggle chips. Edit asks the past/future question; new just collects a draft.
   const tagBox = h('div', { id: 'c-tags', role: 'group', 'aria-labelledby': 'ct-l' });
@@ -153,7 +150,7 @@ async function openCategory(cat, links) {
       const b = h('button', { type: 'button', class: 'tgb', 'aria-pressed': String(on.has(g.id)), 'data-tag': g.id,
         on: { click: () => (edit ? ask(g, !on.has(g.id)) : (draft.has(g.id) ? draft.delete(g.id) : draft.add(g.id), drawTags(g.id))) } },
         ico(on.has(g.id) ? 'check' : 'plus'), name(g, lang()), g.disabled && h('span', { class: 'off', text: tr('disabled') }));
-      return colored(b, g.color);
+      return colored(b, g.color, g.color_hex);
     })) : h('p', { class: 'muted small', text: tr('ct_none') }));
     if (focusId) tagBox.querySelector(`[data-tag="${CSS.escape(focusId)}"]`)?.focus();
   };
@@ -184,9 +181,10 @@ async function openCategory(cat, links) {
     const nEn = en.value.trim(), nAr = ar.value.trim(), b = parseBud(bud.value);
     const okEn = nEn.length > 0 && nEn.length <= 40, okAr = nAr.length > 0 && nAr.length <= 40;
     fEn.show(okEn ? '' : tr('e_en')); fAr.show(okAr ? '' : tr('e_ar')); fBud.show(b === undefined ? tr('e_bud') : '');
-    const first = [[okEn, en], [okAr, ar], [b !== undefined, bud]].find(([ok]) => !ok);
+    const first = [[okEn, en], [okAr, ar], [cf.valid(), { focus: cf.focus }], [b !== undefined, bud]].find(([ok]) => !ok);
     if (first) return first[1].focus();
-    const rec = { name: nEn, name_ar: nAr, icon: checked(form, 'c-icon'), color: Number(checked(form, 'c-color')), monthly_budget_egp: b };
+    const { color, hex } = cf.value();
+    const rec = { name: nEn, name_ar: nAr, icon, color, color_hex: hex, monthly_budget_egp: b };
     saveBtn.disabled = true;
     const q = edit ? db.from('categories').update(rec).eq('id', cat.id).select('id') : db.from('categories').insert(rec).select('id');
     const { data, error } = await q;
@@ -204,8 +202,8 @@ async function openCategory(cat, links) {
   });
 
   form.append(preview, fEn.node, fAr.node,
-    h('div', { class: 'field' }, h('span', { class: 'lbl', id: 'c-icon-l', text: tr('f_icon') }), iconBox),
-    h('div', { class: 'field' }, h('span', { class: 'lbl', id: 'c-color-l', text: tr('f_color') }), colorBox, colorHint, h('span', { class: 'help', text: tr('curated') })),
+    h('div', { class: 'field' }, h('span', { class: 'lbl', id: 'c-icon-l', text: tr('f_icon') }), h('div', { class: 'icofield' }, iconFace, iconName, iconBtn)),
+    h('div', { class: 'field' }, h('span', { class: 'lbl', id: 'c-color-l', text: tr('f_color') }), cf.node),
     fBud.node,
     h('div', { class: 'field' }, h('span', { class: 'lbl', id: 'ct-l', text: tr('ct') }), h('span', { class: 'help', text: `${tr('ct_h')} ${tr(edit ? 'ct_edit' : 'ct_new')}` }), tagBox),
     status,
@@ -216,16 +214,18 @@ async function openCategory(cat, links) {
 }
 
 // ---------- tag dialog ----------
-function openTag(tag) {
+async function openTag(tag) {
   const edit = !!tag;
+  const { tags } = await load();
+  const others = [...userCategories(), ...tags.filter(g => g.id !== tag?.id)].map(i => ({ name: name(i, lang()), color: i.color, hex: i.color_hex }));
   const en = h('input', { id: 't-en', class: 'input', dir: 'ltr', lang: 'en', maxlength: 40, autocomplete: 'off', value: tag?.name ?? '' });
   const ar = h('input', { id: 't-ar', class: 'input', dir: 'rtl', lang: 'ar', maxlength: 40, autocomplete: 'off', value: tag?.name_ar ?? '' });
   const fEn = field('t-en', tr('n_en'), en), fAr = field('t-ar', tr('n_ar'), ar);
   const preview = h('div', { class: 'cprev', 'aria-live': 'polite' });
   const form = h('form', { class: 'stack', novalidate: true });
-  const refresh = () => preview.replaceChildren(colored(h('span', { class: 'tgdot' }, ico('tag')), Number(checked(form, 't-color'))),
+  const refresh = () => preview.replaceChildren(colored(h('span', { class: 'tgdot' }, ico('tag')), cf.value().color, cf.value().hex),
     h('strong', { text: (lang() === 'ar' ? ar.value : en.value).trim() || '…' }));
-  const colorBox = colorRadios('t-color', 't-color-l', tag?.color ?? 9, refresh);
+  const cf = colorField({ name: 't-color', labelId: 't-color-l', color: tag?.color ?? 9, hex: tag?.color_hex, others });
   const status = h('div'), saveBtn = h('button', { class: 'btn btn-primary', type: 'submit', text: tr('save') });
   form.addEventListener('input', refresh);
   form.addEventListener('submit', async e => {
@@ -235,7 +235,9 @@ function openTag(tag) {
     fEn.show(okEn ? '' : tr('e_en')); fAr.show(okAr ? '' : tr('e_ar'));
     if (!okEn) return en.focus();
     if (!okAr) return ar.focus();
-    const rec = { name: nEn, name_ar: nAr, color: Number(checked(form, 't-color')) };
+    if (!cf.valid()) return cf.focus();
+    const { color, hex } = cf.value();
+    const rec = { name: nEn, name_ar: nAr, color, color_hex: hex };
     saveBtn.disabled = true;
     const { data, error } = await (edit ? db.from('tags').update(rec).eq('id', tag.id).select('id') : db.from('tags').insert(rec).select('id'));
     saveBtn.disabled = false;
@@ -243,7 +245,7 @@ function openTag(tag) {
     dlg().close(); toast(tr(edit ? 'tag_saved' : 'tag_added', { n: nEn })); dataChanged();
   });
   form.append(preview, fEn.node, fAr.node,
-    h('div', { class: 'field' }, h('span', { class: 'lbl', id: 't-color-l', text: tr('f_color') }), colorBox, h('span', { class: 'help', text: tr('curated') })),
+    h('div', { class: 'field' }, h('span', { class: 'lbl', id: 't-color-l', text: tr('f_color') }), cf.node),
     status, h('div', { class: 'dlg-f' }, h('button', { class: 'btn btn-secondary', type: 'button', text: tr('cancel'), on: { click: () => dlg().close() } }), saveBtn));
   shell(tr(edit ? 'tag_edit' : 'tag_add'), form);
   refresh(); openDialog(dlg());
@@ -272,7 +274,7 @@ export async function render(el) {
       const g = tags.find(y => y.id === x.tag_id);
       return g && h('span', { class: 'tgwrap' }, tagChip(g), x.since && h('span', { class: 'small muted', text: tr('from', { d: date(x.since, l) }) }));
     });
-    return row(colored(h('span', { class: 'cico' }, categoryIcon(c.icon)), c.color),
+    return row(colored(h('span', { class: 'cico' }, categoryIcon(c.icon)), c.color, c.color_hex),
       h('div', { class: 'info' }, nameBlock(c), h('span', { class: 'small muted',  text: b != null ? tr('bud_on', { a: money(Number(b), 'EGP', l) }) : tr('bud_none') }), h('span', { class: 'rowtags' }, mine)),
       c, 'categories', () => openCategory(c, cut(links, 'category_id', c.id)));
   };
@@ -280,7 +282,7 @@ export async function render(el) {
   const tagRow = g => {
     const n = hand.filter(x => x.tag_id === g.id).length, cn = new Set(cut(activeAll, 'tag_id', g.id).map(x => x.category_id)).size;
     const use = [n && (n === 1 ? tr('used_tx1') : tr('used_tx', { n })), cn && (cn === 1 ? tr('used_cat1') : tr('used_cat', { n: cn }))].filter(Boolean).join(' · ') || tr('used_none');
-    return row(colored(h('span', { class: 'tgdot' }, ico('tag')), g.color), h('div', { class: 'info' }, nameBlock(g), h('span', { class: 'small muted', text: use })), g, 'tags', () => openTag(g));
+    return row(colored(h('span', { class: 'tgdot' }, ico('tag')), g.color, g.color_hex), h('div', { class: 'info' }, nameBlock(g), h('span', { class: 'small muted', text: use })), g, 'tags', () => openTag(g));
   };
   const sortedTags = [...tags].sort(byDisabled);
 

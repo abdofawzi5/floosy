@@ -30,6 +30,7 @@ web/ (static HTML + ES modules, no build)     Mobile app (not built yet)
 | Local report (offline, no database) | `mac-sync/analyze.py` + `template.html` | the above |
 | Database schema, rules and views | `supabase/migrations/` | nothing in this repo |
 | Web dashboard (static, no build; login, shell, router, EN/AR, light/dark) | `web/` | Supabase (publishable key + owner login), `assets/design-tokens.css` (copied to `web/tokens.css`) |
+| MCP server (acts as the signed-in owner; `login.py` one-time-code sign-in, `supa.py` REST client) | `mcp-server/` | Supabase (publishable key + owner session in `session.json`), `web/config.js` or `mcp-server/config.json` |
 | Old Google Sheets version (not used) | `legacy/` | nothing |
 
 ## Main modules
@@ -77,6 +78,7 @@ Months are in Africa/Cairo time.
 - The Mac sync can only call `ingest(p)` and `merchant_categories(token)`. Both are `security definer`, executable by `anon` only, and check the token in `private.config` (a schema the API can't reach).
 - Helpers (`reapply_rules`, `rule_category`) aren't executable over the API.
 - The FX rate fetch asks the public rate CDN for one URL per date, so the CDN sees, with the Mac's IP, which days had foreign-currency activity. Only the date and currency are sent.
+- The MCP server (`mcp-server/`) signs in as the owner with an emailed 6-digit code and calls the REST API with the publishable key plus the owner's access token, so RLS applies exactly as in the web app. A signed-in user who is not the owner sees nothing; the client does not work around that. It never uses the service-role key or the sync token. The refresh token lives in `mcp-server/session.json` (gitignored, chmod 600, written atomically, re-saved after every rotation). Tokens are never printed or logged.
 - When the mobile app is built, add Supabase Auth and read-only `select` policies for the owner. Don't open the tables to `anon`.
 
 ## Conventions
@@ -88,6 +90,7 @@ Months are in Africa/Cairo time.
 - Tests: none yet. Put them in `mac-sync/tests/`, using made-up SMS samples only.
 
 ## Decisions (newest first)
+- 2026-11-29: The MCP server authenticates as the owner (option i): `login.py` asks Supabase for an email one-time code (`/auth/v1/otp`, `create_user: false`) and verifies it (`/auth/v1/verify`, `type: email`). No password, no magic-link redirect, no pasting browser tokens. The session (refresh token, access token, expiry) is kept in `mcp-server/session.json` with mode 600 and refreshed on expiry or a 401. RLS stays the only gate; no service-role key, the sync token is not used or widened. Needs `{{ .Token }}` in the Supabase magic-link email template (one manual dashboard step).
 - 2026-11-28: The dashboard is a static, no-build web app in `web/` (native ES modules, supabase-js vendored and pinned, Plex fonts vendored, strict CSP). Sign-in is a Supabase magic link using the PKCE flow, so the emailed link returns `?code=` and never collides with the `#hash` router. `config.js` holds only the project URL and publishable key.
 - 2026-11-28: Supabase in eu-central-1 (Frankfurt). It is the closest region to Egypt, and the free tier includes Postgres, auth and an API for the future app.
 - 2026-11-28: The sync writes through a token-checked `security definer` RPC rather than the service-role key, so the Mac never holds an admin key.

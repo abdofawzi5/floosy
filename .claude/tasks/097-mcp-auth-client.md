@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** complex   → model: opus (auth, tokens and secrets: security-sensitive, opus)
-- **Status:** todo
+- **Status:** done (2026-11-29), awaiting test/review
 - **Depends on:** none
 - **Can run in parallel with:** 104, 105, 150 (different files)
 
@@ -35,7 +35,22 @@ Create `mcp-server/` (Python 3 standard library only) with an owner login and a 
 - Any change to RLS, grants, ingest() or the sync token.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files:
+- `mcp-server/supa.py` (new): `config()` reads `mcp-server/config.json` or else `web/config.js` (https only); `http()` urllib call with `apikey` + optional Bearer, raises `SupaError(msg, status)` with Supabase's `msg/message/error_description` (300 chars max, no tokens); `load_session/save_session` (mkstemp in `mcp-server/`, fsync, chmod 600, `os.replace`; temp file removed on failure); `refresh()` posts `/auth/v1/token?grant_type=refresh_token` and saves the rotated refresh token at once; `request()` refreshes 60 s before expiry, and on a 401 refreshes and retries once; `get/post/patch/delete(path, params|json_body)` with `path` under `/rest/v1/` (e.g. `transactions`, `rpc/fn`); writes send `Prefer: return=representation`. `python3 -I mcp-server/supa.py [table]` prints only a visible-row count.
+- `mcp-server/login.py` (new): email from argv or prompt, POST `/auth/v1/otp` (`create_user: false`), prompt for the 6-digit code, POST `/auth/v1/verify` (`type: email`), save session. The script cannot read the email template, so an empty answer ("the email has only a link") prints the one-time dashboard step (add `{{ .Token }}` to the Magic Link template) and stops. Non-6-digit code is rejected. Adds its own folder to `sys.path` because `-I` drops it (same as `mac-sync/sync.py`).
+- `.gitignore`: `mcp-server/session.json`, `mcp-server/config.json`, `mcp-server/.session-*.tmp` (checked with `git check-ignore -v`).
+- `docs/ARCHITECTURE.md`: component row, Security bullet, Decision 2026-11-29.
+
+Checks:
+- `python3 -I -m py_compile mcp-server/login.py mcp-server/supa.py`: OK.
+- Offline self-check with a mocked `urlopen` (scratchpad, not committed; fake tokens only): no session gives a "run login.py" error; expired token refreshes first and the rotated refresh token is on disk; session file mode is 600 and no temp file is left; a 401 triggers exactly one refresh + one retry; a persistent 401 raises with status 401 and Supabase's message and no token text; a 404 raises without retry. All passed.
+- `config()` against the real `web/config.js` finds URL and key (key not printed). `login.py` with a bad email exits before any network call.
+- Not run: the real login against Supabase (owner runs `python3 -I mcp-server/login.py` after adding `{{ .Token }}` to the template), so the live otp/verify/refresh calls and the RLS "non-owner sees nothing" case are unchecked.
+
+Notes for later (not fixed):
+- No repo test file was added (task lists none); the tester can port the mocked self-check to a test.
+- Two processes refreshing at the same moment rely on Supabase's refresh-token reuse window (marked `shortcut:` in `refresh()`).
+- `docs/ARCHITECTURE.md` Security still says "RLS on with no policies" and "add Supabase Auth when the mobile app is built", which looks stale now that the web app signs in; left as is.
 
 ## Decided with the user (2026-11-29)
 - MCP login uses the emailed 6-digit code. The owner adds {{ .Token }} to the Supabase magic-link email template (one manual dashboard step; 103 lists it). No pasting refresh tokens from the browser.

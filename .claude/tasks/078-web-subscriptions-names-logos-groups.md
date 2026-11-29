@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (screen from an approved design)
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 071 (user-approved), 076 (columns live), 077, 032 (transaction detail dialog), 064 (last in-flight task appending to web/style.css)
 - **Can run in parallel with:** 079 (different files), 075
 
@@ -30,3 +30,9 @@ Build the approved 071 design in `web/screens/subscriptions.js`: logo or fallbac
 
 ## Result
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Done 2026-11-29.
+- Files: web/screens/subscriptions.js (one `line()` row component used by every section, edit dialog via openDialog, lazy group panel, "All subscriptions" section A-Z by shown name, per manager decision); new web/screens/sub-group-calc.js (`groupStats`) + sub-group-calc.check.mjs; web/ui.js (appended `logoIcon`, `disclosure` at the end; no existing disclosure helper was found); web/style.css (appended under `/* ---- 078 ----*/`).
+- Checks: `node --check` on subscriptions.js and ui.js; `node web/screens/sub-group-calc.check.mjs` passes (refund, two currencies, declined ignored, input order).
+- Choices: merchants query also selects `category_id` (for the fallback icon). Expanded merchants kept in a module Set so the re-render after `dataChanged()` (app.js re-routes) reopens and reloads the group, which covers "reload after detail change". Same subscription in several sections shares open state.
+- Needs human click-through (no browser): logo img and onerror fallback, edit dialog errors and save against live DB, expand/keyboard, RTL chevron, 375/1280, dark mode.
+- Noticed, not fixed: stateError has no way to hide the default body text (I pass body ' ').
