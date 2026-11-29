@@ -7,6 +7,7 @@ export const INSIGHTS = [
   { flag: 'left_today', load: () => import('./left-today.js') },
   { flag: 'usd_view', load: () => import('./usd-view.js') },
   { flag: 'heatmap', load: () => import('./heatmap.js') },
+  { flag: 'cash_check', load: () => import('./cash-check.js') },
 ];
 
 // Returns the section, or null when no card is on (no heading, no spacing). A card that fails is skipped.

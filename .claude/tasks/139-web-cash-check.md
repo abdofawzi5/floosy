@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (calc + card from an approved design)
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 123 (approved), 088 (manual dialog final name), 111, 132 (insights registry order)
 - **Can run in parallel with:** 135–138, 147
 
@@ -28,4 +28,10 @@ Build `web/screens/cash-check-calc.js` (pure, `selfCheck()`) and card `web/scree
 - DB changes.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Added `web/screens/cash-check-calc.js` (pure `cashCheck`, piastre integers, `selfCheck` covers the design's worked example [0,650,1000], order-independence, no ATM, expenses > withdrawals, expense before any withdrawal, float dust, 30-day hiding) and `web/screens/cash-check.js` (card: one query on `v_transactions`, 90 days; foreign cash expenses without EGP value are counted in an info notice; own en/ar table; DOM via `h()`; bar width via CSSOM).
+- One line in `web/screens/overview-insights.js` (flag `cash_check`, lazy import: flag off = no import, no query).
+- `web/dialogs/manual-transaction.js`: added optional `prefill { amount, date, what }` to `open()` (add mode only). "Log it" calls it; save fires `dataChanged()` so Overview re-renders and the card refreshes.
+- CSS appended under `/* ---- 139 ---- */`.
+- Checks: `node --check` on all 4 changed JS files; selfCheck passes.
+- Needs human click-through: 375/1280 layout, RTL, keyboard/focus, Log it dialog prefill and refresh, Network tab with flag off. Not done: focus return to the next "Log it" after save (page re-renders), no separate empty/loading skeleton state (the card appears when its query resolves, as other cards).
+- Verify-141 fix: foreign/rate-pending filter moved into `splitCash` in cash-check-calc.js (card uses it, behaviour same); selfCheck case added (excluded from totals, counted as pending). node --check both + selfCheck pass.

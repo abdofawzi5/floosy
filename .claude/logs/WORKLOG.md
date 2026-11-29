@@ -828,3 +828,48 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: ran 013_015_check.sql via execute_sql (011/012 bodies stubbed, live-skipped)
 - Result: 109 of 109 PASS, 0 FAIL; rolled back, nothing saved
 - Next: apply 013, 014, 015
+
+## 2026-11-29 02:27 — reviewer — 140 review cash check
+- Did: reviewed 139 (calc, card, flag gating, CSP, i18n, style block).
+- Result: no critical, no major; 3 minors in task Result.
+- Next: human click-through of card and prefill dialog.
+
+## 2026-11-29 02:27 — reviewer — 118 review migrations 013-015
+- Did: Reviewed 013/014/015 plus live test: RLS, grants, guard, v_transactions columns, Cairo dates, ingest untouched.
+- Result: Approved; no critical/major. 3 minor (checkins upsert grant, 014 month check form, worth_it on any kind). Ruling: tag_ranges unique(tag_id) not needed in DB; UI enforces, reads as list.
+- Next: Manager may apply 013-015.
+
+## 2026-11-29 02:28 — executor — 099 mcp write tools
+- Did: 8 write tools in mcp-server/server.py + stub tests (test_write_tools.py).
+- Result: py_compile and 10 unit tests pass; edit_rule has no UPDATE grant on rules (needs migration); live check blocked on owner login.
+- Next: owner runs login.py; decide rules update grant.
+
+## 2026-11-29 02:28 — verifier — 141 verify cash check
+- Did: checked 123 and 139 criteria against code, DESIGN.md, prototype, node --check, selfCheck run, git diff of registry and overview.js.
+- Result: FAIL on one minor 139 criterion (selfCheck does not cover foreign cash); all other criteria PASS; browser checks listed as needs human click-through.
+- Next: executor adds the foreign-cash selfCheck case, then re-verify 141. Fix the stale approval line in docs/design/cash-check/DESIGN.md.
+
+## 2026-11-29 02:30 — manager — 119
+- Did: applied 013, 014, 015 live.
+- Result: md5 match all three; self-checks true; advisors expected WARNs only.
+- Next: 126 checkin screen, 147 date-range tags UI, 143 letter; 141 selfCheck fix.
+
+## 2026-11-29 02:31 — executor — 139 follow-up
+- Did: moved foreign/rate-pending cash filter into splitCash (cash-check-calc.js), card uses it; added selfCheck case.
+- Result: node --check x2 and selfCheck pass.
+- Next: re-verify 141.
+
+## 2026-11-29 02:31 — tester — 100 mcp tests
+- Did: mcp-server/tests/test_server.py, 13 stub tests (protocol, auth, filter safety, redaction, edit_rule error path, set_rate order)
+- Result: all pass; test_write_tools.py passes too
+- Next: migration granting UPDATE on rules for edit_rule; live checks blocked: owner step: run python3 -I mcp-server/login.py once
+
+## 2026-11-29 02:31 — verifier — 141 re-verify cash check
+- Did: re-checked the foreign-cash selfCheck criterion (node --check on both files, selfCheck run), DESIGN.md approval line, 140 review, privacy of checked files.
+- Result: PASS. Status set to done. Browser items remain for human click-through.
+- Next: manager to run the human click-through list in 139 Result.
+
+## 2026-11-29 02:31 — verifier — 141 re-verify cash check
+- Did: re-checked the foreign-cash selfCheck criterion (node --check on both files, selfCheck run), DESIGN.md approval line, 140 review, privacy of checked files.
+- Result: PASS. Status set to done. Browser items remain for human click-through.
+- Next: manager to run the human click-through list in 139 Result.
