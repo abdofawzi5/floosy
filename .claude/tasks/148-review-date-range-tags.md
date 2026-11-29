@@ -2,7 +2,7 @@
 
 - **Role:** reviewer
 - **Complexity:** normal   → model: sonnet (normal diff)
-- **Status:** todo
+- **Status:** done (majors fixed; verified by 149)
 - **Depends on:** 147
 - **Can run in parallel with:** 149
 
@@ -33,3 +33,9 @@ Status: reviewed. No open critical.
 - MINOR transaction-detail.js ar `sugg`: "هذه المشتريات" plural for one transaction; use "هذه المعاملة". ar `d_days` "{n} أيام" wrong for 11+.
 - MINOR dialog rErr shows raw `error.message` (same as existing pattern).
 - OK: inclusive Cairo logic (selfCheck passes, inclusive both ends, cairoDay/cairoToday Cairo tz), update only since/until (tag_id not updatable), flag off = no query (settings + detail), suggestion needs click (no auto-tag), no innerHTML/inline style, en/ar strings present, made-up data only.
+
+Recorded by the manager from the reviewer's report (the reviewer agent did not write it), 2026-11-29.
+- Critical: none.
+- MAJOR 1: tagToggles dropped chipOpts, so 147b's extra chips never rendered. FIXED in the follow-up; 149 verified.
+- MAJOR 2: a failed save of a new tag's range, followed by a retry, created a duplicate tag. FIXED in the follow-up; 149 verified.
+- Minors (graded in 038): multi-range edit shows the first range only; raw error.message shown. Arabic plurals were fixed in the same follow-up.
