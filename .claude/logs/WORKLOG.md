@@ -1163,3 +1163,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: checked 158 Result (1 major, 2 minors graded and marked fixed); grep fees.js: no instalment or by_type; stateLoading/stateError used; empty state tests 6-month total; node --check OK; node --test web/tests/ 32 of 32 pass.
 - Result: offline PASS. Status set to done (live part blocked: owner step). Live 156 fee rows, 157 live numbers and browser checks not proven.
 - Next: owner runs sync.py --full and checks fee rows; human browser checks (375/1280, RTL, dark, focus).
+
+## 2026-11-29 03:08 — reviewer — 038-review-web-app
+- Did: Security and code review of web/ (node --check, node --test 32/32, CSP/innerHTML/secret/filter greps, grants 003-018 compared with every write, real-data shape scan of main...web-wave-2), triage of the build minors.
+- Result: 0 critical, 1 major (one-component rule: 7 dialog shells, 3 field helpers, banner copies; owner 080), about 30 minors; security checklist passes; config.js is publishable-key only, acceptable.
+- Next: executor fixes 080 (shared dialogShell/field/errorBanner in web/ui.js); the owner decides the transactions scope gap (126/128/129) and the non-web minors.
