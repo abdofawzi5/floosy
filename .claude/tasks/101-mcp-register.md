@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** simple   → model: haiku (config entry and a few doc lines)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 100
 - **Can run in parallel with:** 104–108, 150
 
@@ -26,4 +26,7 @@ Add the Floosy server to `.mcp.json` so Claude Code in this project can use it, 
 - CLAUDE.md edits without user go-ahead.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Files changed: `.mcp.json` (added `floosy` stdio entry: `python3 -I mcp-server/server.py`; `serena` unchanged), `docs/ARCHITECTURE.md` (new dated Decisions entry: login command `python3 -I mcp-server/login.py`, session in `mcp-server/session.json`, write tools ask before calling, `edit_rule` fails live).
+- Checked: `.mcp.json` parses as JSON with both `serena` and `floosy` keys. `rules` has no UPDATE grant in any migration (only insert on priority, pattern, category_id, note in 003), confirming the `edit_rule` note.
+- Proposed CLAUDE.md "Commands" lines (not applied, user only): `- MCP server login (one time): \`python3 -I mcp-server/login.py\``; `- MCP server: registered as \`floosy\` in \`.mcp.json\`; session in \`mcp-server/session.json\` (gitignored).`
+- Not done: server not started or logged in (no login.py run, no session read). Live `edit_rule` failure left for review 102. Needs a human: run `python3 -I mcp-server/login.py` once and confirm the `floosy` server appears in Claude Code.

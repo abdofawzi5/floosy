@@ -14,6 +14,14 @@ WEB_CONFIG = HERE.parent / 'web' / 'config.js'
 SKEW = 60  # refresh this many seconds before the access token expires
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):  # never re-send Authorization to another URL
+        raise SupaError('Supabase sent a redirect; refusing to follow it')
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+
 class SupaError(Exception):
     def __init__(self, msg, status=0):
         super().__init__(msg)
@@ -46,7 +54,7 @@ def http(method, path, body=None, token=None, params=None, headers=None):
     data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
     req = urllib.request.Request(full, data=data, method=method, headers=h)
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with _opener.open(req, timeout=60) as r:
             raw = r.read().decode()
     except urllib.error.HTTPError as e:
         raise SupaError(f'Supabase refused {method} {path}: {e.code} {message(e.read().decode(errors="replace"))}', e.code) from None

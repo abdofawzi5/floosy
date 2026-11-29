@@ -2,7 +2,7 @@
 
 - **Role:** tester
 - **Complexity:** normal   → model: sonnet (tests for auth and token handling: never below sonnet)
-- **Status:** todo
+- **Status:** done (live parts blocked: owner step: run `python3 -I mcp-server/login.py` once)
 - **Depends on:** 099
 - **Can run in parallel with:** 104–108, 150
 
@@ -28,4 +28,8 @@ Write and run `mcp-server/tests/` (unittest, stdlib) against a local fake HTTP s
 - Live Supabase calls.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Added `mcp-server/tests/test_server.py` (13 tests, stdlib, stubs, made-up data, temp session dir; real session.json untouched). Covers: initialize/tools/list/tools/call over pipes, -32601, -32700, -32602, bad args and unknown tool isError; auth (one refresh on expiry, rotated refresh token saved, mode 600, second 401 no loop, no token in output, no session -> login hint); filter safety for search text; redaction self-check + review_inbox; edit_rule permission-denied error path; set_rate PATCH then POST (and skips POST if PATCH hit).
+- Existing `mcp-server/test_write_tools.py` (10 tests) still passes.
+- Run: `python3 -I -m unittest discover -s mcp-server/tests` -> 13 OK.
+- NEEDS MIGRATION: `rules` has INSERT grant only (003), so `edit_rule` fails live; add a migration granting UPDATE on rules (+ RLS update policy).
+- blocked: owner step: run `python3 -I mcp-server/login.py` once, then live smoke tests of the write tools.
