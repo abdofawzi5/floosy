@@ -10,6 +10,7 @@ export const INSIGHTS = [
   { flag: 'heatmap', load: () => import('./heatmap.js') },
   { flag: 'cash_check', load: () => import('./cash-check.js') },
   { flag: 'letter', load: () => import('./letter.js') },
+  { flag: 'fees', load: () => import('./fees.js') },
   { flag: 'worth_it', load: () => import('./regret.js') },
 ];
 

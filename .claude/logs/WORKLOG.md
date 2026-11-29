@@ -1018,3 +1018,148 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: wrote .claude/skills/categorise/SKILL.md
 - Result: done; frontmatter validated
 - Next: none
+
+## 2026-11-29 02:43 — tester — 162 live tests 016-017
+- Did: wrote supabase/tests/live/016_017_check.sql and check_embed.py; ran live in a rolled-back transaction.
+- Result: RLS_CHECK REPORT: 185 of 185 PASS, 0 FAIL; embeds identical to migrations; 016/017 still not live.
+- Next: apply 016 and 017 (task 164), then store the shortcut token hash.
+
+## 2026-11-29 02:43 — verifier — 172 verify categorise skill
+- Did: checked SKILL.md tool names and params against mcp-server/server.py TOOLS; checked explicit-yes rule, made-up data, edit_rule permission-error path (supa.py, server.py call_tool); ran mcp-server unit tests (23 + 10 OK).
+- Result: FAIL on one 171 criterion (re: rules over-match check cannot be done with search_transactions, which is a literal ilike). Live run blocked: owner step (run mcp-server/login.py once). Status left blocked, not done.
+- Next: executor fixes the re: over-match step in .claude/skills/categorise/SKILL.md; owner runs login.py; then re-verify 172 live.
+
+## 2026-11-29 02:43 — executor — 165 mcp statement tools
+- Did: statement_match.py, match_statement_rows, import_statement_rows, undo_statement_import, supa prefer header, tests
+- Result: 36 + 10 tests OK, --check OK; live check blocked until 016 applied (164) and owner runs login.py
+- Next: 164 apply 016, then live check
+
+## 2026-11-29 02:45 — executor — 171 follow-up
+- Did: SKILL.md step 4 regex check done locally
+- Result: done
+- Next: re-verify 172
+
+## 2026-11-29 02:45 — executor — 166 statement-import skill
+- Did: wrote .claude/skills/statement-import/SKILL.md, added imports/ to .gitignore
+- Result: check-ignore passes; live run blocked (migration 016 not live, MCP login owner step)
+- Next: 168 verify
+
+## 2026-11-29 02:45 — verifier — 172 verify categorise skill
+- Did: re-verified 172 criteria after 171 re: fix; confirmed list_transactions returns merchant_id (merchant name key), limit default 100 max 500; ran offline tests (36 + 10 OK).
+- Result: PASS offline on all criteria; live run blocked (owner step: login.py). Status set to done (live run blocked: owner step).
+- Next: owner runs python3 -I mcp-server/login.py; then live run of 172 with user approval.
+
+## 2026-11-29 02:45 — reviewer — 167
+- Did: reviewed 165-166 vs migration 016, ran unit tests (36 + 10 OK)
+- Result: no critical, no major; 4 minor in task Result
+- Next: verifier 168
+
+## 2026-11-29 02:46 — reviewer — 163 review migrations 016-017
+- Did: security/correctness review of 016_statement_source.sql and 017_cash_shortcut.sql vs 003-015 and ingest().
+- Result: Approved, no critical/major; 3 minor (statement insert lacks spending-category check, unicode format chars in shortcut description, no rate limit - documented).
+- Next: manager applies 016-017 (task 164); minors optional.
+
+## 2026-11-29 02:46 — tester — 154 live tests 018
+- Did: wrote supabase/tests/live/018_check.sql (018 embedded, embed check IDENTICAL).
+- Result: not run live (no execute_sql tool available to the tester).
+- Next: manager runs the file once via Supabase MCP execute_sql and fixes any expected-value FAILs.
+
+## 2026-11-29 02:46 — executor — 167 follow-up
+- Did: match_statement_rows order + refuse at limit, test; skill ref line-number + per-bank note
+- Result: tests green
+- Next: minor 4 left for 038
+
+## 2026-11-29 02:48 — manager — 164 apply 016-017
+- Did: applied 016 and 017 live; md5 match; self-checks; advisors WARN only.
+- Result: done; shortcut token is an owner step.
+- Next: 018 live test run, 168 verify.
+
+## 2026-11-29 02:49 — verifier — 168 verify statement import
+- Did: checked 160, 165, 166 criteria against migration 016, statement_match.py, server.py statement tools, SKILL.md, .gitignore and tests (37 + 10 OK, server --check OK, check-ignore OK). No live reads or writes.
+- Result: PASS on all checked criteria. Live import blocked (owner step). Status set to done (live import blocked: owner step). Minor open: description control-char check (review 167 item 4).
+- Next: owner runs python3 -I mcp-server/login.py, then one real import with the statement-import skill; confirm new-row count.
+
+## 2026-11-29 02:49 — verifier — 170 verify cash shortcut
+- Did: offline checks of 161/169 criteria against 017, docs/shortcut-cash.md, 162 live result and 163 review; secret/PII scan of touched files; ingest() not redefined. No live reads or writes, no token, no Shortcut.
+- Result: criterion 2 and task hygiene PASS; criterion 1 (real Shortcut, flag on/off, wrong token) blocked as owner step. Status set to "done (live part blocked: owner step)". Finding: docs/shortcut-cash.md says 017 not applied; it is applied (164). Doc not edited.
+- Next: owner creates token, stores hash, turns flag on, builds Shortcut, runs the three live checks; manager corrects shortcut-cash.md status line.
+
+## 2026-11-29 02:50 — executor — 169 docs follow-up
+- Did: docs/shortcut-cash.md status line now says 017 applied (live 2026-11-29); owner steps kept. Added follow-up line to 169 Result.
+- Result: only docs/shortcut-cash.md and task 169 file edited; no placeholders changed, no-rate-limit line kept.
+- Next: none for this fix; task 170 phone test still open.
+
+## 2026-11-29 02:52 — tester — 154 live run 018
+- Did: ran supabase/tests/live/018_check.sql live (3 runs); fixed test bugs (raw_sms FK for sms_id) in 018_check.sql only
+- Result: RLS_CHECK REPORT: 63 of 63 PASS, 0 FAIL; rolled back, 018 not live, nothing persisted
+- Next: apply 018 (task 156)
+
+## 2026-11-29 02:53 — reviewer — 155 review migration 018
+- Did: diffed 018 ingest vs 011 and v_monthly_totals vs 004; checked grants, anon, the source=sms check vs 016/017, the guard and the sync.py change.
+- Result: no critical. 1 major: no backfill, so already-synced fee charges keep fee_egp null (on conflict do nothing). 2 minor.
+- Next: manager decides: executor adds a backfill to 018 (raw_sms regex) plus a test, or 156 criterion changes to new SMS only.
+
+## 2026-11-29 02:55 — executor — 153 follow-up (review 155 major)
+- Did: 018 ingest conflict clause now fills a null fee on re-ingest (only fee_egp, sms rows only); header documents backfill, tx_added meaning, guard, owner step sync.py --full; 018_check.sql re-embedded + backfill checks.
+- Result: embed IDENTICAL; live test not run (no DB access).
+- Next: manager runs 018_check.sql live; re-review of the ingest change.
+
+## 2026-11-29 02:56 — reviewer — 155 re-review migration 018
+- Did: Re-reviewed 018 backfill fix (on conflict do update fee_egp), sync.py id uniqueness, token, guard, RLS, tests.
+- Result: No critical, no major; earlier major closed. Minors: no duplicate-id test; tx_added label now counts fee fills.
+- Next: Manager runs 018_check live, applies 018, owner runs sync.py --full once.
+
+## 2026-11-29 02:57 — tester/runner — 154 live rerun 018
+- Did: ran 018_check.sql as one execute_sql on samakrgrdarewmzlondm (1 run, file unchanged).
+- Result: RLS_CHECK REPORT: 81 of 81 PASS, 0 FAIL; rolled back, 018 not live, no zztest rows.
+- Next: apply 018 (task 156).
+
+## 2026-11-29 02:58 — manager — 156 apply 018
+- Did: applied 018 live; md5 0d586f46… matches; self-checks; advisors WARN only.
+- Result: done; real sync --full is an owner step.
+- Next: 157 fees card.
+
+## 2026-11-29 02:59 — executor — 157 web fees card
+- Did: fees.js + fees-calc.js, registered in overview-insights, CSS 157
+- Result: node --check + selfCheck pass; needs browser click-through (375/1280, RTL, dark, empty)
+- Next: reviewer/verifier
+
+## 2026-11-29 03:00 — tester — 037 web tests
+- Did: 32 node:test tests in web/tests/ for all pure calc modules; CLAUDE.md Test line.
+- Result: node 32/32, mac-sync 25 OK.
+- Next: none.
+
+## 2026-11-29 03:00 — reviewer — 158
+- Did: reviewed 157 fees card
+- Result: 1 major (hard-coded instalment row), 2 minor
+- Next: executor removes By-type block
+
+## 2026-11-29 03:01 — executor — 157 follow-up (review 158)
+- Did: fees.js drop by-type block, 6-month empty test, loading + retry; selfCheck fee_count null
+- Result: checks pass (32 tests)
+- Next: unused .fees-type CSS can be removed
+
+## 2026-11-29 03:02 — executor — 022 docs data model
+- Did: updated docs/ARCHITECTURE.md (components, data model 004-018, security, decisions); DESIGN.md already approved.
+- Result: done, docs only.
+- Next: none.
+
+## 2026-11-29 03:02 — verifier — 159 verify fees end to end
+- Did: offline checks: node --check both fees files, fees-calc selfCheck, node --test 32/32, mac-sync unittest 25 OK, sync --dry-run exit 0 (8 SMS), 018 embed IDENTICAL; criteria 150-158 read; browser and live steps listed as human/owner.
+- Result: FAIL on one criterion: 158 Result empty and status todo, so "findings graded" is not recorded. All technical checks pass. Status set to failed (158 record missing; live part blocked: owner step). Live fee rows not proven (owner step sync --full).
+- Next: reviewer writes the 158 Result with graded findings; re-verify; owner runs sync --full; human browser checks at 375/1280, RTL, dark, flag off.
+
+## 2026-11-29 03:02 — executor — 022 follow-up
+- Did: verified Decision dates against git (all match); fixed 022 Result wording.
+- Result: done.
+- Next: none.
+
+## 2026-11-29 03:02 — manager — 158 record
+- Did: recorded the 158 review Result from the reviewer report.
+- Result: major and minors fixed in the 157 follow-up.
+- Next: re-verify 159.
+
+## 2026-11-29 03:02 — verifier — 159 verify fees (re-verify)
+- Did: checked 158 Result (1 major, 2 minors graded and marked fixed); grep fees.js: no instalment or by_type; stateLoading/stateError used; empty state tests 6-month total; node --check OK; node --test web/tests/ 32 of 32 pass.
+- Result: offline PASS. Status set to done (live part blocked: owner step). Live 156 fee rows, 157 live numbers and browser checks not proven.
+- Next: owner runs sync.py --full and checks fee rows; human browser checks (375/1280, RTL, dark, focus).

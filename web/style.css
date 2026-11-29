@@ -715,3 +715,11 @@ html.cb-lock{overflow:hidden}
 .letter .ltr-text{max-inline-size:68ch}
 .letter .ltr-text p{margin-block:0 12px;line-height:1.7}
 .letter .ltr-phrase{display:block;padding:8px 12px;border:1px solid var(--color-border);border-radius:var(--r-lg);overflow-wrap:anywhere}
+
+/* ---- 157 ---- */
+.fees .fees-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.fees .fees-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fees .fees-row{display:grid;grid-template-columns:minmax(80px,120px) 1fr auto;gap:12px;align-items:center;min-block-size:32px}
+.fees .fees-row.cur .fees-m,.fees .fees-row.cur .fees-a{font-weight:700}
+.fees .fees-a{font-family:var(--font-mono,monospace);font-variant-numeric:tabular-nums;text-align:end;min-inline-size:90px}
+.fees .fees-type{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;justify-content:space-between}
