@@ -94,7 +94,7 @@ function editDialog(mid) {
     for (const f of [fn, fd]) { f.err.hidden = true; f.input.removeAttribute('aria-invalid'); }
     status.replaceChildren();
     const display_name = fn.input.value.trim() || null, app_domain = fd.input.value.trim().toLowerCase() || null;
-    if (display_name && display_name.length > 80) return (bad(fn, tr('e_name')), fn.input.focus());
+    if (display_name && ([...display_name].length > 80 || /[\u0000-\u001F\u007F-\u009F]/.test(display_name))) return (bad(fn, tr('e_name')), fn.input.focus());
     if (app_domain && app_domain.length > 253) return (bad(fd, tr('e_dom_len')), fd.input.focus());
     if (app_domain && !DOMAIN.test(app_domain)) return (bad(fd, tr('e_dom')), fd.input.focus());
     save.disabled = true;

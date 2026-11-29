@@ -31,3 +31,6 @@ Add a logo step to `mac-sync/sync.py` (standard library only): ask `merchant_log
 - Files: mac-sync/sync.py (base64 import, valid_domain, sniff_mime, logo_data_uri, fetch_logo, fill_logos, fill_logos_safe; called next to fill_rates_safe in both paths), mac-sync/test_logos.py (new).
 - Checked: unittest discover passes (5 tests); `--dry-run` works, no network; faked fx_rpc run of fill_logos (1 valid + 1 bad domain -> 1 sent, 404 -> "not available yet" line).
 - Not run: real fetch from DuckDuckGo and real RPCs (migration 010 not applied).
+
+### Fix after 080
+- sync.py: logo loop has 60 s budget (LOGO_BUDGET); unknown flags incl. --help print usage, exit 2 before any sync (test in test_logos.py). subscriptions.js: name check = code-point length <=80 + no control chars (matches migration 010).

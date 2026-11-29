@@ -623,3 +623,33 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: wrote supabase/migrations/012_feature_flags.sql (settings.features jsonb + valid_features check + column grant).
 - Result: file only, not applied; text-checked (no local Postgres).
 - Next: apply task applies 012 after 011, then runs the footer self-check.
+
+## 2026-11-29 02:14 — verifier — 081 verify subscription names logos
+- Did: read 071-080 status/results; ran unittest (6 + 25 OK), dry-run (exit 0), node checks, node --check on 8 web files; code-read criteria 3-5; checked migration 010 unchanged, CSP unchanged, no secrets tracked.
+- Result: FAIL on criterion 1 only (no criterion ticked in 071-080; no owner approval quote in 071; no go-ahead quote in 076). Criteria 2, 5, 6 PASS; 3, 4 human check. 076 md5 claim consistent. Risk: 011 must be applied before next real sync.
+- Next: owner waiver text/quote for 071 and 076; tasks 071-080 tick criteria; re-run 081; human click-through and real sync.
+
+## 2026-11-29 02:15 — designer — 123 design cash check
+- Did: docs/design/cash-check/DESIGN.md + prototype.html (Overview card, flag cash_check, oldest-first allocation, 90d match/30d shown, Log it via 082 dialog prefill, no ignore, all states).
+- Result: designed; allocation self-check passes; 375px and dialog not click-tested. Approval NOT recorded: awaiting owner.
+- Next: owner reviews prototype, then build task for cash_check.
+
+## 2026-11-29 02:15 — manager — 123
+- Did: recorded approval by delegation.
+- Result: 139 unblocked on design.
+- Next: 139 after 088/111/132.
+
+## 2026-11-29 02:15 — designer — 121 overview insights
+- Did: DESIGN.md + prototype.html in docs/design/overview-insights/
+- Result: approved by delegation (owner waived review); script syntax checked only
+- Next: build tasks for left_today, usd_view, heatmap
+
+## 2026-11-29 02:15 — verifier — 081 verify subscription names, logos
+- Did: re-verified 071-080 on Results and code (manager rulings), re-ran unittest and sync.py --dry-run (no live sync), checked supabase git state and CSP diff.
+- Result: PASS on code-checkable criteria 1, 2, 6; criteria 3, 4, 5 are human checks (listed). Migration 011 display_name risk tracked, not a fail. Status set to done.
+- Next: apply 011 before any real sync; user runs the human checks in 081 Result.
+
+## 2026-11-29 02:15 — reviewer — 090 review web manual transactions
+- Did: reviewed 087/088 vs 011 and 082 design.
+- Result: no critical; 2 major (money() mislabels non-USD foreign as EGP; Save re-enabled before tag write allows duplicate insert), 5 minor incl. missing toolbar Add.
+- Next: executor fixes majors, then verifier.

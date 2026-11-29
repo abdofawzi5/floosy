@@ -36,3 +36,6 @@ Done 2026-11-29.
 - Choices: merchants query also selects `category_id` (for the fallback icon). Expanded merchants kept in a module Set so the re-render after `dataChanged()` (app.js re-routes) reopens and reloads the group, which covers "reload after detail change". Same subscription in several sections shares open state.
 - Needs human click-through (no browser): logo img and onerror fallback, edit dialog errors and save against live DB, expand/keyboard, RTL chevron, 375/1280, dark mode.
 - Noticed, not fixed: stateError has no way to hide the default body text (I pass body ' ').
+
+### Fix after 080
+- sync.py: logo loop has 60 s budget (LOGO_BUDGET); unknown flags incl. --help print usage, exit 2 before any sync (test in test_logos.py). subscriptions.js: name check = code-point length <=80 + no control chars (matches migration 010).

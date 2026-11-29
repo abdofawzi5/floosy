@@ -112,6 +112,7 @@ FX_URLS = ('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@{day}/v1/curr
            'https://{day}.currency-api.pages.dev/v1/currencies/{cur}.json')
 FX_CHUNK = 1000  # set_fx_rates takes at most 1000 items
 FX_FIRST_DAY = '2024-03-02'  # the rate API has nothing earlier
+LOGO_BUDGET = 60  # seconds for the whole logo fetch loop
 FX_BUDGET = 60  # seconds for the whole FX step; the rest waits for the next sync
 
 
@@ -270,7 +271,11 @@ def fill_logos(cfg):
         print(f'  Logos: could not list merchants (status {status}), skipped')
         return
     logos, skipped = [], 0
+    deadline = time.monotonic() + LOGO_BUDGET
     for t in todo[:100]:  # RPC cap
+        if time.monotonic() > deadline:
+            print('  Logos: time budget used, rest waits for next sync')
+            break
         if not (isinstance(t, dict) and isinstance(t.get('merchant_id'), str) and valid_domain(t.get('app_domain'))):
             skipped += 1
             continue
@@ -312,6 +317,10 @@ def subscriptions(cfg):
 
 
 def main():
+    flags = {'--full', '--dry-run'}
+    if any(a not in flags for a in sys.argv[1:]):
+        print('usage: python3 -I mac-sync/sync.py [--full] [--dry-run]', file=sys.stderr)
+        sys.exit(2)
     full, dry = '--full' in sys.argv, '--dry-run' in sys.argv
     state = {} if full or not os.path.exists(STATE) else json.load(open(STATE))
     rows = load(state.get('last_rowid', 0))

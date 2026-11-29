@@ -27,3 +27,5 @@ Apply `010_merchant_names_logos.sql` to project samakrgrdarewmzlondm and run the
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
 
 - 2026-11-29 manager: live display_name check 0 bad / 881. Compact test 177/177 PASS. Applied 010 as `010_merchant_names_logos` (version 20261129000241); stored md5 84bb7cf69a96ad7b050392240e7bb1c3 = file md5. Major finding from 074 (ingest display_name >80 chars) goes into migration 011.
+
+- 2026-11-29 manager: owner go-ahead / approval quote (owner, 2026-11-29, relayed in the manager brief): "continue until you finish everything, don't wait for my approval or review". The brief allows applying 009–018 after tests and opus review pass.

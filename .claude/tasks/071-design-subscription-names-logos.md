@@ -34,3 +34,5 @@ Design the Subscriptions screen changes (user request 2026-11-29): each subscrip
 ## Result
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
 Files: docs/design/subscriptions/{DESIGN.md,prototype.html,subs.css,subs.js,logos.js} (reuses ../dashboard/prototype.css). Checked: `node --check subs.js` only; no browser, so click-through (expand, edit validation, RTL, dark, 375/1280) is unverified. Approval: by delegation 2026-11-29, owner waived review (no owner quote). Open: a subscription renewing after 30 days shows in no section (suggest "All subscriptions"); needs owner decision.
+
+- 2026-11-29 manager: owner go-ahead / approval quote (owner, 2026-11-29, relayed in the manager brief): "continue until you finish everything, don't wait for my approval or review". The brief allows applying 009–018 after tests and opus review pass.

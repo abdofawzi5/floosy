@@ -35,3 +35,16 @@ class Domain(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Args(unittest.TestCase):
+    def test_unknown_flag_exits_before_sync(self):
+        for flag in ('--help', '--bogus'):
+            old = sys.argv
+            sys.argv = ['sync.py', flag]
+            try:
+                with self.assertRaises(SystemExit) as c:
+                    sync.main()
+            finally:
+                sys.argv = old
+            self.assertEqual(c.exception.code, 2)
