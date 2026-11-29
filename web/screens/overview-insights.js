@@ -9,6 +9,7 @@ export const INSIGHTS = [
   { flag: 'usd_view', load: () => import('./usd-view.js') },
   { flag: 'heatmap', load: () => import('./heatmap.js') },
   { flag: 'cash_check', load: () => import('./cash-check.js') },
+  { flag: 'letter', load: () => import('./letter.js') },
   { flag: 'worth_it', load: () => import('./regret.js') },
 ];
 

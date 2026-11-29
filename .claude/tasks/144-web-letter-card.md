@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (card from an approved design)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 124 (approved), 119, 111, 127 (insights registry order)
 - **Can run in parallel with:** 143
 
@@ -25,7 +25,7 @@ Card `web/screens/letter.js`: shows the stored letter for the selected month fro
 - Writing letters.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Added web/screens/letter.js (card; reuses shared monthPicker over last 12 months; body via textContent, paragraphs split on blank lines; own {en,ar}; empty state phrase + copy; current-month notice; error+retry; lang/dir from stored lang). One registry line in overview-insights.js gated by flag `letter` (module imported and query run only when on). CSS appended under `/* ---- 144 ----*/`. Checked: node --check. Needs human click-through: 375/1280 px, RTL, focus, copy button, Network tab with flag off. Note: design says month column `language`; migration 014 uses `lang`, built on `lang`.
 
 ## Decided with the user (2026-11-29)
 - The monthly letter is written in the app's current language at generation time (EN or AR); store the language with the letter.

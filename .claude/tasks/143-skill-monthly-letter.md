@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (prompt that steers Claude's behaviour)
-- **Status:** todo
+- **Status:** done 2026-11-29 (live use blocked: owner step: run `python3 -I mcp-server/login.py` once)
 - **Depends on:** 142, 124 (approved: language and tone)
 - **Can run in parallel with:** 144
 
@@ -26,6 +26,11 @@ Write `.claude/skills/monthly-letter/SKILL.md`: how Claude, in a session, writes
 
 ## Result
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- (Recorded by the manager from the 143 agent's report; the agent did not write it here.)
+- Created `.claude/skills/monthly-letter/SKILL.md`. Its description triggers on "Write my monthly letter for November 2026" (any month/year, also `2026-11`) and the Arabic phrase.
+- Steps: get_flags (stop if `letter` is off) → letter_inputs → draft in chat → store_letter only after an explicit yes. Forbids SMS text, card numbers and merchant ids; example uses made-up numbers.
+- Checked: frontmatter parsed with python3 -I (name and trigger phrase present). Review 145: no open critical/major. Verify 146 confirmed the phrase by grep.
+- Not checked: auto-triggering in a live session; storing a real letter needs the owner login.
 
 ## Decided with the user (2026-11-29)
 - The monthly letter is written in the app's current language at generation time (EN or AR); store the language with the letter.

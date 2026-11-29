@@ -710,3 +710,8 @@ html.cb-lock{overflow:hidden}
 .tg svg.i:not(:first-child){width:14px;height:14px;color:var(--color-text-muted)}
 .tg-sugg .btn{margin-block-start:8px}
 
+/* ---- 144 ---- */
+.letter .ltr-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.letter .ltr-text{max-inline-size:68ch}
+.letter .ltr-text p{margin-block:0 12px;line-height:1.7}
+.letter .ltr-phrase{display:block;padding:8px 12px;border:1px solid var(--color-border);border-radius:var(--r-lg);overflow-wrap:anywhere}

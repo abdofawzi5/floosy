@@ -993,3 +993,28 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: reviewed 142-144 (tools, skill, card), ran mcp unit tests (23 pass)
 - Result: no critical, no major; 5 minors in task Result
 - Next: executor may fix stale-response guard and CRLF check (optional)
+
+## 2026-11-29 02:41 — executor — 153 follow-up (ingest fee_egp)
+- Did: 018 now redefines ingest() (011 body + fee_egp in the transactions insert, diff in header); sync.py sends fee_egp.
+- Result: mac-sync tests 25 OK, test_logos OK, dry-run exit 0. Not applied.
+- Next: security review of the ingest() change, then 156 applies 016-019 in order.
+
+## 2026-11-29 02:42 — verifier — 146 verify monthly letter
+- Did: checked 124, 142-145 criteria; unittest discover (23 OK), node --check letter.js OK, skill phrase grep OK, privacy scan clean, migration 014 file read (live fact from manager).
+- Result: BLOCKED, not PASS. Automated criteria pass. Live check needs owner step (login.py) and browser criteria need human click-through. Open minor: letter.js show() stale-response guard.
+- Next: owner runs login.py and skill once for a past month; human click-through at 375/1280 px; then re-verify 146.
+
+## 2026-11-29 02:42 — manager — 143
+- Did: recorded 143 Status/Result from agent report (agent had not).
+- Result: done; live use blocked by owner login.
+- Next: commit letter web+skill.
+
+## 2026-11-29 02:42 — executor — 169 cash shortcut docs
+- Did: wrote docs/shortcut-cash.md
+- Result: done; placeholders only; notes 017 unapplied and no rate limit
+- Next: 164 apply 017, 170 verify on phone
+
+## 2026-11-29 02:42 — executor — 171 skill categorise
+- Did: wrote .claude/skills/categorise/SKILL.md
+- Result: done; frontmatter validated
+- Next: none
