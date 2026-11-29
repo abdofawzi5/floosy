@@ -1188,3 +1188,18 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: ran web + mac-sync tests, views_check.sql via Supabase MCP, signed-out REST curl, sync dry-run, marked 015-039 and 043-047.
 - Result: no fail. views_check 79/79 PASS; node 32/32; unittest 25 OK; REST 401 on transactions and tags. Blocked: 039 deploy, live sync, browser checks, rls_check.sql re-run (too large to send verbatim).
 - Next: owner runs rls_check.sql in SQL editor, deploys (039), runs real sync; apply 019.
+
+## 2026-11-29 03:34 — executor — 175 MCP login pasted link
+- Did: login.py accepts a 6-digit code or the unclicked sign-in link; strict link checks; POST /auth/v1/verify with token_hash.
+- Result: 41 tests OK; never run live.
+- Next: owner signs in once with a pasted link.
+
+## 2026-11-29 03:35 — reviewer — 175 mcp login pasted link (security)
+- Did: reviewed login.py verify_body, tests, ARCHITECTURE line; probed URL edge cases; ran unittest (41 OK).
+- Result: Approved, no critical/major. 4 minor: \d matches Unicode digits, userinfo accepted (harmless), missing edge-case tests, stale docs lines 34/132/133.
+- Next: optional minor fixes by executor; owner does one real pasted-link sign-in.
+
+## 2026-11-29 03:36 — executor — 175 follow-up (review minors)
+- Did: [0-9]{6}; refuse userinfo/fragment links; 6 more tests; ARCHITECTURE login lines 34/132/133.
+- Result: 42 tests OK; GoTrue shape confirmed by manager fetch.
+- Next: owner signs in once with a pasted link.
