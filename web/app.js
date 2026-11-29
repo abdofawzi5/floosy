@@ -1,17 +1,18 @@
 import { db, onAuth, signOut } from './api.js';
 import { h, ico, logo } from './dom.js';
 import { t, lang, setLang } from './i18n.js';
+import { load, isOn } from './data.js';
 import { applyTheme, effectiveTheme, setTheme } from './prefs.js';
 import { renderLogin } from './login.js';
 
 const T = {
   en: {
-    over: 'Overview', tx: 'Transactions', review: 'Review', subs: 'Subscriptions', settings: 'Settings', add: 'Add transaction', out: 'Sign out',
+    over: 'Overview', tx: 'Transactions', review: 'Review', subs: 'Subscriptions', checkin: 'Check-in', settings: 'Settings', add: 'Add transaction', out: 'Sign out',
     toDark: 'Switch to dark theme', toLight: 'Switch to light theme', langBtn: 'العربية', langAria: 'Switch to Arabic', main: 'Main',
     errTitle: 'Couldn’t load this screen', errBody: 'Check your connection and try again.', retry: 'Try again', loading: 'Loading',
   },
   ar: {
-    over: 'نظرة عامة', tx: 'المعاملات', review: 'المراجعة', subs: 'الاشتراكات', settings: 'الإعدادات', add: 'إضافة معاملة', out: 'تسجيل الخروج',
+    over: 'نظرة عامة', tx: 'المعاملات', review: 'المراجعة', subs: 'الاشتراكات', checkin: 'المراجعة الأسبوعية', settings: 'الإعدادات', add: 'إضافة معاملة', out: 'تسجيل الخروج',
     toDark: 'التبديل إلى المظهر الداكن', toLight: 'التبديل إلى المظهر الفاتح', langBtn: 'EN', langAria: 'التبديل إلى الإنجليزية', main: 'القائمة الرئيسية',
     errTitle: 'تعذّر تحميل هذه الشاشة', errBody: 'تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.', retry: 'حاول مرة أخرى', loading: 'جارٍ التحميل',
   },
@@ -19,7 +20,7 @@ const T = {
 const tr = k => t(T, k);
 
 // route -> [icon, string key]
-const NAV = { overview: ['over', 'over'], transactions: ['list', 'tx'], review: ['review', 'review'], subscriptions: ['sub', 'subs'], settings: ['sliders', 'settings'] };
+const NAV = { overview: ['over', 'over'], transactions: ['list', 'tx'], review: ['review', 'review'], subscriptions: ['sub', 'subs'], checkin: ['sparkle', 'checkin'], settings: ['sliders', 'settings'] };
 const TABS = ['overview', 'transactions', 'review', 'subscriptions'];
 const SCREENS = {
   overview: () => import('./screens/overview.js'),
@@ -27,11 +28,13 @@ const SCREENS = {
   review: () => import('./screens/review.js'),
   subscriptions: () => import('./screens/subscriptions.js'),
   settings: () => import('./screens/settings.js'),
+  checkin: () => import('./screens/checkin.js'),
 };
 const $ = id => document.getElementById(id);
 
 let session; // undefined until Supabase reports the first state, then a session or null
 let reviewCount = 0;
+let checkinOn = false; // flag checkin: the nav item exists only when on
 let current = 'login';
 
 const parseHash = () => {
@@ -58,7 +61,7 @@ function renderShell() {
   $('side').replaceChildren(
     h('a', { class: 'brand', href: '#overview', 'aria-label': 'floosy' }, logo(), wordmark()),
     h('button', { class: 'btn btn-primary block', type: 'button', on: { click: openCash } }, ico('plus'), tr('add')),
-    h('nav', { class: 'nav', 'aria-label': tr('main') }, ...navLinks([...TABS, 'settings'])),
+    h('nav', { class: 'nav', 'aria-label': tr('main') }, ...navLinks([...TABS, ...(checkinOn ? ['checkin'] : []), 'settings'])),
     h('div', { class: 'foot' }, ...tools(),
       h('button', { class: 'icon-btn nav-btn', type: 'button', on: { click: () => signOut() } }, ico('logout', 'flip'), h('span', { text: tr('out') }))));
   $('top').replaceChildren(
@@ -109,7 +112,8 @@ function route() {
 async function refreshBadge() {
   if (!session) return;
   const { count } = await db.from('v_review').select('*', { count: 'exact', head: true });
-  if ((count ?? 0) !== reviewCount) { reviewCount = count ?? 0; if (session && current !== 'login') renderShell(); }
+  const on = await load().then(() => isOn('checkin'), () => false);
+  if (((count ?? 0) !== reviewCount || on !== checkinOn) && session) { reviewCount = count ?? 0; checkinOn = on; if (current !== 'login') renderShell(); }
 }
 
 /* ---------- wiring ---------- */

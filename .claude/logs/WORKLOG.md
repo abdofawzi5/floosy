@@ -873,3 +873,123 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: re-checked the foreign-cash selfCheck criterion (node --check on both files, selfCheck run), DESIGN.md approval line, 140 review, privacy of checked files.
 - Result: PASS. Status set to done. Browser items remain for human click-through.
 - Next: manager to run the human click-through list in 139 Result.
+
+## 2026-11-29 02:32 — executor — 101 mcp-register
+- Did: added `floosy` stdio entry to .mcp.json (serena unchanged); added dated Decisions entry in docs/ARCHITECTURE.md with login command, session location, write-tool ask-first note and edit_rule live failure.
+- Result: done; JSON validated; no UPDATE grant on rules confirmed in migrations. CLAUDE.md not touched (proposed lines in task Result).
+- Next: user runs login.py once; review 102 decides edit_rule (grant UPDATE or drop).
+
+## 2026-11-29 02:33 — executor — 160 migration 016 statement source
+- Did: wrote supabase/migrations/016_statement_source.sql (source statement, statement_ref unique, statement_batch, shape, guard, insert policy, delete_statement_batch RPC).
+- Result: done, not applied; text-checked only (no local Postgres); ingest() unchanged; nothing to anon.
+- Next: 162 live tests, 163 review, 164 apply; 153 must extend statement kinds if needed.
+
+## 2026-11-29 02:33 — executor — 126 web checkin screen
+- Did: checkin.js, checkin-calc.js (selfCheck), rating.js, route+nav in app.js, flag label in data.js, css in style.css
+- Result: node --check and selfCheck pass; needs browser click-through
+- Next: Overview prompt card, regret card, Rating filter, detail rating (127) via rating.js
+
+## 2026-11-29 02:34 — reviewer — 102 MCP security review
+- Did: reviewed mcp-server/ (server, supa, login, tests), .mcp.json, .gitignore, ARCHITECTURE MCP entry against migrations 003/004/006/011 grants; ran mocked tests (23 OK).
+- Result: no critical. 1 major: edit_rule needs migration 017 (update grant + owner_update policy on rules), since 099 criterion requires it. 4 minor (merchant_id over-strict, stdin decode crash, redirect, redaction note).
+- Next: executor adds 017 + doc/test update; manager applies migration.
+
+## 2026-11-29 02:35 — executor — 161-migration-cash-shortcut
+- Did: wrote supabase/migrations/017_cash_shortcut.sql: add_cash_shortcut(p jsonb), token-hash gated (private.config shortcut_token_sha256, fail closed, sync token refused), cash_shortcut flag required, validated one EGP cash_expense insert, category via rule_category else uncategorised; anon execute only.
+- Result: done, NOT applied; SQL text-checked only (no local Postgres).
+- Next: apply after 016; blocked: owner step: set shortcut_token_sha256 hash in dashboard + enable flag.
+
+## 2026-11-29 02:35 — executor — 099 follow-up (review 102)
+- Did: migration 019 (not applied), edit_rule tests, merchant_id _str, stdin errors=replace, no-redirect opener, ARCHITECTURE note
+- Result: unittest, test_write_tools, server --check pass
+- Next: owner applies 019
+
+## 2026-11-29 02:35 — executor — 147 web date-range tags
+- Did: dates fieldset + row range/status in settings-tags.js, tag-range-calc.js, CSS
+- Result: node --check + selfCheck pass; detail-dialog suggestion/outside chip and impact notice left as follow-ups
+- Next: human click-through; follow-up for transaction-detail.js
+
+## 2026-11-29 02:35 — executor — 127
+- Did: worth-it toggle in detail dialog, regret card, Overview check-in prompt, registry lines, CSS
+- Result: node --check ok; needs click-through; Transactions Rating filter not built
+- Next: Rating filter task, regret in check-in summary
+
+## 2026-11-29 02:36 — reviewer — 102 re-review (MCP security fixes)
+- Did: Reviewed 019_rules_update.sql against 001/003, merchant_id _str, stdin reconfigure, no-redirect opener, edit_rule tests (ran mocked suites: 14 + 10 pass).
+- Result: Approved, no open critical/major; 3 minor (tests split across two places, notes cannot be cleared, ARCHITECTURE wording).
+- Next: Manager applies 019 after the runner live test passes.
+
+## 2026-11-29 02:36 — reviewer — 128 review check-in and worth-it
+- Did: reviewed 126/127 diff and untracked files.
+- Result: no critical; 1 major (regret card missing in check-in summary); minors in task file.
+- Next: executor adds regret card to summary.
+
+## 2026-11-29 02:37 — verifier — 103 verify MCP
+- Did: checked 097-101 criteria offline; reran mcp-server tests (14 + 10 OK), server.py --check, py_compile, .mcp.json parse, git staging and ignore checks. No login.py, no session/config read, no network.
+- Result: PASS on all offline criteria; live smoke blocked (owner step: run login.py once; add {{ .Token }} to the magic-link template). Status done.
+- Next: owner runs login.py, then live smoke; owner applies migration 019 for edit_rule.
+
+## 2026-11-29 02:37 — executor — 126/127 review-128 fixes
+- Did: regret card in check-in summary, SPEND_KINDS to rating.js, summary notWorth excludes refunds, toggle respects busy
+- Result: node --check and selfCheck pass
+- Next: human click-through of summary
+
+## 2026-11-29 02:37 — executor — 019 live test
+- Did: wrote supabase/tests/live/019_check.sql and check_embed.py (embed identity check); ran it on samakrgrdarewmzlondm via execute_sql (rolled back)
+- Result: RLS_CHECK REPORT: 20 of 20 PASS, 0 FAIL
+- Next: owner applies 019
+
+## 2026-11-29 02:38 — executor — 147b tx dialog range tags
+- Did: suggestion, outside chip, calendar icon in transaction-detail.js; ui.js tagChip/tagToggles options; 147b CSS.
+- Result: node --check ok, selfCheck ok; no browser check.
+- Next: human click-through.
+
+## 2026-11-29 02:39 — verifier — 129 verify check-in and worth it
+- Did: read tasks 120/126/127/128; node --check on 10 changed JS files; checkin-calc selfCheck (true); data.check.mjs (exit 0); grep for innerHTML/inline style; checked migration 013 grants and views against the writes; checked design files by term.
+- Result: PASS. 120 PASS, 126 PASS (merchant-or-override read as a disjunction, override built), 127 PASS; browser-only items listed as needs human click-through. Task 129 Status set to done.
+- Next: manager may run the human click-through list; review 128 minor items stay open.
+
+## 2026-11-29 02:39 — reviewer — 148
+- Did: reviewed 147/147b date-range tags
+- Result: 2 major (chipOpts not passed to tagChip; retry duplicates tag), 3 minor, no critical
+- Next: executor fixes majors
+
+## 2026-11-29 02:39 — executor — 142 mcp feature tools
+- Did: 8 new MCP tools (flags, worth-it, letter inputs/store, tag ranges) + tests
+- Result: 23 + 10 tests pass, --check OK; live check blocked: owner step: run login.py once
+- Next: owner login, live smoke test
+
+## 2026-11-29 02:40 — executor — 147 review fixes
+- Did: tagToggles passes chipOpts; no duplicate tag on range retry; Arabic sugg singular + day plurals.
+- Result: node --check ok, tag-range-calc selfCheck run.
+- Next: human click-through of ranged/outside chips and failed-range retry.
+
+## 2026-11-29 02:40 — executor — 153 migration 018 fee column
+- Did: wrote supabase/migrations/018_fee_kind.sql: transactions.fee_egp (sms only, >= 0, no grants) and v_monthly_totals + fees_egp, fee_count at the end; no fee kind (151 decision).
+- Result: not applied; SQL text-checked only. ingest() and sync.py NOT changed (task wins over manager note), so fee_egp stays null until a follow-up changes them.
+- Next: manager decides ingest()/sync.py follow-up (sonnet+), then 154 live tests.
+
+## 2026-11-29 02:40 — executor — 143 monthly-letter skill
+- Did: wrote .claude/skills/monthly-letter/SKILL.md
+- Result: frontmatter checked; no live calls
+- Next: verify
+
+## 2026-11-29 02:40 — executor — 144 web letter card
+- Did: web/screens/letter.js, registry line, CSS block 144
+- Result: node --check ok; browser check pending
+- Next: review/verify
+
+## 2026-11-29 02:40 — manager — 153/155
+- Did: amended criteria: ingest() may change inside 018 only to store fee_egp; sync.py sends fee_egp (needed by 156 "fee rows appear").
+- Result: follow-up executor (opus) on 018 + sync.py.
+- Next: 154 tests, 155 review.
+
+## 2026-11-29 02:41 — verifier — 149 verify date-range tags
+- Did: checked 125 and 147 criteria by code, node --check, tag-range-calc selfCheck and the 015 live SQL text; confirmed 148 fixes (ui.js chipOpts, settings-tags edit switch) in code.
+- Result: PASS on code evidence. Live DB rows not run (no DB access here); fixture asserts exist in supabase/tests/live/013_015_check.sql. Browser checks listed as needs human click-through. Gap: edit-impact notice from design not built (not a 147 criterion).
+- Next: manager runs supabase/tests/live/013_015_check.sql via execute_sql (rolled back); human click-through list in task 149 Result.
+
+## 2026-11-29 02:41 — reviewer — 145 review monthly letter
+- Did: reviewed 142-144 (tools, skill, card), ran mcp unit tests (23 pass)
+- Result: no critical, no major; 5 minors in task Result
+- Next: executor may fix stale-response guard and CRLF check (optional)

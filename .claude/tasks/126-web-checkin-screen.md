@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (screen from an approved design)
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 120 (approved), 119 (columns live), 111, 088 (last edit to web/app.js and the manual dialog)
 - **Can run in parallel with:** 130–132, 135, 147
 
@@ -29,4 +29,7 @@ Build the check-in: `web/screens/checkin.js`, pure `web/screens/checkin-calc.js`
 - Transaction detail (127).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: new `web/screens/checkin.js`, `web/screens/checkin-calc.js` (weekWindow, cardOrder, streak, summary, selfCheck), `web/rating.js` (shared worth-it toggle, reusable by 127); edited `web/app.js` (route `#checkin`, sidebar item only when flag on, via refreshBadge), `web/data.js` (flag label/desc now Weekly check-in, EN+AR), CSS appended to `web/style.css` under `/* ---- 126 ---- */` (rules said append there, not a separate checkin.css).
+Checked: `node --check` on all changed JS, `checkin-calc.js` selfCheck passes, `web/data.check.mjs` passes. Flag off: screen redirects to #overview before any query. Finish = insert, then update on 23505 (no upsert, per review 118).
+Decisions/gaps: Change sets the transaction's `category_override` (like the detail dialog), not the merchant category. Sprite has no thumbs/flame icons, so rating uses check/x icons plus text and sparkle for streak (index.html not in scope). Not built: Overview prompt card and "Due" dot (overview.js, not listed), regret card in summary, Transactions Rating filter. A failed tag toggle shows the error but the chip keeps its tapped look until the next redraw.
+Needs human: click-through at 375/1280 px, RTL, keyboard focus, Network tab with flag off.

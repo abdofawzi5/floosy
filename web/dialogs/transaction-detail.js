@@ -6,7 +6,12 @@ import { money, rate as fmtRate, date } from '../format.js';
 import { bidi, openDialog, toast, dataChanged, tagChip, categoryChip, chip, tagToggles } from '../ui.js';
 import { confirmDelete } from './confirm-delete.js';
 import { combobox } from '../combobox.js';
-import { load, category, tag, pickable, userCategories, merchantName } from '../data.js';
+import { ratingToggle } from '../rating.js';
+import { SPEND_KINDS } from '../rating.js';
+import { cairoDay } from '../screens/checkin-calc.js';
+import { fmtRange } from '../screens/tag-range-calc.js';
+import { cairoToday } from '../format.js';
+import { load, category, tag, isOn, pickable, userCategories, merchantName } from '../data.js';
 
 const T = {
   en: { title: 'Transaction', cat: 'Category', auto: 'Automatic', note: 'Note (optional)', save: 'Save', cancel: 'Cancel', close: 'Close',
@@ -16,7 +21,9 @@ const T = {
     e_rate: 'Enter a rate above zero.', tags: 'Tags', tags_help: 'Tap a tag to add or remove it.', from_cat: 'From the category', from: 'From category {c}',
     tag_on: '{n} added.', tag_off: '{n} removed.', tag_fail: 'Couldn’t change the tag. Try again.',
     edit: 'Edit', delete: 'Delete', del_q: 'Delete this cash expense?', del_b: 'It will no longer count in your expenses. This can’t be undone.',
-    del_yes: 'Delete expense', deleted: 'Deleted. Cash expense {a}.', fail_del: 'Couldn’t delete. Nothing was changed. Try again.' },
+    del_yes: 'Delete expense', deleted: 'Deleted. Cash expense {a}.', fail_del: 'Couldn’t delete. Nothing was changed. Try again.',
+    worth: 'Worth it?', worth_yes: 'Worth it', worth_no: 'Not worth it', worth_help: 'Only you see this. It never changes totals.', worth_saved: 'Saved', worth_fail: 'Couldn’t save the rating. Try again.',
+    sugg: 'This purchase falls within “{n}” ({r}).', add: 'Add “{n}”', outside: 'Outside its dates ({r})' },
   ar: { title: 'المعاملة', cat: 'التصنيف', auto: 'تلقائي', note: 'ملاحظة (اختياري)', save: 'حفظ', cancel: 'إلغاء', close: 'إغلاق',
     saved: 'تم الحفظ.', fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.', load_fail: 'تعذّر تحميل هذه المعاملة.',
     usd: 'المبلغ بالدولار', rate: 'السعر', egp: 'المبلغ بالجنيه', src: 'مصدر السعر', src_api: 'سعر إلكتروني', src_manual: 'يدوي',
@@ -24,7 +31,9 @@ const T = {
     e_rate: 'أدخل سعرًا أكبر من صفر.', tags: 'الوسوم', tags_help: 'اضغط على وسم لإضافته أو إزالته.', from_cat: 'من التصنيف', from: 'من تصنيف {c}',
     tag_on: 'تمت إضافة {n}.', tag_off: 'تمت إزالة {n}.', tag_fail: 'تعذّر تغيير الوسم. حاول مرة أخرى.',
     edit: 'تعديل', delete: 'حذف', del_q: 'حذف هذا المصروف النقدي؟', del_b: 'لن يُحسب بعد الآن ضمن مصروفاتك. لا يمكن التراجع عن ذلك.',
-    del_yes: 'حذف المصروف', deleted: 'تم الحذف. مصروف نقدي {a}.', fail_del: 'تعذّر الحذف. لم يتغير شيء. حاول مرة أخرى.' },
+    del_yes: 'حذف المصروف', deleted: 'تم الحذف. مصروف نقدي {a}.', fail_del: 'تعذّر الحذف. لم يتغير شيء. حاول مرة أخرى.',
+    worth: 'هل تستحق؟', worth_yes: 'تستحق', worth_no: 'لا تستحق', worth_help: 'أنت وحدك ترى هذا. لا يغيّر الإجماليات أبدًا.', worth_saved: 'تم الحفظ', worth_fail: 'تعذّر حفظ التقييم. حاول مرة أخرى.',
+    sugg: 'هذه المعاملة تقع ضمن «{n}» ({r}).', add: 'إضافة «{n}»', outside: 'خارج تواريخه ({r})' },
 };
 const tr = (k, v) => t(T, k, v);
 const dlg = () => document.getElementById('dlg');
@@ -54,6 +63,15 @@ export async function open(id) {
   const manual = row.source === 'manual', foreign = row.currency !== 'EGP', pending = foreign && row.fx_rate == null;
   const l = lang();
   const fields = [];
+  // Date ranges (flag trip_tags): a tag can have several; no flag, no query. A failed read just hides the extras.
+  const ranges = new Map();
+  if (isOn('trip_tags')) {
+    const { data } = await db.from('tag_ranges').select('tag_id,since,until');
+    (data || []).forEach(x => ranges.set(x.tag_id, [...(ranges.get(x.tag_id) || []), x]));
+  }
+  const day = cairoDay(row.occurred_at), today = cairoToday();
+  const rng = x => fmtRange(x.since, x.until, l, today);
+  const inside = x => x.since <= day && day <= x.until;
 
   // Category: Automatic = null override. Manual rows have Edit instead.
   let cat = null;
@@ -94,12 +112,18 @@ export async function open(id) {
   const paintTags = () => {
     const inh = new Set(row.inherited_tag_ids), hand = new Set(row.tag_ids.filter(x => !inh.has(x)));
     const all = allTags.filter(g => !g.disabled || hand.has(g.id));
-    const btns = tagToggles(all, hand, (_, g) => toggle(g, hand.has(g.id)), { label: tr('tags') });
+    const btns = tagToggles(all, hand, (_, g) => toggle(g, hand.has(g.id)), { label: tr('tags'), chipOpts: g => {
+      const rs = ranges.get(g.id);
+      return { ranged: !!rs, outside: rs && hand.has(g.id) && !rs.some(inside) ? tr('outside', { r: rs.map(rng).join(', ') }) : '' };
+    } });
+    const sugg = allTags.map(g => [g, (ranges.get(g.id) || []).find(inside)]).find(([g, x]) => x && !g.disabled && !row.tag_ids.includes(g.id));
     const inhChips = [...inh].map(id => tag(id)).filter(Boolean).map(g => {
       const c = category(row.category_id), cn = c ? (l === 'ar' && c.name_ar) || c.name : '';
       return h('span', { class: 'tgl-i' }, tagChip(g, { inherited: true, fromCategory: cn }), h('span', { class: 'muted', text: ` ${tr('from', { c: cn })}` }));
     });
     tagBox.replaceChildren(h('h3', { text: tr('tags') }), h('p', { class: 'muted', text: tr('tags_help') }),
+      sugg && h('div', { class: 'notice info tg-sugg', role: 'status' }, ico('calendar'), h('div', { class: 'grow' }, tr('sugg', { n: tagName(sugg[0]), r: rng(sugg[1]) }),
+        h('div', null, h('button', { class: 'btn btn-secondary', type: 'button', text: tr('add', { n: tagName(sugg[0]) }), on: { click: () => toggle(sugg[0], false) } })))),
       btns,
       inhChips.length > 0 && h('div', { class: 'stack' }, h('h3', { text: tr('from_cat') }), h('div', { class: 'chips' }, ...inhChips)));
   };
@@ -150,7 +174,14 @@ export async function open(id) {
       h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => dlg().close() }, text: tr('cancel') }),
       manual ? null : save));
   paintTags();
-  shell(tr('title'), head, form, tagBox, tagStatus);
+  // Worth it?: spending rows only, flag worth_it. Saves at once; a failed save puts the old value back.
+  const worthBox = isOn('worth_it') && SPEND_KINDS.includes(row.kind) ? h('div', { class: 'stack' }, h('h3', { text: tr('worth') }),
+    ratingToggle({ value: row.worth_it, label: tr('worth'), yes: tr('worth_yes'), no: tr('worth_no'), onChange: async v => {
+      const { data, error } = await db.from('transactions').update({ worth_it: v }).eq('id', id).select('id');
+      if (error || !data?.length) { tagStatus.textContent = tr('worth_fail'); throw new Error('worth_it'); }
+      tagStatus.textContent = tr('worth_saved'); dataChanged();
+    } }), h('p', { class: 'muted small', text: tr('worth_help') })) : null;
+  shell(tr('title'), head, form, tagBox, worthBox, tagStatus);
   openDialog(dlg());
 }
 

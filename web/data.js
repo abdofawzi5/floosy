@@ -46,7 +46,7 @@ export const monthRate = month => cache?.rates.find(r => r.month === month);
 
 // Feature flags: the only list of flags (the Settings > Features panel renders it). Keys match valid_features() in migration 012.
 export const FLAGS = {
-  checkin: { name: { en: 'Daily check-in', ar: 'تسجيل يومي' }, desc: { en: 'A short evening prompt to confirm today’s spending.', ar: 'سؤال قصير كل مساء لتأكيد مصروف اليوم.' } },
+  checkin: { name: { en: 'Weekly check-in', ar: 'المراجعة الأسبوعية' }, desc: { en: 'A short weekly review of your spending, with a streak.', ar: 'مراجعة أسبوعية قصيرة لمصروفك، مع سلسلة أسابيع.' } },
   worth_it: { name: { en: 'Worth it?', ar: 'هل تستحق؟' }, desc: { en: 'Mark a purchase as worth it or not, and see the totals.', ar: 'علّم المشتريات بأنها تستحق أو لا، وشاهد الإجماليات.' } },
   letter: { name: { en: 'Monthly letter', ar: 'رسالة الشهر' }, desc: { en: 'A short written summary of the month, shown on the 1st.', ar: 'ملخص مكتوب قصير للشهر، يظهر في أول الشهر.' } },
   sub_watch: { name: { en: 'Subscription watch', ar: 'مراقبة الاشتراكات' }, desc: { en: 'Flags price rises and subscriptions that look stopped.', ar: 'ينبّه إلى ارتفاع الأسعار والاشتراكات التي يبدو أنها توقفت.' } },

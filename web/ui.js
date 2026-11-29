@@ -96,11 +96,12 @@ export function categoryChip(cat, l = lang()) {
 }
 
 // tag: { name, name_ar, color, disabled }. Hand-added: filled, solid, tag icon. Inherited: outline, dashed, arrow icon + "From category X".
-export function tagChip(tag, { inherited = false, fromCategory = '' } = {}) {
+export function tagChip(tag, { inherited = false, fromCategory = '', ranged = false, outside = '' } = {}) {
   const from = inherited ? tr('tag_from', { c: fromCategory }) : '';
-  return withColor(h('span', { class: inherited ? 'tg inh' : 'tg', title: from || null },
+  return withColor(h('span', { class: inherited ? 'tg inh' : outside ? 'tg out' : 'tg', title: from || null },
     inherited ? inheritedIcon() : tagIcon(),
     h('span', { class: 'tn', text: lang() === 'ar' ? (tag.name_ar || tag.name) : tag.name }),
+    ranged && !outside && ico('calendar'), outside && ico('warn'), outside && h('span', { class: 'sr', text: outside }),
     tag.disabled && h('span', { class: 'off', text: tr('disabled') }),
     inherited && h('span', { class: 'sr', text: from })), tag.color, tag.color_hex);
 }
@@ -152,14 +153,14 @@ export function disclosure(btn, panel, { open = false, onToggle } = {}) {
 }
 
 // 087: toggle chips for choosing tags. tags: [{ id, name, ... }], selected: ids. onChange(Set of ids, toggledTag) after each click.
-export function tagToggles(tags, selected, onChange, { label } = {}) {
+export function tagToggles(tags, selected, onChange, { label, chipOpts } = {}) {
   const on = new Set(selected);
   return h('div', { class: 'chips', role: 'group', 'aria-label': label || null }, ...tags.map(g => {
     const b = h('button', { type: 'button', class: 'tgl', 'data-t': g.id, 'aria-pressed': String(on.has(g.id)), on: { click: () => {
       if (!on.delete(g.id)) on.add(g.id);
       b.setAttribute('aria-pressed', String(on.has(g.id)));
       onChange(new Set(on), g);
-    } } }, tagChip(g));
+    } } }, tagChip(g, chipOpts?.(g)));
     return b;
   }));
 }

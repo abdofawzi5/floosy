@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (small additions from an approved design)
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 126, 088 (last owner of transaction-detail.js), 139 (insights registry order)
 - **Can run in parallel with:** 135, 136, 147
 
@@ -27,4 +27,11 @@ Add 👍/👎 to the transaction detail dialog and a monthly "regret spending" c
 - Check-in screen logic.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Changed: web/dialogs/transaction-detail.js (Worth it? group via shared ratingToggle, spending rows only, flag worth_it, saves at once, revert on failure); new web/screens/regret.js (v_monthly_regret card); new web/screens/checkin-prompt.js (Overview prompt: due / continue / done, reuses checkin-calc.js); web/screens/overview-insights.js (+2 registry lines: checkin, worth_it); web/style.css (/* ---- 127 ---- */).
+- Checked: `node --check` on all changed JS. Flag off = module never imported, no query.
+- Regret card month: overview ctx has no month, so it is read from ctx.rows[0] (the picked month's rows); falls back to the current month. Not edited overview.js.
+- Not built (per manager): Transactions "Rating" filter and the "See these in Transactions" drill button; row chips in lists; regret card inside check-in summary (check-in screen is out of scope). Currency follows ctx.M.
+- Needs human: dialog toggle tap/clear, RTL, 375px, Overview prompt states, flag-off Network tab.
+
+### Follow-up (review 128 fixes)
+- Regret card now mounts in the check-in summary (regret.js got a `ctx.month` option; month = week end). SPEND_KINDS moved to web/rating.js (importers: checkin.js, checkin-calc.js, checkin-prompt.js, transaction-detail.js one line). summary() skips refunds in notWorthEgp like v_monthly_regret; selfCheck updated. Card ratingToggle now honours `busy` (throws so it reverts). node --check + selfCheck pass. Needs human click-through of summary regret card.

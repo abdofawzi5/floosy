@@ -4,10 +4,12 @@ import { h } from '../dom.js';
 import { isOn } from '../data.js';
 
 export const INSIGHTS = [
+  { flag: 'checkin', load: () => import('./checkin-prompt.js') },
   { flag: 'left_today', load: () => import('./left-today.js') },
   { flag: 'usd_view', load: () => import('./usd-view.js') },
   { flag: 'heatmap', load: () => import('./heatmap.js') },
   { flag: 'cash_check', load: () => import('./cash-check.js') },
+  { flag: 'worth_it', load: () => import('./regret.js') },
 ];
 
 // Returns the section, or null when no card is on (no heading, no spacing). A card that fails is skipped.
