@@ -2,7 +2,7 @@
 
 - **Role:** tester
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 025, 028, 029, 030 (and 034 if it adds `subscriptions-calc.js`)
 - **Can run in parallel with:** 031–036 (different files)
 - **Supersedes:** 010
@@ -24,4 +24,4 @@ Unit tests with Node's built-in test runner (no npm) for every pure module in `w
 - Browser or E2E tests, test frameworks.
 
 ## Result
-<!-- Filled by the agent when done. -->
+web/tests/*.test.mjs (7 files, 32 tests): format, overview-calc, chart trend+category, checkin-calc, tag-range-calc, cash-check splitCash/cashCheck, heatmap, left-today, sub-watch, sub-group. All criteria covered. `node --test web/tests/` 32/32 pass; mac-sync unittest 25 OK. Skipped: fees.js (other agent), color-utils/rating (DOM/no calc). No source bugs found. CLAUDE.md Test line updated.

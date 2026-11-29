@@ -10,7 +10,7 @@ Personal finance from bank SMS: a Mac script reads CIB/HSBC messages from macOS 
 - Resync everything: `python3 -I mac-sync/sync.py --full` (the database skips duplicates)
 - Dry run (no network): `python3 -I mac-sync/sync.py --dry-run`
 - Local HTML report: `python3 -I mac-sync/analyze.py` → `mac-sync/report.html`
-- Test: none yet
+- Test: `node --test web/tests/` · `python3 -I -m unittest discover mac-sync/tests` · `supabase/tests/rls_check.sql` and `supabase/tests/views_check.sql` (run in SQL)
 - DB migrations: `supabase/migrations/NNN_name.sql`, applied in order (Supabase MCP `apply_migration`)
 
 ## Where things are
