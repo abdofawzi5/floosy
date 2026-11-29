@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (touches auth redirect settings)
-- **Status:** todo
+- **Status:** blocked: owner step (deploy to a public host)
 - **Depends on:** 024 (deploy the skeleton first; redeploy after the screens)
 - **Can run in parallel with:** 025–038 (no shared files)
 - **Supersedes:** 011-deploy-static-host
@@ -25,3 +25,5 @@ Default host: Vercel static deploy of `web/` (no build command, output directory
 
 ## Result
 <!-- Filled by the agent when done. -->
+
+Blocked by the manager on 2026-11-29: deploying to a public host is an owner step under the brief's park rules. The owner needs to pick the host (planner default: Vercel static, output dir `web`), deploy, set the Supabase Auth Site URL and Redirect URLs, add the CSP and frame-ancestors headers, and record the URL here.

@@ -1183,3 +1183,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: reviewed web diff (shared dialog shell, 6 bug fixes), ran node --check, node --test, selfChecks
 - Result: approved, no critical or major; 2 minors in task files
 - Next: verifier
+
+## 2026-11-29 03:18 — verifier — 040 verify dashboard
+- Did: ran web + mac-sync tests, views_check.sql via Supabase MCP, signed-out REST curl, sync dry-run, marked 015-039 and 043-047.
+- Result: no fail. views_check 79/79 PASS; node 32/32; unittest 25 OK; REST 401 on transactions and tags. Blocked: 039 deploy, live sync, browser checks, rls_check.sql re-run (too large to send verbatim).
+- Next: owner runs rls_check.sql in SQL editor, deploys (039), runs real sync; apply 019.
