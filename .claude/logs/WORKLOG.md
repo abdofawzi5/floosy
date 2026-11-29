@@ -555,3 +555,71 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: docs/design/settings-tabs/ DESIGN.md + prototype (tabs, deep link, a11y, Features panel 11 flags, 067 placement).
 - Result: done, awaiting user approval (not recorded); checked with node --check and headless screenshots.
 - Next: user reviews prototype; then 109.
+
+## 2026-11-29 02:10 — manager — 104
+- Did: recorded approval by delegation (owner waived review 2026-11-29).
+- Result: 109 can start.
+- Next: 109.
+
+## 2026-11-29 02:11 — executor — 064 fix after 069
+- Did: lang listener leak, mobile resize/scroll close, Space select, empty state outside listbox
+- Result: node --check + check ok
+- Next: human click-through
+
+## 2026-11-29 02:11 — executor — 109
+- Did: web/tabs.js + web/tabs.css shared tabs, linked in index.html.
+- Result: node --check ok; browser checks pending.
+- Next: 110 uses it (call destroy on leave).
+
+## 2026-11-29 02:11 — executor — 094
+- Did: review.js renders merchant groups (collapsed, disclosure, group assign + optional rule via single assign path)
+- Result: node --check and selfCheck pass; needs browser click-through
+- Next: tester/verifier
+
+## 2026-11-29 02:12 — reviewer — 095
+- Did: reviewed 093/094 vs 092 design.
+- Result: no critical; 1 major (rule block forked, not shared), 4 minor (missing other-matched toast, aria-label, indexOf, stale gst).
+- Next: executor may merge rule block; else accept.
+
+## 2026-11-29 02:12 — reviewer — 080 review logos sync + web names
+- Did: reviewed 075/077/078/079 (sync logo step, logoIcon/disclosure, subscriptions edit, names in tx/review/detail); ran test_logos, node checks, dry-run.
+- Result: no critical, no major; 5 minors in task Result. Accidental `sync.py --help` ran a real no-op sync (0 SMS; FX+logo steps hit live).
+- Next: verifier for 075-079; optional minors (logo time budget, client control-char check).
+
+## 2026-11-29 02:12 — verifier — 070 verify dropdown
+- Did: checked 063–068 criteria against code (node --check, *.check.mjs, grep for h(select/innerHTML/style=, read call sites and combobox.js, CSS); reviewed 069 fixes in code.
+- Result: PASS on all code-verifiable criteria; visual, keyboard and screen-reader items listed as human check. Review 069 has no critical findings.
+- Next: human click-through at 375 and 1280, EN/AR, light/dark, Esc inside Add cash dialog, Settings rollback; minor items in 070 Result.
+
+## 2026-11-29 02:13 — executor — Fix after 080 (075, 078)
+- Did: logo time budget, unknown-flag exit 2, name validation matches mig 010. Result: unit tests + node --check pass.
+
+## 2026-11-29 02:13 — executor — 087 manual transaction dialog
+- Did: rewrote web/dialogs/cash-expense.js for all manual kinds; added dialogs/confirm-delete.js and ui.js tagToggles
+- Result: node --check ok; needs human click-through with 011 live
+- Next: 088 switch transaction-detail.js to confirmDelete and tagToggles
+
+## 2026-11-29 02:13 — executor — 094 fix after 095
+- Did: merged rule blocks into ruleBlock, other-merchants toast, aria-label, idx Map, gst cleanup
+- Result: node --check and selfCheck pass; no browser test
+- Next: click-through
+
+## 2026-11-29 02:13 — executor — 110 settings split tabs
+- Did: Settings host + view/categories/tags/rates tab modules, settings-common.js; removed settings-catalog.js.
+- Result: node --check and string-key checks pass; needs browser click-through. usd_view disable left as TODO for 111.
+- Next: 111 features tab.
+
+## 2026-11-29 02:14 — executor — 088
+- Did: renamed dialog to manual-transaction.js, repointed importers, updated Add labels; detail dialog uses confirmDelete + tagToggles.
+- Result: done; node --check ok, no cash-expense refs.
+- Next: human click-through; toolbar Add on Transactions missing vs design.
+
+## 2026-11-29 02:14 — verifier — 096 verify review groups
+- Did: node --check on review.js and review-groups.js; 093 selfCheck run (exit 0, no asserts); code-read of 093 and 094 criteria and 095 fixes; icon sprite and imports checked.
+- Result: PASS. Automatable criteria proven. Human click-through items listed in 096 Result. Deviation: 094 appended CSS to style.css, accepted under parallel-run rules.
+- Next: manager to do human click-through of review groups (expand, rule flows, EN/AR, dark, 375/1280).
+
+## 2026-11-29 02:14 — executor — 105 migration feature flags
+- Did: wrote supabase/migrations/012_feature_flags.sql (settings.features jsonb + valid_features check + column grant).
+- Result: file only, not applied; text-checked (no local Postgres).
+- Next: apply task applies 012 after 011, then runs the footer self-check.

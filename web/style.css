@@ -559,3 +559,19 @@ html.cb-lock{overflow:hidden}
 .hint{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--color-text-muted)}
 .hint svg.i{width:16px;height:16px;margin-block-start:3px;flex:none}
 .panel .skel{height:40px}
+
+/* ---- 094 ---- */
+.grp .head{align-items:center}
+.grp-toggle{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.grp-toggle .grow{flex:1;min-width:0;display:grid;gap:2px}
+.grp-toggle .merch{font-size:18px}
+.grp-toggle[aria-expanded="true"] .chev,[dir="rtl"] .grp-toggle[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.grp-members{padding-inline-start:12px;border-inline-start:2px solid var(--color-border)}
+.grp .rule .row{display:flex;gap:6px;align-items:center}
+
+/* ---- 087 ---- */
+.field[hidden]{display:none}
+
+/* ---- 110 ---- */
+.tabpanel>.card+.card{margin-top:16px}
+.tabpanel{margin-top:16px}

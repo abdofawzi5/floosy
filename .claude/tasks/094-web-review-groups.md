@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (needs human click-through)
 - **Depends on:** 093, 066 and 079 (both edit review.js first)
 - **Can run in parallel with:** 083, 084, 085, 086, 087
 
@@ -25,4 +25,13 @@ Render 093's groups in `web/screens/review.js` per the 092 design; group assign 
 - DB changes.
 
 ## Result
-<!-- Filled by the agent when done. -->
+Changed: web/screens/review.js (groups, group card, `assign(ids, cat, rule?)` now the single write path, old `saveRule` removed); CSS appended to web/style.css under `/* ---- 094 ---- */` (chevron, toggle, member rail; the task said review.js only, but CSP forbids inline style and parallel rules allow appended CSS).
+Checks: `node --check`, 093 `selfCheck()` passes. No browser.
+Skipped: toast line "N other merchants matched the rule too" (status line already warns before save); `rule()` single version not merged with the group rule block (group has its own checkbox/status).
+Needs human: expand/collapse, tri-state checkbox, rule validation messages, partial-failure chip, EN/AR, dark, 375/1280.
+
+### Fix after 095
+- MAJOR: `rule()` and group rule block merged into one `ruleBlock({g, st, uid, optional, extra})` in `web/screens/review.js`, used by `singleRule` and `groupCard` (single now also enforces the pattern matches the merchant).
+- Minors: "N other merchants matched the rule too" toast added (en/ar); group toggle aria-label = Show/Hide merchants + title + counts, updated on toggle; `items.indexOf` replaced by an `idx` Map built in `draw()`; group (and single) `gst` entry deleted after a successful rule save.
+- Not done: `layers` icon does not exist in the sprite (`web/index.html`), so the `list` icon stays.
+- Checks: `node --check web/screens/review.js`, 093 selfCheck pass. Needs human click-through of single and group rule flows.
