@@ -1168,3 +1168,18 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: Security and code review of web/ (node --check, node --test 32/32, CSP/innerHTML/secret/filter greps, grants 003-018 compared with every write, real-data shape scan of main...web-wave-2), triage of the build minors.
 - Result: 0 critical, 1 major (one-component rule: 7 dialog shells, 3 field helpers, banner copies; owner 080), about 30 minors; security checklist passes; config.js is publishable-key only, acceptable.
 - Next: executor fixes 080 (shared dialogShell/field/errorBanner in web/ui.js); the owner decides the transactions scope gap (126/128/129) and the non-web minors.
+
+## 2026-11-29 03:12 — executor — 173 shared dialog shell
+- Did: dialogHead/dialogShell/errorBanner/field moved into web/ui.js; 16 callers switched, local copies deleted (incl. app.js error copy -> stateError).
+- Result: node --check 17 files ok, node --test 32/32, 5 selfChecks ok; grep shows one copy each.
+- Next: human click-through of every dialog (Esc, focus, RTL, dark); reviewer.
+
+## 2026-11-29 03:13 — executor — 174
+- Did: 6 web bug minors from review 038
+- Result: done, tests pass
+- Next: browser click-through
+
+## 2026-11-29 03:14 — reviewer — 173+174
+- Did: reviewed web diff (shared dialog shell, 6 bug fixes), ran node --check, node --test, selfChecks
+- Result: approved, no critical or major; 2 minors in task files
+- Next: verifier

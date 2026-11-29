@@ -6,9 +6,9 @@ import { money, date, cairoToday } from '../format.js';
 import { categoryIcon, CATEGORY_ICONS } from '../icons.js';
 import { colorField } from '../color-field.js';
 import { openIconPicker } from '../dialogs/icon-picker.js';
-import { openDialog, toast, tagChip, dataChanged, stateError } from '../ui.js';
+import { openDialog, toast, tagChip, dataChanged, stateError, dialogShell, field, errorBanner } from '../ui.js';
 import { load, name, pickable, userCategories } from '../data.js';
-import { tr as ctr, dlg, colored, cut, activeLinks, must, failToast, shell, field, nameBlock, row, byDisabled } from './settings-common.js';
+import { tr as ctr, dlg, colored, cut, activeLinks, must, failToast, nameBlock, row, byDisabled } from './settings-common.js';
 
 const T = {
   en: { cats_t: 'Categories',
@@ -106,7 +106,7 @@ async function openCategory(cat, links) {
 
   const en = h('input', { id: 'c-en', class: 'input', dir: 'ltr', lang: 'en', maxlength: 40, autocomplete: 'off', value: cat?.name ?? '' });
   const ar = h('input', { id: 'c-ar', class: 'input', dir: 'rtl', lang: 'ar', maxlength: 40, autocomplete: 'off', value: cat?.name_ar ?? '' });
-  const bud = h('input', { id: 'c-bud', class: 'input', inputmode: 'decimal', autocomplete: 'off', dir: 'ltr', placeholder: '0.00', value: cat?.monthly_budget_egp != null ? Number(cat.monthly_budget_egp) : '' });
+  const bud = h('input', { id: 'c-bud', class: 'input', inputmode: 'decimal', autocomplete: 'off', dir: 'ltr', placeholder: '0.00', 'aria-describedby': 'c-bud-h', value: cat?.monthly_budget_egp != null ? Number(cat.monthly_budget_egp) : '' });
   const fEn = field('c-en', tr('n_en'), en), fAr = field('c-ar', tr('n_ar'), ar), fBud = field('c-bud', tr('f_bud'), bud, { help: tr('bud_h') });
 
   const preview = h('div', { class: 'cprev', 'aria-live': 'polite' });
@@ -177,7 +177,7 @@ async function openCategory(cat, links) {
     const q = edit ? db.from('categories').update(rec).eq('id', cat.id).select('id') : db.from('categories').insert(rec).select('id');
     const { data, error } = await q;
     saveBtn.disabled = false;
-    if (error || !data?.length) return status.replaceChildren(h('div', { class: 'notice err', role: 'alert' }, ico('warn'), h('p', { class: 'grow', text: tr('fail', { m: error?.message || '' }) })));
+    if (error || !data?.length) return status.replaceChildren(errorBanner(tr('fail', { m: error?.message || '' })));
     dlg().close();
     toast(tr(edit ? 'cat_saved' : 'cat_added', { n: nEn }));
     if (!edit && draft.size) { // a new category has no past: tags apply from now on
@@ -196,7 +196,7 @@ async function openCategory(cat, links) {
     h('div', { class: 'field' }, h('span', { class: 'lbl', id: 'ct-l', text: tr('ct') }), h('span', { class: 'help', text: `${tr('ct_h')} ${tr(edit ? 'ct_edit' : 'ct_new')}` }), tagBox),
     status,
     h('div', { class: 'dlg-f' }, h('button', { class: 'btn btn-secondary', type: 'button', text: tr('cancel'), on: { click: () => dlg().close() } }), saveBtn));
-  shell(tr(edit ? 'cat_edit' : 'cat_add'), form);
+  dialogShell(dlg(), tr(edit ? 'cat_edit' : 'cat_add'), form);
   refresh(); drawTags();
   openDialog(dlg());
 }

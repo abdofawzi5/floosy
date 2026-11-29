@@ -15,6 +15,8 @@ const T = {
 };
 const tr = (k, v) => t(T, k, v);
 
+let saveQueue = Promise.resolve(); // saves run one at a time so a quick second toggle cannot overwrite the first
+
 export async function render(el) {
   await load();
   if (!flagsAvailable()) {
@@ -26,7 +28,8 @@ export async function render(el) {
     const err = h('div', { class: 'err', role: 'alert', hidden: true });
     let sw;
     // Replaces the whole features object (owner update). Turning usd_view off also resets a USD default to EGP.
-    const save = async next => {
+    const save = next => { const run = saveQueue.then(() => write(next)); saveQueue = run.catch(() => {}); return run; };
+    const write = async next => {
       const prev = isOn(key);
       const { settings } = await load();
       const patch = { features: { ...settings.features, [key]: next } };

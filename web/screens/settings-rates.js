@@ -4,7 +4,7 @@ import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { monthLabel } from '../format.js';
 import { load } from '../data.js';
-import { bidi, toast, openDialog, dataChanged, stateError } from '../ui.js';
+import { bidi, toast, openDialog, dataChanged, stateError, dialogShell } from '../ui.js';
 
 const T = {
   en: { rates_t: 'Rates used (EGP per 1 USD)',
@@ -26,7 +26,6 @@ const T = {
     fail: 'Couldn’t save. Try again.',
     cancel: 'Cancel',
     save: 'Save',
-    close: 'Close',
     no_rates: 'No months yet.' },
   ar: { rates_t: 'الأسعار المستخدمة (جنيه لكل 1 دولار)',
     rates_h: 'إذا لم يكن للشهر سعر، يُستخدم أقرب سعر سابق وتُعلَّم أرقامه كتقديرية. وإذا لم يوجد سعر سابق، لا يمكن عرض الشهر بالدولار حتى تضيف سعرًا.',
@@ -47,7 +46,6 @@ const T = {
     fail: 'تعذّر الحفظ. حاول مرة أخرى.',
     cancel: 'إلغاء',
     save: 'حفظ',
-    close: 'إغلاق',
     no_rates: 'لا توجد أشهر بعد.' },
 };
 const tr = (k, v) => t(T, k, v);
@@ -74,10 +72,7 @@ function rateDialog(month, current, onDone) {
   h('div', { class: 'dlg-f' }, h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => dlg.close() }, text: tr('cancel') }),
     h('button', { class: 'btn btn-primary', type: 'submit', text: tr('save') })));
   const save = form.querySelector('[type=submit]');
-  dlg.replaceChildren(
-    h('div', { class: 'dlg-h' }, h('h2', { id: 'dlg-title', text: tr('dlg', { m }) }),
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('close'), on: { click: () => dlg.close() } }, ico('x'))),
-    h('div', { class: 'dlg-b' }, form));
+  dialogShell(dlg, tr('dlg', { m }), form);
   openDialog(dlg);
 }
 

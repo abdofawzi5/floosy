@@ -45,6 +45,31 @@ export function openDialog(dlg) {
   return dlg;
 }
 
+// The one dialog header: title + close button. The icon picker uses it alone; every other dialog goes through dialogShell.
+export const dialogHead = (dlg, title, { titleId = 'dlg-title' } = {}) =>
+  h('div', { class: 'dlg-h' }, h('h2', { id: titleId, text: title }),
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('close'), on: { click: () => dlg.close() } }, ico('x')));
+
+export const dialogShell = (dlg, title, ...body) => dlg.replaceChildren(dialogHead(dlg, title), h('div', { class: 'dlg-b' }, ...body));
+
+// The one error banner. action: an optional node (e.g. a retry button) shown under the message.
+export const errorBanner = (msg, { action } = {}) => h('div', { class: 'notice err', role: 'alert' }, ico('warn'),
+  action ? h('div', { class: 'grow' }, h('p', { text: msg }), action) : h('p', { class: 'grow', text: msg }));
+
+// The one labelled field with an inline error (warning icon + text). show(msg, target) marks target (default: control)
+// invalid and links the error; show('') clears it. Other aria-describedby ids on target are kept.
+export function field(id, label, control, { help, extra } = {}) {
+  const err = h('span', { class: 'err', id: `${id}-e`, role: 'alert', hidden: true }, ico('warn'), h('span'));
+  const show = (msg, target = control) => {
+    target.setAttribute('aria-invalid', String(!!msg));
+    const base = (target.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== `${id}-e`);
+    const ids = (msg ? [...base, `${id}-e`] : base).join(' ');
+    if (ids) target.setAttribute('aria-describedby', ids); else target.removeAttribute('aria-describedby');
+    err.hidden = !msg; err.lastChild.textContent = msg || '';
+  };
+  return { err, show, node: h('div', { class: 'field' }, label && h('label', { for: id, text: label }), control, extra, help && h('span', { class: 'help', id: `${id}-h`, text: help }), err) };
+}
+
 export const stateLoading = (container, { rows = 3 } = {}) =>
   container.replaceChildren(h('div', { class: 'stack', role: 'status', 'aria-label': tr('loading') },
     ...Array.from({ length: rows }, () => h('div', { class: 'skel' }))));

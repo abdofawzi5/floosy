@@ -3,11 +3,11 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { colorField } from '../color-field.js';
-import { openDialog, toast, dataChanged, stateError } from '../ui.js';
+import { openDialog, toast, dataChanged, stateError, dialogShell, field, errorBanner } from '../ui.js';
 import { load, name, userCategories, isOn } from '../data.js';
 import { cairoToday } from '../format.js';
 import { rangeError, days, status as rStatus, overlapping, fmtRange } from './tag-range-calc.js';
-import { tr as ctr, dlg, colored, cut, activeLinks, must, shell, field, nameBlock, row, byDisabled } from './settings-common.js';
+import { tr as ctr, dlg, colored, cut, activeLinks, must, nameBlock, row, byDisabled } from './settings-common.js';
 
 const T = {
   en: { tags_t: 'Tags',
@@ -118,19 +118,20 @@ async function openTag(tag, ranges = [], dated = false) {
     const { color, hex } = cf.value();
     if (dates) { const e = dateErr(); if (e) { showDates(); return (e === 'both' && from.value ? to : from).focus(); } }
     const rec = { name: nEn, name_ar: nAr, color, color_hex: hex };
+    const wasEdit = edit;
     saveBtn.disabled = true;
     const { data, error } = await (edit ? db.from('tags').update(rec).eq('id', tag.id).select('id') : db.from('tags').insert(rec).select('id'));
     if (!edit && !error && data?.length) { tag = { id: data[0].id }; edit = true; } // a retry after a range failure must not insert a second tag
     let rErr = null;
     if (!error && data?.length && dates) rErr = (await saveRange(data[0].id, mine, from.value, to.value)).error;
     saveBtn.disabled = false;
-    if (rErr || error || !data?.length) return status.replaceChildren(h('div', { class: 'notice err', role: 'alert' }, ico('warn'), h('p', { class: 'grow', text: tr('fail', { m: (rErr || error)?.message || '' }) })));
-    dlg().close(); toast(tr(edit ? 'tag_saved' : 'tag_added', { n: nEn })); dataChanged();
+    if (rErr || error || !data?.length) return status.replaceChildren(errorBanner(tr('fail', { m: (rErr || error)?.message || '' })));
+    dlg().close(); toast(tr(wasEdit ? 'tag_saved' : 'tag_added', { n: nEn })); dataChanged();
   });
   form.append(preview, fEn.node, fAr.node,
     h('div', { class: 'field' }, h('span', { class: 'lbl', id: 't-color-l', text: tr('f_color') }), cf.node),
     dates, status, h('div', { class: 'dlg-f' }, h('button', { class: 'btn btn-secondary', type: 'button', text: tr('cancel'), on: { click: () => dlg().close() } }), saveBtn));
-  shell(tr(edit ? 'tag_edit' : 'tag_add'), form);
+  dialogShell(dlg(), tr(edit ? 'tag_edit' : 'tag_add'), form);
   refresh(); openDialog(dlg());
 }
 

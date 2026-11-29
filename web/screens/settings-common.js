@@ -1,4 +1,4 @@
-// Shared by the Categories and Tags tabs (settings-categories.js, settings-tags.js): dialog shell, field, list row, enable/disable.
+// Shared by the Categories and Tags tabs (settings-categories.js, settings-tags.js): list row, enable/disable.
 import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
@@ -10,7 +10,6 @@ const T = {
   en: { edit: 'Edit',
     cancel: 'Cancel',
     save: 'Save',
-    close: 'Close',
     n_en: 'Name in English',
     n_ar: 'Name in Arabic',
     e_en: 'Enter the English name (up to 40 characters).',
@@ -23,7 +22,6 @@ const T = {
   ar: { edit: 'تعديل',
     cancel: 'إلغاء',
     save: 'حفظ',
-    close: 'إغلاق',
     n_en: 'الاسم بالإنجليزية',
     n_ar: 'الاسم بالعربية',
     e_en: 'أدخل الاسم بالإنجليزية (حتى 40 حرفًا).',
@@ -44,26 +42,6 @@ export const activeLinks = (links, today = cairoToday()) => links.filter(l => !l
 
 export const must = ({ error }) => { if (error) throw new Error(error.message); };
 export const failToast = (e, key = 'fail') => { console.error(e); toast(tr(key, { m: e.message })); };
-
-export function shell(title, ...body) {
-  dlg().replaceChildren(
-    h('div', { class: 'dlg-h' }, h('h2', { id: 'dlg-title', text: title }),
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('close'), on: { click: () => dlg().close() } }, ico('x'))),
-    h('div', { class: 'dlg-b' }, ...body));
-}
-
-// A labelled field with an inline error (warning icon + text). check() returns an error message or ''.
-export function field(id, label, control, { help } = {}) {
-  const err = h('span', { class: 'err', id: `${id}-e`, role: 'alert', hidden: true }, ico('warn'), h('span'));
-  const describe = [help && `${id}-h`].filter(Boolean).join(' ');
-  if (describe) control.setAttribute('aria-describedby', describe);
-  const show = msg => {
-    control.setAttribute('aria-invalid', String(!!msg));
-    control.setAttribute('aria-describedby', [describe, msg && `${id}-e`].filter(Boolean).join(' '));
-    err.hidden = !msg; err.lastChild.textContent = msg || '';
-  };
-  return { show, node: h('div', { class: 'field' }, h('label', { for: id, text: label }), control, help && h('span', { class: 'help', id: `${id}-h`, text: help }), err) };
-}
 
 export const nameBlock = (item, l = lang()) => {
   const other = l === 'ar' ? item.name : item.name_ar;

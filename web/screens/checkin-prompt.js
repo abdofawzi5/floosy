@@ -5,6 +5,7 @@ import { lang, t } from '../i18n.js';
 import { date } from '../format.js';
 import { weekWindow, streak, cairoDay } from './checkin-calc.js';
 import { SPEND_KINDS } from '../rating.js';
+import { errorBanner } from '../ui.js';
 
 const T = {
   en: { title: 'Weekly check-in', due: 'Due', ready: 'Your weekly check-in is ready', cont: 'Continue your check-in', left: '{n} left', n_tx: '{n} transactions', about: 'About 3 minutes',
@@ -21,7 +22,7 @@ export async function render(ctx) {
   const [tx, ck] = await Promise.all([
     db.from('v_transactions').select('id, occurred_at').in('kind', SPEND_KINDS).gte('occurred_at', lo).lt('occurred_at', hi),
     db.from('checkins').select('week_start').not('done_at', 'is', null).order('week_start', { ascending: false }).limit(60)]);
-  if (tx.error || ck.error) return sec(h('div', { class: 'notice err', role: 'alert' }, ico('warn'), h('p', { class: 'grow', text: tr('err') })));
+  if (tx.error || ck.error) return sec(errorBanner(tr('err')));
   const n = tx.data.filter(r => { const d = cairoDay(r.occurred_at); return d >= w.start && d <= w.end; }).length;
   const done = ck.data.map(r => r.week_start), s = streak(done, w.start);
   const streakEl = s > 0 && h('span', { class: 'streak' }, ico('sparkle'), h('span', { text: tr('streak', { n: s }) }));

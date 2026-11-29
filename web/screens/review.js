@@ -64,7 +64,7 @@ export async function render(container) {
     return { wrap: h('div', { class: 'pickwrap' }, cb), cb };
   };
   // Writes. Each reloads the list on success; the row vanishes with a toast, no undo.
-  const done = async msg => { dataChanged(); toast(msg); items = (await db.from('v_review').select('*')).data ?? []; sel.clear(); draw(); };
+  const done = async msg => { dataChanged(); toast(msg); const r = await db.from('v_review').select('*'); if (r.error) throw r.error; items = r.data; sel.clear(); draw(); };
   const guard = async fn => {
     if (busy) return; busy = true;
     try { await fn(); } catch { toast(tr('fail')); } finally { busy = false; }

@@ -3,7 +3,7 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, cairoToday, cairoNoon } from '../format.js';
-import { bidi, openDialog, toast, dataChanged, segmented, tagToggles } from '../ui.js';
+import { bidi, openDialog, dialogShell, field, errorBanner, toast, dataChanged, segmented, tagToggles } from '../ui.js';
 import { combobox } from '../combobox.js';
 import { confirmDelete } from './confirm-delete.js';
 import { load, pickable, userCategories, merchantName, category } from '../data.js';
@@ -25,7 +25,7 @@ const T = {
     hp_usd: 'Leave empty and the Mac sync adds the online rate for that day.', hp_other: 'There is no online rate for {c}. Type the rate to count this in your totals.',
     np_usd: 'Waiting for the online rate. It is not in your totals until the next Mac sync adds it. You can also type a rate now.',
     np_other: 'Waiting for a rate. It is not in your totals until you type one. {c} rates are never filled in automatically.',
-    choose: 'Choose…', save: 'Save', save_tags: 'Save tags', cancel: 'Cancel', close: 'Close', delete: 'Delete',
+    choose: 'Choose…', save: 'Save', save_tags: 'Save tags', cancel: 'Cancel', delete: 'Delete',
     added: 'Added. {t} {a}.', added_p: 'Added. {t} {a}. Waiting for a rate.', updated: 'Updated.', tags_saved: 'Tags saved.',
     del_q: 'Delete this transaction?', del_b: 'It will no longer count in your totals. This can’t be undone.', del_yes: 'Delete transaction', deleted: 'Deleted. {t} {a}.',
     fail: 'Couldn’t save. Nothing was changed. Try again.', fail_del: 'Couldn’t delete. Nothing was changed. Try again.', gone: 'This transaction can’t be changed any more.',
@@ -46,7 +46,7 @@ const T = {
     hp_usd: 'اتركه فارغًا وستضيف مزامنة الماك السعر الإلكتروني لذلك اليوم.', hp_other: 'لا يوجد سعر إلكتروني لـ {c}. اكتب السعر ليُحسب ضمن إجمالياتك.',
     np_usd: 'بانتظار السعر الإلكتروني. لا يدخل في إجمالياتك حتى تضيفه مزامنة الماك التالية. ويمكنك أيضًا كتابة سعر الآن.',
     np_other: 'بانتظار سعر. لا يدخل في إجمالياتك حتى تكتب واحدًا. أسعار {c} لا تُملأ تلقائيًا أبدًا.',
-    choose: 'اختر…', save: 'حفظ', save_tags: 'حفظ الوسوم', cancel: 'إلغاء', close: 'إغلاق', delete: 'حذف',
+    choose: 'اختر…', save: 'حفظ', save_tags: 'حفظ الوسوم', cancel: 'إلغاء', delete: 'حذف',
     added: 'تمت الإضافة. {t} {a}.', added_p: 'تمت الإضافة. {t} {a}. بانتظار السعر.', updated: 'تم التحديث.', tags_saved: 'تم حفظ الوسوم.',
     del_q: 'حذف هذه المعاملة؟', del_b: 'لن تُحسب بعد الآن ضمن إجمالياتك. لا يمكن التراجع عن ذلك.', del_yes: 'حذف المعاملة', deleted: 'تم الحذف. {t} {a}.',
     fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.', fail_del: 'تعذّر الحذف. لم يتغير شيء. حاول مرة أخرى.', gone: 'لم يعد بالإمكان تعديل هذه المعاملة.',
@@ -60,29 +60,6 @@ const KINDS = ['charge', 'refund', 'cash_expense', 'salary', 'xfer_in', 'xfer_ou
 const SPENDING = ['charge', 'refund', 'cash_expense'];
 const clean = s => s.replace(/,/g, '').trim();
 const catOpt = c => ({ value: c.id, label: c.name, labelAr: c.name_ar || c.name, icon: c.icon, color: c.color, colorHex: c.color_hex });
-
-function shell(title, ...body) {
-  dlg().replaceChildren(
-    h('div', { class: 'dlg-h' }, h('h2', { id: 'dlg-title', text: title }),
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('close'), on: { click: () => dlg().close() } }, ico('x'))),
-    h('div', { class: 'dlg-b' }, ...body));
-}
-
-function field(id, label, control, { help, extra } = {}) {
-  const err = h('span', { class: 'err', id: `${id}-e`, hidden: true }, ico('warn'), h('span'));
-  return { err, node: h('div', { class: 'field' }, label && h('label', { for: id, text: label }), control, extra, help && h('span', { class: 'help', id: `${id}-h`, text: help }), err) };
-}
-
-function setErr(input, err, msg) {
-  const id = input.id;
-  input.setAttribute('aria-invalid', String(!!msg));
-  const base = (input.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== `${id}-e`);
-  input.setAttribute('aria-describedby', (msg ? [...base, `${id}-e`] : base).join(' '));
-  if (!input.getAttribute('aria-describedby')) input.removeAttribute('aria-describedby');
-  err.hidden = !msg; err.lastChild.textContent = msg || '';
-}
-
-const banner = msg => h('div', { class: 'notice err', role: 'alert' }, ico('warn'), h('p', { class: 'grow', text: msg }));
 
 async function fetchRow(id) {
   const { data, error } = await db.from('transactions')
@@ -110,7 +87,7 @@ export async function open({ id, retry, prefill } = {}) {
     if (id) row = await fetchRow(id);
   } catch (e) {
     console.error(e);
-    shell(tr(id ? 'edit' : 'add'), banner(tr('fail')));
+    dialogShell(dlg(), tr(id ? 'edit' : 'add'), errorBanner(tr('fail')));
     openDialog(dlg());
     return;
   }
@@ -216,7 +193,7 @@ export async function open({ id, retry, prefill } = {}) {
   const fNote = field('c-note', tr('note'), note);
 
   paintCat(); paintCur();
-  const status = h('div', {}, retry && banner(tr('tag_fail')));
+  const status = h('div', {}, retry && errorBanner(tr('tag_fail')));
   const save = h('button', { class: 'btn btn-primary', type: 'submit', text: tr(retry ? 'save_tags' : 'save') });
   const spendKind = () => SPENDING.includes(kind.value);
 
@@ -230,18 +207,18 @@ export async function open({ id, retry, prefill } = {}) {
       status.replaceChildren(); save.disabled = true;
       const ok = await syncTags(id, saved, want);
       save.disabled = false;
-      if (!ok) { status.replaceChildren(banner(tr('tag_fail'))); return; }
+      if (!ok) { status.replaceChildren(errorBanner(tr('tag_fail'))); return; }
       dlg().close(); toast(tr('tags_saved')); dataChanged(); return;
     }
     const c = curCode(), a = clean(amt.value);
-    const checks = [[kind.trigger, fKind.err, !!kind.value, 'e_kind'], [acct.trigger, fAcct.err, !!acct.value, 'e_acct'],
-      ...(curSel === 'OTHER' ? [[code, fCode.err, /^[A-Z]{3}$/.test(c) && c !== 'EGP', 'e_code']] : []),
-      [amt, fAmt.err, AMOUNT.test(a) && Number(a) > 0, 'e_amount'],
-      [day, fDay.err, /^\d{4}-\d{2}-\d{2}$/.test(day.value) && day.value <= today, 'e_date'],
-      ...(curSel !== 'EGP' ? [[rate, fRate.err, rateOk(), 'e_rate']] : []),
-      [what, fWhat.err, what.value.trim().length > 0 && what.value.trim().length <= 120, 'e_what'],
-      [cat.trigger, fCat.err, !spendKind() || !!cat.value, 'e_cat']];
-    const bad = checks.filter(([inp, err, ok, k]) => (setErr(inp, err, ok ? '' : tr(k)), !ok));
+    const checks = [[kind.trigger, fKind, !!kind.value, 'e_kind'], [acct.trigger, fAcct, !!acct.value, 'e_acct'],
+      ...(curSel === 'OTHER' ? [[code, fCode, /^[A-Z]{3}$/.test(c) && c !== 'EGP', 'e_code']] : []),
+      [amt, fAmt, AMOUNT.test(a) && Number(a) > 0, 'e_amount'],
+      [day, fDay, /^\d{4}-\d{2}-\d{2}$/.test(day.value) && day.value <= today, 'e_date'],
+      ...(curSel !== 'EGP' ? [[rate, fRate, rateOk(), 'e_rate']] : []),
+      [what, fWhat, what.value.trim().length > 0 && what.value.trim().length <= 120, 'e_what'],
+      [cat.trigger, fCat, !spendKind() || !!cat.value, 'e_cat']];
+    const bad = checks.filter(([inp, f, ok, k]) => (f.show(ok ? '' : tr(k), inp), !ok));
     if (bad.length) { bad[0][0].focus(); return; }
 
     const full = { kind: kind.value, account_id: acct.value === 'cash' ? null : acct.value, currency: c, amount: Number(a).toFixed(2),
@@ -261,7 +238,7 @@ export async function open({ id, retry, prefill } = {}) {
     let rid = id;
     if (!row || Object.keys(rec).length) {
       const { data, error } = await (row ? db.from('transactions').update(rec).eq('id', id).select('id') : db.from('transactions').insert(rec).select('id'));
-      if (error || !data?.length) { if (error) console.error(error); save.disabled = false; status.replaceChildren(banner(tr('fail'))); return; }
+      if (error || !data?.length) { if (error) console.error(error); save.disabled = false; status.replaceChildren(errorBanner(tr('fail'))); return; }
       rid = data[0].id;
     }
     dataChanged();
@@ -278,12 +255,12 @@ export async function open({ id, retry, prefill } = {}) {
     id && !retry && h('button', { class: 'btn btn-danger', type: 'button', on: { click: () => askDelete(id, row, l) } }, ico('trash'), tr('delete')),
     h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => dlg().close() }, text: tr('cancel') }), save));
 
-  shell(tr(id ? 'edit' : 'add'), form);
+  dialogShell(dlg(), tr(id ? 'edit' : 'add'), form);
   openDialog(dlg());
 }
 
 function askDelete(id, row, l) {
-  const L = { title: tr('del_q'), body: tr('del_b'), yes: tr('del_yes'), cancel: tr('cancel'), close: tr('close'), fail: tr('fail_del'),
+  const L = { title: tr('del_q'), body: tr('del_b'), yes: tr('del_yes'), cancel: tr('cancel'), fail: tr('fail_del'),
     done: tr('deleted', { t: tr(`k_${row.kind}`), a: money(Number(row.amount), row.currency, l) }) };
   confirmDelete(id, { L, back: () => open({ id }),
     detail: h('p', { class: 'muted' }, bidi(money(Number(row.amount), row.currency, l)), ` · ${row.description}`) });

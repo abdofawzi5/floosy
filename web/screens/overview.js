@@ -83,7 +83,7 @@ function view({ month, row, prev, rows, days, review, summary, months, categorie
   const slot = fn => { const el = h('div', { class: 'full grid ov' }); try { fn(el, data); } catch { /* a chart failure must not break the totals */ } return el; };
 
   const ins = h('div', { class: 'full', hidden: true }); // insight cards (flag-gated); shown only if one renders
-  mountInsights({ isCur, today, dim, rows, categories, M: v => M(v) }).then(el => { if (el && ins.isConnected) { ins.hidden = false; ins.replaceChildren(el); } });
+  mountInsights({ isCur, today, dim, rows, categories, M: v => M(v) }).then(el => { if (el && ins.isConnected) { ins.hidden = false; ins.replaceChildren(el); } }).catch(() => {});
 
   return h('div', { class: 'grid ov' },
     h('section', { class: 'card hero', 'aria-labelledby': 'ov-spent' },

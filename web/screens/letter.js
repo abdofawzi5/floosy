@@ -3,7 +3,7 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { monthLabel, prevMonth, date } from '../format.js';
-import { monthPicker } from '../ui.js';
+import { monthPicker, errorBanner } from '../ui.js';
 
 const T = {
   en: { title: 'Monthly letter', loading: 'Loading', err: 'Could not load the letter', retry: 'Try again', none: 'No letter for {m} yet',
@@ -25,11 +25,14 @@ export async function render(ctx) {
   const now = ctx.today.slice(0, 7);
   const sec = h('section', { class: 'card insight letter', 'aria-labelledby': 'in-letter' });
   const body = h('div', { class: 'ltr-body' });
+  let seq = 0;
   async function show(month) {
+    const mine = ++seq;
     body.replaceChildren(h('p', { class: 'muted', role: 'status', text: tr('loading') }));
     const { data, error } = await db.from('monthly_letters').select('lang, body, created_at').eq('month', `${month}-01`);
-    if (error) return body.replaceChildren(h('div', { class: 'notice err', role: 'alert' }, ico('warn'), h('div', { class: 'grow' }, h('p', { text: tr('err') }),
-      h('button', { class: 'btn btn-secondary', type: 'button', text: tr('retry'), on: { click: () => show(month) } }))));
+    if (mine !== seq) return; // a newer month was picked while this loaded
+    if (error) return body.replaceChildren(errorBanner(tr('err'), {
+      action: h('button', { class: 'btn btn-secondary', type: 'button', text: tr('retry'), on: { click: () => show(month) } }) }));
     const row = data.find(r => r.lang === lang()) ?? data[0];
     const m = monthLabel(month, lang());
     if (row) {

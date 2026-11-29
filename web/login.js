@@ -1,6 +1,7 @@
 import { h, ico, logo } from './dom.js';
 import { t, lang } from './i18n.js';
 import { signIn } from './api.js';
+import { errorBanner } from './ui.js';
 
 const T = {
   en: {
@@ -49,7 +50,7 @@ export function renderLogin(root, tools) {
   } } },
     h('div', { class: 'field' }, h('label', { for: 'em', text: tr('email') }), input, h('span', { class: 'help', id: 'em-h', text: tr('help') }), errSpan), btn);
 
-  const fail = h('div', { class: 'notice err', role: 'alert' }, ico('warn'), h('p', { class: 'grow', text: tr('fail') }));
+  const fail = errorBanner(tr('fail'));
   root.replaceChildren(h('div', { class: 'login' },
     h('div', { class: 'brand' }, logo(), lang() === 'ar' ? h('span', { lang: 'ar', text: 'فلوسي' }) : h('span', { class: 'lat', text: 'floosy' })),
     h('div', { class: 'login-c' }, h('h1', { text: tr('title') }), h('p', { class: 'muted', text: tr('sub') })),

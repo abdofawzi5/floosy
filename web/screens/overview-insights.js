@@ -17,7 +17,7 @@ export const INSIGHTS = [
 // Returns the section, or null when no card is on (no heading, no spacing). A card that fails is skipped.
 export async function mountInsights(ctx) {
   const cards = await Promise.all(INSIGHTS.filter(i => isOn(i.flag)).map(async i => {
-    try { return (await i.load()).render(ctx); } catch { return null; }
+    try { return await (await i.load()).render(ctx); } catch { return null; }
   }));
   const shown = cards.filter(Boolean);
   return shown.length ? h('div', { class: 'insights' }, ...shown) : null;

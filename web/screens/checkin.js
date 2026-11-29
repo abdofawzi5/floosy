@@ -4,7 +4,7 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date, cairoToday } from '../format.js';
-import { bidi, stateLoading, stateEmpty, stateError, toast, dataChanged, categoryChip, tagToggles } from '../ui.js';
+import { bidi, errorBanner, stateLoading, stateEmpty, stateError, toast, dataChanged, categoryChip, tagToggles } from '../ui.js';
 import { combobox } from '../combobox.js';
 import { ratingToggle, SPEND_KINDS } from '../rating.js';
 import { load, category, tag, isOn, pickable, userCategories, merchantName } from '../data.js';
@@ -103,7 +103,7 @@ export async function render(container) {
     if (busy) return; busy = true; node().querySelector('.ci-err')?.remove();
     try { await fn(...a); } catch (e) {
       console.error(e);
-      node().append(h('div', { class: 'notice err ci-err', role: 'alert' }, ico('warn'), h('p', { class: 'grow', text: tr('fail') })));
+      const b = errorBanner(tr('fail')); b.classList.add('ci-err'); node().append(b);
     } finally { busy = false; }
   };
 

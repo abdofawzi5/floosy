@@ -3,7 +3,7 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang } from '../i18n.js';
 import { money, date } from '../format.js';
-import { bidi } from '../ui.js';
+import { bidi, errorBanner } from '../ui.js';
 import { open as openAdd } from '../dialogs/manual-transaction.js';
 import { cashCheck, splitCash } from './cash-check-calc.js';
 
@@ -45,7 +45,7 @@ export async function render(ctx) {
   const sec = (...kids) => h('section', { class: 'card insight full cash-check', 'aria-labelledby': 'in-cash' }, h('h2', { id: 'in-cash', tabindex: '-1', text: tr('title') }), ...kids);
   const since = new Date(Date.parse(`${ctx.today}T00:00:00Z`) - 92 * 864e5).toISOString();
   const { data, error } = await db.from('v_transactions').select('id, kind, occurred_at, amount_egp').in('kind', ['atm', 'cash_expense']).gte('occurred_at', since);
-  if (error) return sec(h('div', { class: 'notice err', role: 'alert' }, ico('warn'), h('p', { class: 'grow', text: tr('err') })));
+  if (error) return sec(errorBanner(tr('err')));
   const { withdrawals, expenses, pending } = splitCash(data.map(r => ({ id: r.id, kind: r.kind, day: cairoDay(new Date(r.occurred_at)), egp: r.amount_egp == null ? null : Number(r.amount_egp) })));
   const r = cashCheck(withdrawals, expenses, ctx.today);
 

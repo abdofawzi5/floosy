@@ -2,17 +2,17 @@
 // The 16 Suggested icons are bundled; the Lucide library loads lazily (icon-lib.js).
 import { h, ico } from '../dom.js';
 import { lang, t } from '../i18n.js';
-import { openDialog } from '../ui.js';
+import { openDialog, dialogHead, errorBanner } from '../ui.js';
 import { CATEGORY_ICONS, categoryIcon } from '../icons.js';
 import { loadLibrary, searchIcons, libName } from '../icon-lib.js';
 
 const T = {
-  en: { title: 'Choose an icon', close: 'Close', search: 'Search icons', ph: 'Search, for example food', help: 'Search uses English words and tags.', clear: 'Clear search',
+  en: { title: 'Choose an icon', search: 'Search icons', ph: 'Search, for example food', help: 'Search uses English words and tags.', clear: 'Clear search',
     sug: 'Suggested', all: 'All icons', res: 'Results', loading: 'Loading icons…', partial: 'Only the suggested icons are searched until the full library loads.',
     fail: 'Couldn’t load more icons. Check your connection.', retry: 'Retry', none: 'No icons match', none_h: 'Try another word, such as food or car.',
     n_all: '{n} icons', n_q: 'Showing {n} for “{q}”', more: 'Keep typing to narrow the list.', selected: 'Selected: {n}',
     utensils: 'Food', cart: 'Cart', car: 'Car', zap: 'Bills', heart: 'Health', bag: 'Shopping', sub: 'Subscriptions', terminal: 'Terminal', calendar: 'Calendar', gift: 'Gift', home: 'Home', plane: 'Travel', book: 'Education', coffee: 'Coffee', phone: 'Phone', card: 'Card' },
-  ar: { title: 'اختر أيقونة', close: 'إغلاق', search: 'بحث في الأيقونات', ph: 'ابحث، مثلًا food', help: 'يعتمد البحث على كلمات ووسوم إنجليزية.', clear: 'مسح البحث',
+  ar: { title: 'اختر أيقونة', search: 'بحث في الأيقونات', ph: 'ابحث، مثلًا food', help: 'يعتمد البحث على كلمات ووسوم إنجليزية.', clear: 'مسح البحث',
     sug: 'مقترحة', all: 'كل الأيقونات', res: 'النتائج', loading: 'جارٍ تحميل الأيقونات…', partial: 'يشمل البحث الأيقونات المقترحة فقط حتى تكتمل المكتبة.',
     fail: 'تعذّر تحميل المزيد من الأيقونات. تحقق من اتصالك.', retry: 'إعادة المحاولة', none: 'لا توجد أيقونات مطابقة', none_h: 'جرّب كلمة أخرى مثل food أو car.',
     n_all: '{n} أيقونة', n_q: 'عرض {n} لـ «{q}»', more: 'اكتب أكثر لتضييق القائمة.', selected: 'المحددة: {n}',
@@ -55,6 +55,7 @@ export function openIconPicker({ current, onPick, trigger } = {}) {
   };
   const cells = () => [...body.querySelectorAll('.ip-cell')];
   const rove = el => { cells().forEach(c => c.setAttribute('tabindex', c === el ? '0' : '-1')); };
+  const retryBtn = () => h('button', { class: 'btn btn-secondary', type: 'button', text: tr('retry'), on: { click: fetchLib } });
 
   function render() {
     const q = state.q.trim().toLowerCase(), ready = state.status === 'ready';
@@ -67,8 +68,7 @@ export function openIconPicker({ current, onPick, trigger } = {}) {
         const rest = Object.keys(state.lib).sort().filter(k => !SUG_BY_LIB[k]);
         parts.push(group(tr('all'), rest.slice(0, BROWSE), rest.length > BROWSE && h('p', { class: 'muted', text: tr('more') })));
       } else if (state.status === 'error') {
-        parts.push(h('div', { class: 'notice err', role: 'alert' }, ico('warn'), h('div', { class: 'grow' }, h('p', { text: tr('fail') }),
-          h('button', { class: 'btn btn-secondary', type: 'button', text: tr('retry'), on: { click: fetchLib } }))));
+        parts.push(errorBanner(tr('fail'), { action: retryBtn() }));
       } else {
         parts.push(h('section', { class: 'ip-sec' }, h('h3', { text: tr('all') }), h('div', { class: 'ip-grid' }, ...Array.from({ length: 12 }, () => h('div', { class: 'ip-cell skel' })))));
       }
@@ -80,7 +80,7 @@ export function openIconPicker({ current, onPick, trigger } = {}) {
       else parts.push(h('div', { class: 'empty' }, h('h3', { text: tr('none') }), h('p', { class: 'muted', text: tr('none_h') }),
         h('button', { class: 'btn btn-secondary', type: 'button', text: tr('clear'), on: { click: () => setQuery('') } })));
       if (!ready) parts.push(state.status === 'error'
-        ? h('div', { class: 'notice err', role: 'alert' }, ico('warn'), h('div', { class: 'grow' }, h('p', { text: tr('fail') }), h('button', { class: 'btn btn-secondary', type: 'button', text: tr('retry'), on: { click: fetchLib } })))
+        ? errorBanner(tr('fail'), { action: retryBtn() })
         : h('p', { class: 'muted', text: tr('partial') }));
       count.textContent = tr('n_q', { n: vals.length, q: state.q.trim() });
     }
@@ -115,8 +115,7 @@ export function openIconPicker({ current, onPick, trigger } = {}) {
   body.addEventListener('mouseleave', () => showSel(null));
 
   dlg.append(
-    h('div', { class: 'dlg-h' }, h('h2', { id: 'ip-title', text: tr('title') }),
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('close'), on: { click: () => dlg.close() } }, ico('x'))),
+    dialogHead(dlg, tr('title'), { titleId: 'ip-title' }),
     h('div', { class: 'ip-search' }, h('div', { class: 'ip-in' }, input, clearBtn), h('span', { class: 'help muted', id: 'ip-h', text: tr('help') }), count),
     body, foot);
   dlg.addEventListener('close', () => { clearTimeout(timer); dlg.remove(); if (trigger?.isConnected) trigger.focus(); });

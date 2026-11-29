@@ -4,6 +4,7 @@ import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { cairoMonth, monthLabel } from '../format.js';
 import { categoryIcon } from '../icons.js';
+import { errorBanner } from '../ui.js';
 import { name, palVar } from '../data.js';
 
 const T = {
@@ -20,7 +21,7 @@ export async function render(ctx) {
   const m = monthLabel(month, lang());
   const sec = (...kids) => h('section', { class: 'card insight regret', 'aria-labelledby': 'in-regret' }, h('h2', { id: 'in-regret', text: tr('title') }), ...kids);
   const { data, error } = await db.from('v_monthly_regret').select('category_id, regret_egp, tx_count').eq('month', month);
-  if (error) return sec(h('div', { class: 'notice err', role: 'alert' }, ico('warn'), h('p', { class: 'grow', text: tr('err') })));
+  if (error) return sec(errorBanner(tr('err')));
   const list = data.map(r => ({ ...r, v: Number(r.regret_egp) || 0, cat: ctx.categories.find(c => c.id === r.category_id) })).sort((a, b) => b.v - a.v);
   if (!list.length) return sec(h('div', { class: 'chart-empty' }, ico('over'), h('div', {}, h('p', {}, h('strong', { text: tr('empty', { m }) })), h('p', { class: 'small', text: tr('empty_b') }))));
   const top = list[0].v || 1;

@@ -3,7 +3,7 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, rate as fmtRate, date } from '../format.js';
-import { bidi, openDialog, toast, dataChanged, tagChip, categoryChip, chip, tagToggles } from '../ui.js';
+import { bidi, openDialog, dialogShell, errorBanner, toast, dataChanged, tagChip, categoryChip, chip, tagToggles } from '../ui.js';
 import { confirmDelete } from './confirm-delete.js';
 import { combobox } from '../combobox.js';
 import { ratingToggle } from '../rating.js';
@@ -14,7 +14,7 @@ import { cairoToday } from '../format.js';
 import { load, category, tag, isOn, pickable, userCategories, merchantName } from '../data.js';
 
 const T = {
-  en: { title: 'Transaction', cat: 'Category', auto: 'Automatic', note: 'Note (optional)', save: 'Save', cancel: 'Cancel', close: 'Close',
+  en: { title: 'Transaction', cat: 'Category', auto: 'Automatic', note: 'Note (optional)', save: 'Save', cancel: 'Cancel',
     saved: 'Saved.', fail: 'Couldn’t save. Nothing was changed. Try again.', load_fail: 'Couldn’t load this transaction.',
     usd: 'USD amount', rate: 'Rate', egp: 'EGP amount', src: 'Rate source', src_api: 'Online rate', src_manual: 'By hand',
     pending_h: 'Waiting for a rate. It is not in your totals yet.', rate_in: 'EGP per 1 USD', preview: 'EGP amount: {a}',
@@ -24,7 +24,7 @@ const T = {
     del_yes: 'Delete expense', deleted: 'Deleted. Cash expense {a}.', fail_del: 'Couldn’t delete. Nothing was changed. Try again.',
     worth: 'Worth it?', worth_yes: 'Worth it', worth_no: 'Not worth it', worth_help: 'Only you see this. It never changes totals.', worth_saved: 'Saved', worth_fail: 'Couldn’t save the rating. Try again.',
     sugg: 'This purchase falls within “{n}” ({r}).', add: 'Add “{n}”', outside: 'Outside its dates ({r})' },
-  ar: { title: 'المعاملة', cat: 'التصنيف', auto: 'تلقائي', note: 'ملاحظة (اختياري)', save: 'حفظ', cancel: 'إلغاء', close: 'إغلاق',
+  ar: { title: 'المعاملة', cat: 'التصنيف', auto: 'تلقائي', note: 'ملاحظة (اختياري)', save: 'حفظ', cancel: 'إلغاء',
     saved: 'تم الحفظ.', fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.', load_fail: 'تعذّر تحميل هذه المعاملة.',
     usd: 'المبلغ بالدولار', rate: 'السعر', egp: 'المبلغ بالجنيه', src: 'مصدر السعر', src_api: 'سعر إلكتروني', src_manual: 'يدوي',
     pending_h: 'بانتظار سعر. لم تُحتسب في الإجماليات بعد.', rate_in: 'جنيه لكل 1 دولار', preview: 'المبلغ بالجنيه: {a}',
@@ -37,16 +37,8 @@ const T = {
 };
 const tr = (k, v) => t(T, k, v);
 const dlg = () => document.getElementById('dlg');
-const banner = msg => h('div', { class: 'notice err', role: 'alert' }, ico('warn'), h('p', { class: 'grow', text: msg }));
 const tagName = g => (lang() === 'ar' && g.name_ar) || g.name;
 const RATE = /^\d+(\.\d{1,6})?$/;
-
-function shell(title, ...body) {
-  dlg().replaceChildren(
-    h('div', { class: 'dlg-h' }, h('h2', { id: 'dlg-title', text: title }),
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('close'), on: { click: () => dlg().close() } }, ico('x'))),
-    h('div', { class: 'dlg-b' }, ...body));
-}
 
 const fetchRow = async id => {
   const { data, error } = await db.from('v_transactions').select('*').eq('id', id).maybeSingle();
@@ -58,7 +50,7 @@ export async function open(id) {
   let row;
   let allTags;
   try { ({ tags: allTags } = await load()); row = await fetchRow(id); } catch (e) {
-    shell(tr('title'), banner(e.message || tr('load_fail'))); openDialog(dlg()); return;
+    dialogShell(dlg(), tr('title'), errorBanner(e.message || tr('load_fail'))); openDialog(dlg()); return;
   }
   const manual = row.source === 'manual', foreign = row.currency !== 'EGP', pending = foreign && row.fx_rate == null;
   const l = lang();
@@ -157,7 +149,7 @@ export async function open(id) {
     status.replaceChildren(); save.disabled = true;
     const { data, error } = await db.from('transactions').update(rec).eq('id', id).select('id');
     save.disabled = false;
-    if (error || !data?.length) { status.replaceChildren(banner(error?.message || tr('fail'))); return; }
+    if (error || !data?.length) { status.replaceChildren(errorBanner(error?.message || tr('fail'))); return; }
     dlg().close(); toast(tr('saved')); dataChanged();
   } } });
 
@@ -181,12 +173,12 @@ export async function open(id) {
       if (error || !data?.length) { tagStatus.textContent = tr('worth_fail'); throw new Error('worth_it'); }
       tagStatus.textContent = tr('worth_saved'); dataChanged();
     } }), h('p', { class: 'muted small', text: tr('worth_help') })) : null;
-  shell(tr('title'), head, form, tagBox, worthBox, tagStatus);
+  dialogShell(dlg(), tr('title'), head, form, tagBox, worthBox, tagStatus);
   openDialog(dlg());
 }
 
 function askDelete(id, row) {
-  const L = { title: tr('del_q'), body: tr('del_b'), yes: tr('del_yes'), cancel: tr('cancel'), close: tr('close'), fail: tr('fail_del'),
+  const L = { title: tr('del_q'), body: tr('del_b'), yes: tr('del_yes'), cancel: tr('cancel'), fail: tr('fail_del'),
     done: tr('deleted', { a: money(Number(row.amount), row.currency, lang()) }) };
   confirmDelete(id, { L, back: () => open(id), detail: h('p', { class: 'muted' }, bidi(money(Number(row.amount), row.currency, lang())), ` · ${row.description ?? ''}`) });
 }

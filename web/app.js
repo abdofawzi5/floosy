@@ -4,17 +4,18 @@ import { t, lang, setLang } from './i18n.js';
 import { load, isOn } from './data.js';
 import { applyTheme, effectiveTheme, setTheme } from './prefs.js';
 import { renderLogin } from './login.js';
+import { stateError } from './ui.js';
 
 const T = {
   en: {
     over: 'Overview', tx: 'Transactions', review: 'Review', subs: 'Subscriptions', checkin: 'Check-in', settings: 'Settings', add: 'Add transaction', out: 'Sign out',
     toDark: 'Switch to dark theme', toLight: 'Switch to light theme', langBtn: 'العربية', langAria: 'Switch to Arabic', main: 'Main',
-    errTitle: 'Couldn’t load this screen', errBody: 'Check your connection and try again.', retry: 'Try again', loading: 'Loading',
+    loading: 'Loading',
   },
   ar: {
     over: 'نظرة عامة', tx: 'المعاملات', review: 'المراجعة', subs: 'الاشتراكات', checkin: 'المراجعة الأسبوعية', settings: 'الإعدادات', add: 'إضافة معاملة', out: 'تسجيل الخروج',
     toDark: 'التبديل إلى المظهر الداكن', toLight: 'التبديل إلى المظهر الفاتح', langBtn: 'EN', langAria: 'التبديل إلى الإنجليزية', main: 'القائمة الرئيسية',
-    errTitle: 'تعذّر تحميل هذه الشاشة', errBody: 'تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.', retry: 'حاول مرة أخرى', loading: 'جارٍ التحميل',
+    loading: 'جارٍ التحميل',
   },
 };
 const tr = k => t(T, k);
@@ -86,9 +87,7 @@ async function renderScreen(name, params) {
     await mod.render(box, params);
   } catch (e) {
     console.error(e);
-    box.replaceChildren(h('div', { class: 'notice err', role: 'alert' }, ico('warn'), h('div', { class: 'grow' },
-      h('h2', { text: tr('errTitle') }), h('p', { text: tr('errBody') }),
-      h('div', { class: 'acts' }, h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => renderScreen(name, params) } }, tr('retry'))))));
+    stateError(box, { onRetry: () => renderScreen(name, params) });
   }
 }
 
