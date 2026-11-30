@@ -1203,3 +1203,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: [0-9]{6}; refuse userinfo/fragment links; 6 more tests; ARCHITECTURE login lines 34/132/133.
 - Result: 42 tests OK; GoTrue shape confirmed by manager fetch.
 - Next: owner signs in once with a pasted link.
+
+## 2026-11-30 05:21 — manager — 175 live sign-in
+- Did: diagnosed two 403s (ClipBook link preview used up the token); owner signed in with a pasted link.
+- Result: session saved, authenticated read OK.
+- Next: MCP live runs unblocked; optionally sign out other sessions.
