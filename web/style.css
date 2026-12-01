@@ -55,7 +55,7 @@ svg.pv{transform:scaleX(-1)}[dir="rtl"] svg.pv{transform:none}
   background:transparent;border-radius:var(--r-md);cursor:pointer;color:var(--color-text);gap:4px;font-weight:600}
 .icon-btn:hover{background:var(--muted-bg)}
 .icon-btn.bordered{border-color:var(--input-border)}
-.tabs{position:fixed;inset-inline:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);
+.tabs{position:fixed;inset-inline:0;bottom:0;z-index:20;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
   background:var(--color-surface);border-block-start:1px solid var(--color-border);min-height:var(--tabbar-h);padding-bottom:env(safe-area-inset-bottom)}
 .tabs a,.nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:var(--tabbar-h);
   color:var(--color-text-muted);text-decoration:none;font-size:12px;font-weight:500;position:relative}
@@ -703,6 +703,8 @@ button.lrow{cursor:pointer}button.lrow:hover{background:var(--tint)}
 .mrow.dim .lrow{opacity:.6}
 .mtools{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.mtools .search{flex:1 1 14rem}.mtools .cb{min-width:14rem}
 @media (min-width:900px){.mrow-acts{padding-block:0}}
-.tabs a{font-size:11px}
+.tabs a{font-size:11px;flex:1 0 84px;padding-inline:4px}
+.tabs::-webkit-scrollbar{display:none}
+.tags{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .mm-sum{display:grid;padding:0}.mm-r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 12px;border-block-start:1px solid var(--color-border)}
 .mm-r:first-child{border-block-start:0}.mm-r bdi{font-weight:600;overflow-wrap:anywhere}.mm-r .muted{margin-inline-start:auto}.mm-total{background:var(--color-surface-2,var(--color-surface));font-weight:600}

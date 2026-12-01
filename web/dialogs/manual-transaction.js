@@ -9,10 +9,10 @@ import { combobox } from '../combobox.js';
 import { confirmDelete, deleteWithUndo } from './confirm-delete.js';
 import { open as openMerchant } from './merchant-edit.js';
 import { bankRecord } from './edit-calc.js';
-import { load, pickable, userCategories, merchantName, category, rowLabel } from '../data.js';
+import { load, pickable, userCategories, merchantName, category, rowLabel, accountName } from '../data.js';
 
 const T = {
-  en: { add: 'Add transaction', edit: 'Edit transaction', kind: 'Type', acct: 'Account', cash: 'Cash', cur: 'Currency', other: 'Other', code: 'Currency code (3 letters)',
+  en: { add: 'Add transaction', edit: 'Edit transaction', kind: 'Type', acct: 'Account', cur: 'Currency', other: 'Other', code: 'Currency code (3 letters)',
     amount: 'Amount ({c})', date: 'Date', rate: 'EGP per 1 {c}', what: 'Where or what', what_h: 'For example, Corner shop or Taxi.',
     merch: 'Merchant (optional)', no_merch: 'No merchant', merch_h: 'Pick a saved merchant. Its name is the title unless you add a description. New merchants are not created here.',
     cat: 'Category', cat_opt: 'Category (optional)', cat_def: 'Default for this type', tags: 'Tags (optional)', note: 'Note (optional)',
@@ -41,7 +41,7 @@ const T = {
     hidden_n: 'This transaction is hidden. It is not in any list or total.', hide_q: 'Hide this transaction?',
     hide_b: 'It leaves every list, chart and total. It is not deleted, and a new sync will not bring it back. Find it under Transactions, Hidden.',
     hide_yes: 'Hide transaction', hidden_t: 'Hidden. Find it under Transactions, Hidden.', unhidden: 'Unhidden. It counts again.', fail_hide: 'Couldn’t hide. Nothing was changed. Try again.', fail_unhide: 'Couldn’t unhide. Nothing was changed. Try again.' },
-  ar: { add: 'إضافة معاملة', edit: 'تعديل معاملة', kind: 'النوع', acct: 'الحساب', cash: 'نقدي', cur: 'العملة', other: 'أخرى', code: 'رمز العملة (3 أحرف)',
+  ar: { add: 'إضافة معاملة', edit: 'تعديل معاملة', kind: 'النوع', acct: 'الحساب', cur: 'العملة', other: 'أخرى', code: 'رمز العملة (3 أحرف)',
     amount: 'المبلغ ({c})', date: 'التاريخ', rate: 'جنيه لكل 1 {c}', what: 'أين أو ماذا', what_h: 'مثلًا: بقالة الحي أو تاكسي.',
     merch: 'التاجر (اختياري)', no_merch: 'بدون تاجر', merch_h: 'اختر تاجرًا محفوظًا. اسمه هو العنوان ما لم تضف وصفًا. لا تُنشأ تجار جدد هنا.',
     cat: 'التصنيف', cat_opt: 'التصنيف (اختياري)', cat_def: 'الافتراضي لهذا النوع', tags: 'الوسوم (اختياري)', note: 'ملاحظة (اختياري)',
@@ -132,8 +132,8 @@ export async function open({ id, retry, prefill } = {}) {
     } });
   kind.trigger.id = 'c-kind';
   const acct = combobox({ label: tr('acct'), placeholder: tr('choose'),
-    value: row ? (row.account_id ?? (bank ? null : 'cash')) : 'cash',
-    options: [...accounts.map(a => ({ value: a.id, label: a.label || a.id, labelAr: a.label || a.id })), ...(bank ? [] : [{ value: 'cash', label: tr('cash'), labelAr: tr('cash') }])],
+    value: row ? row.account_id : 'cash',
+    options: accounts.filter(a => !bank || a.id !== 'cash').map(a => ({ value: a.id, label: accountName(a), labelAr: accountName(a) })),
     onChange: a => {
       acct.trigger.removeAttribute('aria-invalid');
       if (a === 'cash' && kind.value !== 'cash_expense') { kind.value = 'cash_expense'; note1.textContent = tr('p_kind'); paintKind(); paintCat(); }
@@ -143,7 +143,7 @@ export async function open({ id, retry, prefill } = {}) {
   acct.trigger.id = 'c-acct';
   const paintKind = () => { kindHelp.textContent = tr(`h_${kind.value}`); };
   paintKind();
-  const acctName = id => (id ? accounts.find(a => a.id === id)?.label || id : tr('no_acct'));
+  const acctName = id => (id ? accountName(id) : tr('no_acct'));
   const fKind = field('c-kind', '', kind, { extra: kindHelp, bankSaid: 'kind' in bv && { value: tr(`k_${bv.kind}`), name: tr('kind'), same: () => kind.value === bv.kind, onReset: () => { kind.value = bv.kind; paintKind(); paintCat(); } } });
   const fAcct = field('c-acct', '', acct, { bankSaid: 'account_id' in bv && { value: acctName(bv.account_id), name: tr('acct'), same: () => (acct.value ?? null) === (bv.account_id ?? null), onReset: () => { acct.value = bv.account_id; } } });
 
@@ -271,7 +271,7 @@ export async function open({ id, retry, prefill } = {}) {
     const bad = checks.filter(([inp, f, ok, k]) => (f.show(ok ? '' : tr(k), inp), !ok));
     if (bad.length) { bad[0][0].focus(); return; }
 
-    const full = { kind: kind.value, account_id: acct.value === 'cash' ? null : acct.value, currency: c, amount: Number(a).toFixed(2),
+    const full = { kind: kind.value, account_id: acct.value, currency: c, amount: Number(a).toFixed(2),
       description: what.value.trim() || null, merchant_id: merch.value || null, category_override: cat.value || null, note: note.value.trim() || null };
     const rv = clean(rate.value), ratePart = c === 'EGP' || !rv ? { fx_rate: null, fx_source: null } : { fx_rate: Number(rv), fx_source: 'manual' };
     const dateChanged = !row || day.value !== cairoDate(row.occurred_at);

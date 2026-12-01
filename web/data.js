@@ -1,5 +1,6 @@
 // Shared lookups and pickers, loaded once and cached until invalidate(). Disabled-item rules live here.
 import { db } from './api.js';
+import { lang } from './i18n.js';
 
 let cache = null;
 let inflight = null;
@@ -24,12 +25,20 @@ export const category = id => cache?.categories.find(c => c.id === id);
 // Owner-facing merchant name: display_name, else the id. Callers render it with textContent.
 export const merchantName = id =>
   id ? cache?.merchants.find(m => m.id === id)?.display_name?.trim() || id : '';
+// The one account display name: its label, else "Cash"/"نقدي" for the cash account, else the id. Callers render it with textContent.
+export const accountName = a => {
+  const id = a?.id ?? a;
+  if (!id) return '';
+  const label = (a?.id ? a : cache?.accounts.find(x => x.id === id))?.label?.trim();
+  return label || (id === 'cash' ? (lang() === 'ar' ? 'نقدي' : 'Cash') : id);
+};
 // The one row title: the row's own description, else the merchant's name (or bank descriptor). No merchant and no description: ''.
 export const rowLabel = row => row.description?.trim() || merchantName(row.merchant_id);
 // Newest bank (non-manual) row's date, for the "Latest bank SMS" cue; null if none or the read fails.
 export const latestBankSms = () => db.from('v_transactions').select('occurred_at').neq('source', 'manual').order('occurred_at', { ascending: false }).limit(1)
   .then(r => r.data?.[0]?.occurred_at?.slice(0, 10) ?? null, () => null);
 export const merchants = () => cache?.merchants ?? [];
+export const tags = () => cache?.tags ?? [];
 export const tag = id => cache?.tags.find(t => t.id === id);
 
 // marked: add "(disabled)" for filter lists.

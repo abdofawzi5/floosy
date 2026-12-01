@@ -1,16 +1,16 @@
-// The one transaction row (Transactions, subscription charges dialog). No fetching: the caller passes accounts and what a click does.
+// The one transaction row (Transactions, subscription charges dialog). No fetching: the caller passes what a click does.
 import { h, ico } from './dom.js';
 import { lang, t } from './i18n.js';
 import { money, date } from './format.js';
 import { chip, listRow, moneyNode } from './ui.js';
 import { categoryIcon } from './icons.js';
-import { category, name, palVar, rowLabel } from './data.js';
+import { category, name, palVar, rowLabel, accountName } from './data.js';
 
 const T = {
-  en: { uncat: 'Uncategorised', cash_paid: 'Paid in cash',
+  en: { uncat: 'Uncategorised',
     k_charge: 'Card charge', k_refund: 'Refund', k_declined: 'Declined', k_atm: 'Cash withdrawal', k_xfer_out: 'Transfer out',
     k_xfer_in: 'Transfer in', k_salary: 'Salary', k_card_payment: 'Card payment', k_cash_expense: 'Cash expense', k_other: 'Transaction' },
-  ar: { uncat: 'بدون تصنيف', cash_paid: 'مدفوع نقدًا',
+  ar: { uncat: 'بدون تصنيف',
     k_charge: 'عملية بالبطاقة', k_refund: 'استرداد', k_declined: 'مرفوضة', k_atm: 'سحب نقدي', k_xfer_out: 'تحويل صادر',
     k_xfer_in: 'تحويل وارد', k_salary: 'راتب', k_card_payment: 'سداد بطاقة', k_cash_expense: 'مصروف نقدي', k_other: 'معاملة' },
 };
@@ -33,13 +33,12 @@ const rowChip = (x, spend) => x.kind === 'declined' ? chip.declined() : x.rate_p
   : !spend ? chip.notExpense() : x.source === 'manual' ? chip.manual() : null;
 
 // showDate: date first in the meta line (for lists with no day heading). No onClick: a plain row, not a button.
-export function txRow(x, { accounts, onClick, showDate = false }) {
+export function txRow(x, { onClick, showDate = false }) {
   const spend = EXPENSE.includes(x.kind);
   const cat = spend ? category(x.category_id) : null;
   const kindName = tr(`k_${x.kind}`) === `k_${x.kind}` ? tr('k_other') : tr(`k_${x.kind}`);
   const title = rowLabel(x) || kindName;
-  const acct = accounts.get(x.account_id);
-  const where = x.account_id ? (acct ? acct.label || acct.id : x.account_id) : x.kind === 'cash_expense' ? tr('cash_paid') : '';
+  const where = accountName(x.account_id);
   const first = x.kind === 'declined' ? '' : spend ? (cat ? name(cat, lang()) : tr('uncat')) : kindName;
   const meta = [showDate && date(x.occurred_at, lang(), { day: 'numeric', month: 'short', year: 'numeric' }), first, where].filter(Boolean).join(' · ');
   const icon = h('span', { class: 'cico tx-ic' }, spend ? categoryIcon(cat?.icon) : ico(KIND_ICON[x.kind] || 'list'));

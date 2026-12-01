@@ -17,6 +17,7 @@ class Node_ { constructor(){ this.childNodes=[]; this.parentNode=null; }
   append(...k){ for (let c of k){ if (!(c instanceof Node_)) c=new Text_(String(c)); c.parentNode?.removeChild?.(c); c.parentNode=this; this.childNodes.push(c);} }
   removeChild(c){ const i=this.childNodes.indexOf(c); if(i>=0)this.childNodes.splice(i,1); c.parentNode=null; }
   replaceChildren(...k){ for(const c of this.childNodes)c.parentNode=null; this.childNodes=[]; this.append(...k); }
+  prepend(...k){ const old=this.childNodes; this.replaceChildren(...k, ...old); }
   remove(){ this.parentNode?.removeChild(this); }
   after(...k){ const p=this.parentNode; if(!p) return; const i=p.childNodes.indexOf(this); const ns=k.map(c=>typeof c==='string'?new Text_(c):c); ns.forEach(c=>{c.parentNode?.removeChild(c); c.parentNode=p;}); p.childNodes.splice(i+1,0,...ns); }
   get lastChild(){ return this.childNodes[this.childNodes.length-1] ?? null; }
@@ -53,8 +54,8 @@ globalThis.innerWidth=1200; globalThis.innerHeight=800;
 
 
 const ROWS = {
-  categories: [{ id: 'food', name: 'Food', name_ar: 'طعام', type: 'expense', color: 1, icon: 'food' }], tags: [], accounts: [{ id: 'a1', label: 'Card' }],
-  settings: { default_currency: 'EGP', features: { checkin: true } }, v_month_rates: [{ month: '2026-11', egp_per_usd: 50, estimated: false, rate_month: '2026-11' }, { month: '2026-10', egp_per_usd: 49, estimated: true, rate_month: '2026-09' }, { month: '2026-09', egp_per_usd: null, estimated: false, rate_month: null }], merchants: [{ id: 'SHOP X', display_name: 'Shop' }], v_merchants: [{ id: 'SHOP X', display_name: 'Shop', category_id: 'food', logo_data: null, tx_count: 3, spent_egp: 250, last_seen: '2026-11-03' }, { id: 'GONE Y', display_name: null, category_id: 'uncategorised', logo_data: null, tx_count: 0, spent_egp: 0, last_seen: null }],
+  categories: [{ id: 'food', name: 'Food', name_ar: 'طعام', type: 'expense', color: 1, icon: 'food' }], tags: [], accounts: [{ id: 'a1', label: 'Card' }, { id: 'cash', label: null }],
+  settings: { default_currency: 'EGP', features: { checkin: true } }, v_month_rates: [{ month: '2026-11', egp_per_usd: 50, estimated: false, rate_month: '2026-11' }, { month: '2026-10', egp_per_usd: 49, estimated: true, rate_month: '2026-09' }, { month: '2026-09', egp_per_usd: null, estimated: false, rate_month: null }], merchants: [{ id: 'SHOP X', display_name: 'Shop' }], v_accounts: [{ id: 'CIB:4017', bank: 'CIB', type: 'card', label: 'Salary', tag_ids: [], tx_count: 2, spent_egp: 120, last_seen: '2026-11-03' }, { id: 'cash', bank: 'cash', type: 'cash', label: null, tag_ids: [], tx_count: 0, spent_egp: 0, last_seen: null }], v_merchants: [{ id: 'SHOP X', display_name: 'Shop', category_id: 'food', logo_data: null, tx_count: 3, spent_egp: 250, last_seen: '2026-11-03' }, { id: 'GONE Y', display_name: null, category_id: 'uncategorised', logo_data: null, tx_count: 0, spent_egp: 0, last_seen: null }],
   v_monthly_totals: [{ month: '2026-11', tx_count: 3, spent_egp: 300, card_egp: 300, fees_egp: 12, fee_count: 2 }],
   v_spending: [{ occurred_at: '2026-11-03T10:00:00Z', spend_amount: 100, currency: 'EGP', category_id: 'food' }],
   v_monthly_summary: [],
@@ -64,7 +65,7 @@ const ROWS = {
   // migration 020 columns: edited, bank_values, hidden
   v_transactions: [
     { id: 1, source: 'sms', kind: 'charge', occurred_at: '2026-11-03T10:00:00Z', amount: 100, currency: 'EGP', amount_egp: 100, spend_amount: 100, merchant_id: 'SHOP X', account_id: 'a1', category_id: 'food', tag_ids: [], edited: true, bank_values: { amount: 90 }, hidden: false, description: null },
-    { id: 2, source: 'manual', kind: 'charge', occurred_at: '2026-11-04T10:00:00Z', amount: 50, currency: 'EGP', amount_egp: 50, spend_amount: 50, merchant_id: null, account_id: null, category_id: null, tag_ids: [], edited: false, bank_values: null, hidden: true, description: 'cash' },
+    { id: 2, source: 'manual', kind: 'charge', occurred_at: '2026-11-04T10:00:00Z', amount: 50, currency: 'EGP', amount_egp: 50, spend_amount: 50, merchant_id: null, account_id: 'cash', category_id: null, tag_ids: [], edited: false, bank_values: null, hidden: true, description: 'cash' },
   ],
 };
 // any table, any filter chain: awaiting it yields the table's rows
@@ -664,6 +665,18 @@ test('transactions: without a merchant param the month filter applies, no chip, 
   });
 });
 
+test('transactions: account param filters by account_id across months, card chip, Back to Accounts', async () => {
+  await txCalls({ account: 'a1' }, (box, calls) => {
+    assert.ok(calls.some(c => c[0] === 'eq' && c[1] === 'account_id' && c[2] === 'a1'));
+    assert.ok(!calls.some(c => c[0] === 'eq' && c[1] === 'month'), 'no month filter');
+    const chip = [...box.querySelectorAll('.chip')].find(c => c.textContent.includes('Card'));
+    assert.ok(chip && chip.querySelector('.chip-x').getAttribute('aria-label') === 'Remove filter: Card');
+    const back = box.querySelectorAll('a').find(a => a.getAttribute('href') === '#accounts');
+    assert.ok(back && back.textContent.includes('Back to Accounts') && !back.hidden);
+    assert.equal(box.querySelector('.month').hidden, true);
+  });
+});
+
 // ---- 252 follow-up: Merchants screen states, Arabic, row tap, dimmed empty row; unknown merchant; merge success event ----
 const rowOf = (box, label) => [...box.walk()].find(e => e.tagName === 'BUTTON' && (e.attrs['aria-label'] || '').startsWith(label));
 test('merchants: rows show name, count and amount; tap goes to the encoded merchant filter; 0-transaction row is dimmed and last', async () => {
@@ -718,5 +731,233 @@ test('merge dialog: success dispatches floosy:data-changed once', async () => {
       try { press(byText(d, 'Merge and delete')); await tick(); } finally { globalThis.dispatchEvent = orig; }
       assert.deepEqual(ev.filter(t => t === 'floosy:data-changed'), ['floosy:data-changed']);
     });
+  });
+});
+
+test('manual dialog 263: Cash is offered once (the real account) and a cash expense saves account_id "cash"', async () => {
+  const inserts = [];
+  const orig = db.from;
+  db.from = table => { const ins = []; const q = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => Promise.resolve({ data: ins.length ? [{ id: 9 }] : ROWS[table] ?? [], error: null }).then(ok, bad)
+    : (...a) => { if (k === 'insert') { inserts.push(a[0]); ins.push(1); } return q; } }); return q; };
+  El.prototype.showPopover ??= () => {}; El.prototype.hidePopover ??= () => {}; El.prototype.getBoundingClientRect ??= () => ({ left: 0, right: 0, top: 0, bottom: 0 });
+  try {
+    invalidate();
+    const d = mkDlg(); const tst = new El('div'); tst.id = 'toast'; body.append(tst); (await import('../dialogs/manual-transaction.js')).open({});
+    await new Promise(r => setTimeout(r, 50));
+    const acct = d.querySelector('[id="c-acct"]');
+    press(acct);
+    const names = [...d.walk()].filter(e => e.classList.contains('cb-opt') && e.textContent.trim().startsWith('Cash')).map(e => e.textContent.trim());
+    assert.equal(names.filter(n => n === 'Cash').length, 1, names.join());
+    const set = (el, v) => { el.value = v; };
+    const inputs = [...d.walk()].filter(e => e.tagName === 'INPUT');
+    set(inputs.find(i => i.id === 'c-amt') ?? inputs[0], '10'); set(d.querySelector('[id="c-what"]') ?? inputs[1], 'coffee'); set(d.querySelector('[id="c-date"]'), cairoToday()); set(d.querySelector('[id="c-note"]'), ''); set(d.querySelector('[id="c-rate"]'), '');
+    press(d.querySelector('[id="c-cat"]')); press([...d.walk()].find(e => e.classList.contains('cb-opt') && e.textContent.includes('Food')));
+    press(d.querySelector('form'), 'submit');
+    await new Promise(r => setTimeout(r, 50));
+    assert.equal(inserts.length, 1, 'insert called');
+    assert.equal(inserts[0].account_id, 'cash');
+  } finally { db.from = orig; invalidate(); }
+});
+
+test('accounts: rows sorted, cash last with no transactions, tap goes to the encoded account filter', async () => {
+  const box = new El('main');
+  const { render } = await import('../screens/accounts.js');
+  await render(box, {}); await tick();
+  const rows = box.querySelectorAll('.mrow');
+  assert.equal(rows.length, 2);
+  assert.ok(rows[0].textContent.includes('Salary') && rows[0].textContent.includes('•••• 4017') && rows[0].textContent.includes('2 transactions'), rows[0].textContent);
+  assert.ok(rows[1].classList.contains('dim') && rows[1].textContent.includes('Cash') && rows[1].textContent.includes('No transactions yet'));
+  press(rowOf(box, 'Show transactions of Salary'));
+  assert.equal(location.hash, '#transactions?account=CIB%3A4017');
+  location.hash = '#overview';
+});
+
+// ---- 268: accounts tab, account edit dialog, account filter, tag wording ----
+const AT = [{ id: 't1', name: 'Work', name_ar: 'عمل', color: 1, disabled: false }, { id: 't2', name: 'Trip', name_ar: 'رحلة', color: 2, disabled: false }];
+const ACC = [{ id: 'CIB:4017', bank: 'CIB', type: 'card', label: 'Salary', tag_ids: ['t1'], tx_count: 2, spent_egp: 120, last_seen: '2026-11-03' },
+  { id: 'HSBC:main', bank: 'HSBC', type: 'account', label: null, tag_ids: [], tx_count: 1, spent_egp: 500, last_seen: '2026-11-04' },
+  { id: 'cash', bank: 'cash', type: 'cash', label: null, tag_ids: [], tx_count: 0, spent_egp: 0, last_seen: null }];
+const mountAccounts = async () => { const box = new El('main'); await (await import('../screens/accounts.js')).render(box, {}); await tick(); return box; };
+
+test('accountName: label, cash default EN and AR, unknown id, blank label', async () => {
+  const { accountName } = await import('../data.js'), { setLang } = await import('../i18n.js');
+  assert.equal(accountName({ id: 'CIB:1111', label: ' Main ' }), 'Main');
+  assert.equal(accountName({ id: 'cash', label: null }), 'Cash');
+  assert.equal(accountName({ id: 'x:2222', label: '  ' }), 'x:2222');
+  assert.equal(accountName('nope:0000'), 'nope:0000', 'unknown id falls back to the id');
+  assert.equal(accountName(null), '');
+  setLang('ar');
+  try { assert.equal(accountName({ id: 'cash', label: null }), 'نقدي'); assert.equal(accountName({ id: 'cash', label: 'Wallet' }), 'Wallet'); } finally { setLang('en'); }
+});
+
+test('accounts: sort by spend, mask shown only for BANK:1234, tag chip, Cash has no mask', async () => {
+  await withRows({ v_accounts: ACC, tags: AT }, async () => {
+    const rows = (await mountAccounts()).querySelectorAll('.mrow');
+    assert.equal(rows.length, 3);
+    assert.ok(rows[0].textContent.includes('HSBC:main') && !rows[0].textContent.includes('••••'), rows[0].textContent);
+    assert.ok(rows[1].textContent.includes('Salary') && rows[1].textContent.includes('•••• 4017') && rows[1].textContent.includes('Work'), rows[1].textContent);
+    assert.ok(rows[2].classList.contains('dim') && rows[2].textContent.includes('Cash') && !rows[2].textContent.includes('••••'));
+  });
+});
+test('accounts: pencil opens the edit dialog, not the transactions filter', async () => {
+  await withRows({ v_accounts: ACC, tags: AT }, async () => {
+    const d = mkDlg(); location.hash = '#accounts';
+    const box = await mountAccounts();
+    press(rowOf(box, 'Edit Salary'));
+    assert.equal(location.hash, '#accounts'); assert.equal(d.open, true);
+    assert.ok(d.textContent.includes('Edit account'), d.textContent.slice(0, 120));
+  });
+});
+test('accounts: only Cash shows the bank-messages hint; empty list renders no rows', async () => {
+  await withRows({ v_accounts: [ACC[2]] }, async () => {
+    const box = await mountAccounts();
+    assert.equal(box.querySelectorAll('.mrow').length, 1); assert.ok(box.textContent.includes('Bank accounts appear after'), box.textContent);
+  });
+  await withRows({ v_accounts: [] }, async () => { assert.equal((await mountAccounts()).querySelectorAll('.mrow').length, 0); });
+});
+test('accounts: error state, Try again reloads', async () => {
+  let fail = true;
+  await withRows({ v_accounts: ACC, tags: AT }, async () => {
+    await stubbed(t => (t === 'v_accounts' && fail ? chain({ data: null, error: { message: 'down' } }) : undefined), async () => {
+      const box = await mountAccounts();
+      assert.ok(box.textContent.includes('Couldn’t load accounts'), box.textContent);
+      fail = false; press(byText(box, 'Try again')); await tick();
+      assert.equal(box.querySelectorAll('.mrow').length, 3); assert.ok(!box.textContent.includes('Couldn’t load'));
+    });
+  });
+});
+test('accounts: Arabic title and count', async () => {
+  const { setLang } = await import('../i18n.js'); setLang('ar');
+  try { await withRows({ v_accounts: ACC, tags: AT }, async () => { const box = await mountAccounts(); assert.ok(box.textContent.includes('الحسابات') && box.textContent.includes('3 حسابات') && box.textContent.includes('نقدي'), box.textContent.slice(0, 200)); }); } finally { setLang('en'); }
+});
+
+// account-edit dialog: writes recorded per table/verb
+async function openEdit(acc, opts, { fail } = {}) {
+  const d = mkDlg(), toastEl = new El('div'); toastEl.id = 'toast'; body.append(toastEl);
+  const log = [], done = []; let dc = 0; const orig = globalThis.dispatchEvent; globalThis.dispatchEvent = e => { if (e.type === 'floosy:data-changed') dc++; };
+  const from = db.from;
+  db.from = table => { const call = { table }; const q = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => { log.push(call); return Promise.resolve({ data: null, error: (typeof fail === 'function' ? fail(call) : fail) ? { message: 'x' } : null }).then(ok, bad); }
+    : (...a) => { (call.ops ??= []).push([k, ...a]); return q; } }); return q; };
+  (await import('../dialogs/account-edit.js')).open(acc, { tags: AT, onDone: () => done.push(1), ...opts });
+  const fin = () => { db.from = from; globalThis.dispatchEvent = orig; invalidate(); };
+  const input = d.querySelector('input'); input.value = acc.label ?? ''; // the DOM stub does not mirror the value attribute
+  return { d, log, done, dc: () => dc, toastEl, fin, input, form: d.querySelector('form') };
+}
+const submit = async f => { press(f.form, 'submit'); await tick(); };
+const tog = (d, id) => press(d.querySelector(`[data-t="${id}"]`));
+
+test('account edit: rename sends update({label}), closes, calls onDone once', async () => {
+  const f = await openEdit(ACC[0], { tagIds: ['t1'], count: 2 });
+  try {
+    assert.ok(f.d.textContent.includes('2 transactions') && f.d.textContent.includes('•••• 4017'));
+    f.input.value = '  Pay card '; await submit(f);
+    assert.equal(f.log.length, 1); assert.equal(f.log[0].table, 'accounts');
+    assert.deepEqual(f.log[0].ops.find(o => o[0] === 'update')[1], { label: 'Pay card' });
+    assert.deepEqual(f.log[0].ops.find(o => o[0] === 'eq').slice(1), ['id', 'CIB:4017']);
+    assert.equal(f.d.open, false); assert.deepEqual(f.done, [1]); assert.equal(f.dc(), 1);
+  } finally { f.fin(); }
+});
+test('account edit: empty name and the default name both send label null', async () => {
+  for (const v of ['', 'Cash']) {
+    const f = await openEdit({ id: 'cash', bank: 'cash', type: 'cash', label: 'Wallet' }, {});
+    try {
+      f.input.value = v; await submit(f);
+      assert.equal(f.log.length, 1, `value "${v}"`); assert.deepEqual(f.log[0].ops.find(o => o[0] === 'update')[1], { label: null });
+    } finally { f.fin(); }
+  }
+});
+test('account edit: unchanged name and tags writes nothing', async () => {
+  const f = await openEdit(ACC[0], { tagIds: ['t1'] });
+  try { await submit(f); assert.equal(f.log.length, 0); assert.deepEqual(f.done, [1]); } finally { f.fin(); }
+});
+test('account edit: tag on sends one insert, tag off one delete, with the right ids', async () => {
+  let f = await openEdit(ACC[0], { tagIds: ['t1'] });
+  try {
+    tog(f.d, 't2'); await submit(f);
+    assert.equal(f.log.length, 1); assert.equal(f.log[0].table, 'account_tags');
+    assert.deepEqual(f.log[0].ops.find(o => o[0] === 'insert')[1], [{ account_id: 'CIB:4017', tag_id: 't2' }]);
+  } finally { f.fin(); }
+  f = await openEdit(ACC[0], { tagIds: ['t1'] });
+  try {
+    tog(f.d, 't1'); await submit(f);
+    assert.equal(f.log.length, 1); assert.ok(f.log[0].ops.some(o => o[0] === 'delete'));
+    const eqs = f.log[0].ops.filter(o => o[0] === 'eq').map(o => o.slice(1).join('='));
+    assert.deepEqual(eqs, ['account_id=CIB:4017', 'tag_id=t1']);
+  } finally { f.fin(); }
+});
+test('account edit: failed save keeps the dialog open with a banner, no onDone or data-changed', async () => {
+  const f = await openEdit(ACC[0], { tagIds: [] }, { fail: true });
+  try {
+    f.input.value = 'New'; await submit(f);
+    assert.equal(f.d.open, true); assert.ok(f.d.textContent.includes('Couldn’t save'), f.d.textContent);
+    assert.deepEqual(f.done, []); assert.equal(f.dc(), 0);
+  } finally { f.fin(); }
+});
+test('account edit: retry after a partial failure sends only what is still different', async () => {
+  let failDelete = true;
+  const f = await openEdit(ACC[0], { tagIds: ['t1'] }, { fail: c => failDelete && c.ops.some(o => o[0] === 'delete') });
+  try {
+    f.input.value = 'New'; tog(f.d, 't2'); tog(f.d, 't1'); await submit(f);
+    assert.deepEqual(f.log.map(c => c.table + ':' + c.ops[0][0]), ['accounts:update', 'account_tags:insert', 'account_tags:delete']);
+    assert.equal(f.d.open, true); assert.deepEqual(f.done, []); assert.equal(f.dc(), 1);
+    failDelete = false; f.log.length = 0; await submit(f);
+    assert.deepEqual(f.log.map(c => c.table + ':' + c.ops[0][0]), ['account_tags:delete']);
+    assert.deepEqual(f.done, [1]); assert.equal(f.dc(), 2);
+  } finally { f.fin(); }
+});
+test('account edit: name over 60 characters is rejected before any write', async () => {
+  const f = await openEdit(ACC[0], {});
+  try { f.input.value = 'x'.repeat(61); await submit(f); assert.equal(f.log.length, 0); assert.ok(f.d.textContent.includes('up to 60 characters')); assert.equal(f.d.open, true); } finally { f.fin(); }
+});
+
+test('transactions: unknown account id shows the empty state and the id as chip', async () => {
+  await txCalls({ account: 'ZZ:0000' }, box => { assert.ok(box.textContent.includes('No matching transactions'), box.textContent.slice(0, 300)); assert.ok(box.textContent.includes('ZZ:0000')); });
+});
+test('transactions: account chip shows the cash default name', async () => {
+  await txCalls({ account: 'cash' }, (box, calls) => {
+    assert.ok(calls.some(c => c[0] === 'eq' && c[1] === 'account_id' && c[2] === 'cash'));
+    assert.ok([...box.querySelectorAll('.chip')].some(c => c.textContent.includes('Cash')));
+  });
+});
+
+test('manual dialog 263: bank (SMS) row does not offer Cash', async () => {
+  await withRows({ v_transactions: [], transactions: [] }, async () => {
+    const row = { id: 's1', source: 'sms', occurred_at: '2026-11-03T10:00:00Z', amount: 10, description: 'x', category_override: null, note: null, kind: 'charge', currency: 'EGP', account_id: 'a1', merchant_id: null, fx_rate: null, fx_source: null, bank_values: {}, hidden: false };
+    await stubbed(t => (t === 'transactions' ? chain({ data: row, error: null, count: 0 }) : undefined), async () => {
+      El.prototype.showPopover ??= () => {};
+      const d = mkDlg(); const tst = new El('div'); tst.id = 'toast'; body.append(tst);
+      (await import('../dialogs/manual-transaction.js')).open({ id: 's1' }); await tick(50);
+      press(d.querySelector('[id="c-acct"]'));
+      const opts = [...d.walk()].filter(e => e.classList.contains('cb-opt')).map(e => e.textContent.trim());
+      assert.ok(opts.includes('Card'), opts.join()); assert.ok(!opts.includes('Cash'), opts.join());
+    });
+  });
+});
+
+test('tagChip fromAccount: category, account and both wordings (EN and AR)', async () => {
+  const { tagChip, tagFromText } = await import('../ui.js'), { setLang } = await import('../i18n.js');
+  assert.equal(tagFromText('Food', ''), 'From category Food');
+  assert.equal(tagFromText('', 'Salary'), 'From account Salary');
+  assert.equal(tagFromText('Food', 'Salary'), 'From category Food and account Salary');
+  const chip = tagChip(AT[0], { inherited: true, fromAccount: 'Salary' });
+  assert.equal(chip.getAttribute('title'), 'From account Salary'); assert.ok(chip.classList.contains('inh'));
+  assert.equal(tagChip(AT[0]).getAttribute('title'), null, 'hand-added chip has no from text');
+  setLang('ar');
+  try { assert.equal(tagFromText('', 'Salary'), 'من حساب Salary'); assert.equal(tagFromText('Food', 'Salary'), 'من تصنيف Food ومن حساب Salary'); } finally { setLang('en'); }
+});
+
+test('transaction detail: tag inherited from an account says "From account"', async () => {
+  const row = { id: 7, source: 'sms', kind: 'charge', occurred_at: '2026-11-03T10:00:00Z', amount: 50, currency: 'EGP', amount_egp: 50, merchant_id: 'SHOP X', account_id: 'CIB:4017', category_id: 'food', tag_ids: ['t1'], inherited_tag_ids: ['t1'], edited: false, bank_values: null, hidden: false, description: null };
+  await withRows({ tags: AT, v_transactions: [row], accounts: [{ id: 'CIB:4017', label: 'Salary' }], account_tags: [{ tag_id: 't1' }], category_tags: [] }, async () => {
+    const d = mkDlg();
+    await stubbed(t => (t === 'v_transactions' ? chain({ data: row, error: null }) : undefined), async () => { (await import('../dialogs/transaction-detail.js')).open(7); await tick(60); });
+    assert.ok(d.textContent.includes('From account Salary') && !d.textContent.includes('From category'), d.textContent.slice(0, 600));
+  });
+});
+
+test('settings tags: counts accounts per tag (singular and plural)', async () => {
+  await withRows({ tags: AT, account_tags: [{ tag_id: 't1' }, { tag_id: 't1' }, { tag_id: 't2' }], transaction_tags: [], category_tags: [] }, async () => {
+    const { box } = await mount('../screens/settings-tags.js');
+    assert.ok(box.textContent.includes('2 accounts') && box.textContent.includes('1 account'), box.textContent);
   });
 });

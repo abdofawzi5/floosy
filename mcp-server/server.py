@@ -239,14 +239,26 @@ def _manual_fields(a):
     return b
 
 
+def _pair_cash(b):
+    """cash_expense uses the 'cash' account (omitted = cash); every other kind needs a non-cash account."""
+    acc = b.get('account_id')
+    if b.get('kind') == 'cash_expense':
+        if acc not in (None, 'cash'):
+            raise ToolError("cash_expense uses account_id 'cash' (or omit it)")
+        b['account_id'] = 'cash'
+    elif 'kind' in b and (acc is None or acc == 'cash'):
+        raise ToolError("account_id is required for this kind and cannot be 'cash'")
+    elif acc == 'cash':
+        raise ToolError("account 'cash' is only for kind cash_expense")
+
+
 def add_manual_transaction(a):
     _no_extra(a, MANUAL_FIELDS)
     b = _manual_fields(a)
     for k in ('occurred_at', 'kind', 'amount', 'description', 'currency'):
         if k not in b:
             raise ToolError(f'{k} is required')
-    if (b['kind'] == 'cash_expense') == ('account_id' in b):
-        raise ToolError('cash_expense has no account_id; every other kind needs one')
+    _pair_cash(b)
     return supa.post('transactions', {**b, 'source': 'manual'})
 
 
@@ -256,6 +268,7 @@ def edit_manual_transaction(a):
     b = _manual_fields(a)
     if not b:
         raise ToolError('Nothing to change')
+    _pair_cash(b)
     return _one(supa.patch('transactions', b, {'id': 'eq.' + tid, 'source': 'eq.manual'}), 'Manual transaction')
 
 
@@ -421,7 +434,10 @@ def _row_core(r, n):
 
 def match_statement_rows(a):
     _no_extra(a, ['account_id', 'rows', 'days'])
-    acc, rows = _need(a, 'account_id', lambda a, n: _str(a, n, SLUG)), _rows(a)
+    acc = _need(a, 'account_id', lambda a, n: _str(a, n, SLUG))
+    if acc == 'cash':
+        raise ToolError('Cash has no statements')
+    rows = _rows(a)
     days = 3 if a.get('days') is None else _int(a, 'days', 0, 14)
     core = [dict(zip(('date', 'amount', 'currency'), _row_core(r, n))) for n, r in enumerate(rows)]
     lo, hi = min(c['date'] for c in core) - timedelta(days=days + 1), max(c['date'] for c in core) + timedelta(days=days + 2)
@@ -434,7 +450,10 @@ def match_statement_rows(a):
 
 def import_statement_rows(a):
     _no_extra(a, ['account_id', 'rows'])
-    acc, rows = _need(a, 'account_id', lambda a, n: _str(a, n, SLUG)), _rows(a)
+    acc = _need(a, 'account_id', lambda a, n: _str(a, n, SLUG))
+    if acc == 'cash':
+        raise ToolError('Cash has no statements')
+    rows = _rows(a)
     acct = supa.get('accounts', {'select': 'bank', 'id': 'eq.' + acc, 'limit': '1'})
     if not acct:
         raise ToolError('Account not found')
@@ -543,7 +562,7 @@ MONTH_S = S('Month YYYY-MM', pattern=r'^\d{4}-(0[1-9]|1[0-2])$')
 DATE_S = S('Date YYYY-MM-DD', pattern=r'^\d{4}-\d{2}-\d{2}$')
 MANUAL_PROPS = {
     'occurred_at': S('ISO date or datetime, not in the future'), 'kind': {'type': 'string', 'enum': MANUAL_KINDS},
-    'account_id': S('Account id; omit for cash_expense'), 'currency': S('3-letter code, e.g. EGP', pattern='^[A-Z]{3}$'),
+    'account_id': S('Account id; `cash` (or omit) for cash_expense'), 'currency': S('3-letter code, e.g. EGP', pattern='^[A-Z]{3}$'),
     'amount': {'type': 'number', 'exclusiveMinimum': 0}, 'description': S('Where / what, max 200 chars'),
     'merchant_id': S('Existing merchant id'), 'category_override': S('Category id'), 'note': S('Note'),
     'fx_rate': {'type': 'number', 'exclusiveMinimum': 0, 'description': 'EGP per 1 unit of currency (manual)'}}
@@ -560,7 +579,7 @@ TOOLS = {
     'list_categories': (_table('categories', 'id'), 'List categories.', _obj()),
     'list_tags': (_table('tags', 'name'), 'List tags.', _obj()),
     'list_rules': (_table('rules', 'priority'), 'List categorisation rules by priority.', _obj()),
-    'list_accounts': (_table('accounts', 'id'), 'List bank accounts and cards.', _obj()),
+    'list_accounts': (_table('accounts', 'id'), 'List accounts: bank cards/accounts and Cash.', _obj()),
     'list_rates': (_table('v_month_rates', 'month.desc'), 'List the USD to EGP rate used for each month.', _obj()),
     'set_merchant_category': (set_merchant_category, 'Set the category of a merchant.' + ASK, _obj({
         'merchant_id': S('Merchant id'), 'category_id': S('Category id')}, ['merchant_id', 'category_id'])),
@@ -570,8 +589,8 @@ TOOLS = {
     'edit_rule': (edit_rule, 'Change a rule. Give only the fields to change.' + ASK, _obj({
         'id': {'type': 'integer', 'minimum': 1}, 'pattern': S('Pattern'), 'category_id': S('Category id'),
         'priority': {'type': 'integer', 'minimum': 0, 'maximum': 100000}, 'note': S('Note')}, ['id'])),
-    'add_manual_transaction': (add_manual_transaction, 'Add a hand-entered transaction. cash_expense needs no account_id; '
-        'every other kind needs one. charge, refund and cash_expense need a spending category_override. A foreign-currency '
+    'add_manual_transaction': (add_manual_transaction, 'Add a hand-entered transaction. cash_expense uses account_id `cash` (or omit it); '
+        'every other kind needs a non-cash account. charge, refund and cash_expense need a spending category_override. A foreign-currency '
         'row without fx_rate stays rate-pending.' + ASK, _obj(MANUAL_PROPS, ['occurred_at', 'kind', 'amount', 'description', 'currency'])),
     'edit_manual_transaction': (edit_manual_transaction, 'Change a hand-entered transaction (never a bank SMS row). '
         'Give only the fields to change.' + ASK, _obj({'id': S('Transaction id'), **MANUAL_PROPS}, ['id'])),

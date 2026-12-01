@@ -39,6 +39,33 @@ class WriteTools(unittest.TestCase):
                 self.assertTrue(call('add_manual_transaction', {**base, **extra})[0], extra)
             p.assert_not_called()
 
+    def test_cash_pairing(self):
+        base = {'occurred_at': '2026-01-05', 'amount': 5, 'description': 'x', 'currency': 'EGP', 'category_override': 'groceries'}
+        with mock.patch.object(supa, 'post', return_value=[{'id': 'm'}]) as p:
+            for acc in ({}, {'account_id': 'cash'}):
+                self.assertFalse(call('add_manual_transaction', {**base, 'kind': 'cash_expense', **acc})[0])
+                self.assertEqual(p.call_args[0][1]['account_id'], 'cash')
+            n = p.call_count
+            self.assertTrue(call('add_manual_transaction', {**base, 'kind': 'charge', 'account_id': 'cash'})[0])
+            self.assertEqual(p.call_count, n)
+
+    def test_edit_cash_pairing(self):
+        with mock.patch.object(supa, 'patch', return_value=[{'id': 'm'}]) as p:
+            self.assertFalse(call('edit_manual_transaction', {'id': 'm', 'kind': 'cash_expense'})[0])
+            self.assertEqual(p.call_args[0][1]['account_id'], 'cash')
+            n = p.call_count
+            for bad in ({'kind': 'charge'}, {'kind': 'charge', 'account_id': 'cash'}, {'account_id': 'cash'},
+                        {'kind': 'cash_expense', 'account_id': 'CIB:0000'}):
+                self.assertTrue(call('edit_manual_transaction', {'id': 'm', **bad})[0], bad)
+            self.assertEqual(p.call_count, n)
+
+    def test_statement_tools_refuse_cash(self):
+        row = [{'date': '2026-01-05', 'amount': 5, 'currency': 'EGP', 'kind': 'charge', 'ref': 'r1'}]
+        with mock.patch.object(supa, 'get') as g, mock.patch.object(supa, 'post') as p:
+            for n in ('match_statement_rows', 'import_statement_rows'):
+                self.assertTrue(call(n, {'account_id': 'cash', 'rows': row})[0])
+            g.assert_not_called(); p.assert_not_called()
+
     def test_edit_manual_only_filters_source(self):
         with mock.patch.object(supa, 'patch', return_value=[{'id': 'manual:x'}]) as p:
             self.assertFalse(call('edit_manual_transaction', {'id': 'manual:x', 'amount': 3, 'fx_rate': 50})[0])

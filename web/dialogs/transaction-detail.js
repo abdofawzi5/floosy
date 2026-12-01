@@ -3,7 +3,7 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, rate as fmtRate, date } from '../format.js';
-import { bidi, openDialog, dialogShell, dialogFooter, errorBanner, toast, dataChanged, tagChip, categoryChip, chip, tagToggles } from '../ui.js';
+import { bidi, openDialog, dialogShell, dialogFooter, errorBanner, toast, dataChanged, tagChip, tagFromText, categoryChip, chip, tagToggles } from '../ui.js';
 import { deleteWithUndo } from './confirm-delete.js';
 import { combobox } from '../combobox.js';
 import { ratingToggle } from '../rating.js';
@@ -11,14 +11,14 @@ import { SPEND_KINDS } from '../rating.js';
 import { cairoDay } from '../screens/checkin-calc.js';
 import { fmtRange } from '../screens/tag-range-calc.js';
 import { cairoToday } from '../format.js';
-import { load, category, tag, isOn, pickable, userCategories, rowLabel } from '../data.js';
+import { load, category, tag, isOn, pickable, userCategories, rowLabel, accountName } from '../data.js';
 
 const T = {
   en: { title: 'Transaction', cat: 'Category', auto: 'Automatic', note: 'Note (optional)', save: 'Save', cancel: 'Cancel',
     saved: 'Saved.', fail: 'Couldn’t save. Nothing was changed. Try again.', load_fail: 'Couldn’t load this transaction.',
     usd: 'USD amount', rate: 'Rate', egp: 'EGP amount', src: 'Rate source', src_api: 'Online rate', src_manual: 'By hand',
     pending_h: 'Waiting for a rate. It is not in your totals yet.', rate_in: 'EGP per 1 USD', preview: 'EGP amount: {a}',
-    e_rate: 'Enter a rate above zero.', tags: 'Tags', tags_help: 'Tap a tag to add or remove it.', from_cat: 'From the category', from: 'From category {c}',
+    e_rate: 'Enter a rate above zero.', tags: 'Tags', tags_help: 'Tap a tag to add or remove it.', from_cat: 'Inherited tags',
     tag_on: '{n} added.', tag_off: '{n} removed.', tag_fail: 'Couldn’t change the tag. Try again.',
     edit: 'Edit', delete: 'Delete',
     deleted: 'Deleted. Cash expense {a}.', fail_del: 'Couldn’t delete. Nothing was changed. Try again.',
@@ -28,7 +28,7 @@ const T = {
     saved: 'تم الحفظ.', fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.', load_fail: 'تعذّر تحميل هذه المعاملة.',
     usd: 'المبلغ بالدولار', rate: 'السعر', egp: 'المبلغ بالجنيه', src: 'مصدر السعر', src_api: 'سعر إلكتروني', src_manual: 'يدوي',
     pending_h: 'بانتظار سعر. لم تُحتسب في الإجماليات بعد.', rate_in: 'جنيه لكل 1 دولار', preview: 'المبلغ بالجنيه: {a}',
-    e_rate: 'أدخل سعرًا أكبر من صفر.', tags: 'الوسوم', tags_help: 'اضغط على وسم لإضافته أو إزالته.', from_cat: 'من التصنيف', from: 'من تصنيف {c}',
+    e_rate: 'أدخل سعرًا أكبر من صفر.', tags: 'الوسوم', tags_help: 'اضغط على وسم لإضافته أو إزالته.', from_cat: 'الوسوم الموروثة',
     tag_on: 'تمت إضافة {n}.', tag_off: 'تمت إزالة {n}.', tag_fail: 'تعذّر تغيير الوسم. حاول مرة أخرى.',
     edit: 'تعديل', delete: 'حذف',
     deleted: 'تم الحذف. مصروف نقدي {a}.', fail_del: 'تعذّر الحذف. لم يتغير شيء. حاول مرة أخرى.',
@@ -60,6 +60,14 @@ export async function open(id) {
   if (isOn('trip_tags')) {
     const { data } = await db.from('tag_ranges').select('tag_id,since,until');
     (data || []).forEach(x => ranges.set(x.tag_id, [...(ranges.get(x.tag_id) || []), x]));
+  }
+  // Tags the row's account carries. A failed read falls back to the category label.
+  let accTags = new Set(), catTags = new Set();
+  if (row.account_id) {
+    const [a, c] = await Promise.all([db.from('account_tags').select('tag_id').eq('account_id', row.account_id),
+      row.category_id ? db.from('category_tags').select('tag_id,since,until').eq('category_id', row.category_id) : { data: [] }]);
+    accTags = new Set((a.data || []).map(x => x.tag_id));
+    catTags = new Set((c.data || []).filter(x => (!x.since || x.since <= cairoDay(row.occurred_at)) && (!x.until || cairoDay(row.occurred_at) <= x.until)).map(x => x.tag_id));
   }
   const day = cairoDay(row.occurred_at), today = cairoToday();
   const rng = x => fmtRange(x.since, x.until, l, today);
@@ -111,7 +119,10 @@ export async function open(id) {
     const sugg = allTags.map(g => [g, (ranges.get(g.id) || []).find(inside)]).find(([g, x]) => x && !g.disabled && !row.tag_ids.includes(g.id));
     const inhChips = [...inh].map(id => tag(id)).filter(Boolean).map(g => {
       const c = category(row.category_id), cn = c ? (l === 'ar' && c.name_ar) || c.name : '';
-      return h('span', { class: 'tgl-i' }, tagChip(g, { inherited: true, fromCategory: cn }), h('span', { class: 'muted', text: ` ${tr('from', { c: cn })}` }));
+      const acc = accTags.has(g.id) ? accountName(row.account_id) : '';
+      // Account-only when the category does not also carry it.
+      const opts = { inherited: true, fromCategory: !acc || catTags.has(g.id) ? cn : '', fromAccount: acc };
+      return h('span', { class: 'tgl-i' }, tagChip(g, opts), h('span', { class: 'muted', text: ` ${tagFromText(opts.fromCategory, opts.fromAccount)}` }));
     });
     tagBox.replaceChildren(h('h3', { text: tr('tags') }), h('p', { class: 'muted', text: tr('tags_help') }),
       sugg && h('div', { class: 'notice info tg-sugg', role: 'status' }, ico('calendar'), h('div', { class: 'grow' }, tr('sugg', { n: tagName(sugg[0]), r: rng(sugg[1]) }),

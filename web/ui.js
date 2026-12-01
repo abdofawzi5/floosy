@@ -10,13 +10,13 @@ const S = {
   en: { manual: 'Manual', declined: 'Declined', not_exp: 'Not an expense', rate_pending: 'Rate pending', disabled: 'Disabled', enabled: 'Enabled',
     src_api: 'Online rate', src_manual: 'By hand', over_by: 'Over budget by {a}', retry: 'Try again', loading: 'Loading', close: 'Close',
     prev: 'Previous month', next: 'Next month', month: 'Month', err_title: 'Couldn’t load this screen', err_body: 'Check your connection and try again.',
-    tag_from: 'From category {c}', uncat: 'Uncategorised', sw: '{n}: {s}',
+    tag_from: 'From category {c}', tag_from_acc: 'From account {a}', tag_from_both: 'From category {c} and account {a}', uncat: 'Uncategorised', sw: '{n}: {s}',
     edited: 'Edited', hidden: 'Hidden', on: 'On', off: 'Off', cancel: 'Cancel', unsaved: 'You have unsaved changes. Save, or press Cancel to discard them.',
     remove: 'Remove {f}', latest: 'Latest bank SMS: {d}', bank_said: 'Bank said:', reset: 'Reset', reset_f: 'Reset {f} to what the bank said' },
   ar: { manual: 'يدوي', declined: 'مرفوضة', not_exp: 'ليست مصروفًا', rate_pending: 'السعر قيد الانتظار', disabled: 'معطّل', enabled: 'مفعّل',
     src_api: 'سعر إلكتروني', src_manual: 'يدوي', over_by: 'تجاوز الميزانية بمقدار {a}', retry: 'حاول مرة أخرى', loading: 'جارٍ التحميل', close: 'إغلاق',
     prev: 'الشهر السابق', next: 'الشهر التالي', month: 'الشهر', err_title: 'تعذّر تحميل هذه الشاشة', err_body: 'تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.',
-    tag_from: 'من تصنيف {c}', uncat: 'بدون تصنيف', sw: '{n}: {s}',
+    tag_from: 'من تصنيف {c}', tag_from_acc: 'من حساب {a}', tag_from_both: 'من تصنيف {c} ومن حساب {a}', uncat: 'بدون تصنيف', sw: '{n}: {s}',
     edited: 'معدّل', hidden: 'مخفية', on: 'تشغيل', off: 'إيقاف', cancel: 'إلغاء', unsaved: 'لديك تغييرات غير محفوظة. احفظ أو اضغط إلغاء للتخلي عنها.',
     remove: 'إزالة {f}', latest: 'آخر رسالة من البنك: {d}', bank_said: 'قال البنك:', reset: 'استعادة', reset_f: 'استعادة {f} إلى ما قاله البنك' },
 };
@@ -169,9 +169,10 @@ export function categoryChip(cat, l = lang()) {
   return h('span', { class: 'catchip' }, dot, h('span', { text: name }), cat?.disabled && chip.disabled());
 }
 
-// tag: { name, name_ar, color, disabled }. Hand-added: filled, solid, tag icon. Inherited: outline, dashed, arrow icon + "From category X".
-export function tagChip(tag, { inherited = false, fromCategory = '', ranged = false, outside = '' } = {}) {
-  const from = inherited ? tr('tag_from', { c: fromCategory }) : '';
+// tag: { name, name_ar, color, disabled }. Hand-added: filled, solid, tag icon. Inherited: outline, dashed, arrow icon + "From category X" / "From account Y" / both.
+export const tagFromText = (fromCategory, fromAccount) => tr(fromCategory && fromAccount ? 'tag_from_both' : fromAccount ? 'tag_from_acc' : 'tag_from', { c: fromCategory, a: fromAccount });
+export function tagChip(tag, { inherited = false, fromCategory = '', fromAccount = '', ranged = false, outside = '' } = {}) {
+  const from = inherited ? tagFromText(fromCategory, fromAccount) : '';
   return withColor(h('span', { class: inherited ? 'tg inh' : outside ? 'tg out' : 'tg', title: from || null },
     inherited ? inheritedIcon() : tagIcon(),
     h('span', { class: 'tn', text: lang() === 'ar' ? (tag.name_ar || tag.name) : tag.name }),

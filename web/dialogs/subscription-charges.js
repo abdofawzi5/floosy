@@ -4,7 +4,6 @@ import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money } from '../format.js';
 import { dialogShell, dialogFooter, openDialog, notice, bidi, stateLoading, stateEmpty, stateError } from '../ui.js';
-import { load } from '../data.js';
 import { txRow } from '../tx-row.js';
 
 const T = {
@@ -38,16 +37,16 @@ export function open({ merchantId, currency, amount, shared = false, name }) {
     let q = db.from('v_transactions').select('*', { count: 'exact' }).eq('merchant_id', merchantId).in('kind', ['charge', 'declined']);
     if (currency) q = q.eq('currency', currency);
     if (shared) q = q.eq('amount', amount);
-    const [{ data, error, count }, { accounts }] = await Promise.all([q.order('occurred_at', { ascending: false }).order('id', { ascending: false }).limit(LIMIT), load()]);
+    const { data, error, count } = await q.order('occurred_at', { ascending: false }).order('id', { ascending: false }).limit(LIMIT);
     if (error) return stateError(body, { title: tr('err'), body: tr('err_b'), onRetry: run });
     if (!data.length) return stateEmpty(body, { title: tr('empty'), body: tr('empty_b'), icon: 'list', compact: true });
-    const accMap = new Map(accounts.map(a => [a.id, a])), paid = data.filter(x => x.kind !== 'declined');
+    const paid = data.filter(x => x.kind !== 'declined');
     const totals = totalsByCurrency(paid);
     body.replaceChildren(
       shared && notice({ kind: 'info', body: tr('shared', { a: bidi(money(amount, currency, lang())) }) }),
       h('div', { class: 'ch-total' }, h('span', {}, h('b', { text: `${totalLabel(count, paid.length)} ` }), ...totals.flatMap(([cur, sum], i) => [i ? ' · ' : '', bidi(money(sum, cur, lang()))])),
         h('span', { class: 'muted', text: paid.length === 1 ? tr('one') : tr('n', { n: paid.length }) })),
-      h('div', { class: 'card lrows' }, ...data.map(x => txRow(x, { accounts: accMap, showDate: true }))),
+      h('div', { class: 'card lrows' }, ...data.map(x => txRow(x, { showDate: true }))),
       data.some(x => x.kind === 'declined') && h('p', { class: 'hint', text: tr('declined') }),
       count > LIMIT && h('p', { class: 'hint', text: tr('limit', { m: LIMIT, n: count }) }));
   };

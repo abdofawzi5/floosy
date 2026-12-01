@@ -19,6 +19,8 @@ const T = {
     used_tx1: 'On 1 transaction',
     used_cat: '{n} categories',
     used_cat1: '1 category',
+    used_acc: '{n} accounts',
+    used_acc1: '1 account',
     used_none: 'Not used yet',
     no_tags: 'No tags yet',
     no_tags_b: 'Add one to group spending across categories.',
@@ -44,6 +46,8 @@ const T = {
     used_tx1: 'على معاملة واحدة',
     used_cat: '{n} تصنيفات',
     used_cat1: 'تصنيف واحد',
+    used_acc: '{n} حسابات',
+    used_acc1: 'حساب واحد',
     used_none: 'غير مستخدم بعد',
     no_tags: 'لا توجد وسوم بعد',
     no_tags_b: 'أضف وسمًا لتجميع المصروفات عبر التصنيفات.',
@@ -139,16 +143,16 @@ export async function render(el) {
   let data;
   const dated = isOn('trip_tags');
   try {
-    const [{ tags }, ct, tt, tg] = await Promise.all([load(), db.from('category_tags').select('category_id,tag_id,since,until'), db.from('transaction_tags').select('tag_id'),
+    const [{ tags }, ct, tt, at, tg] = await Promise.all([load(), db.from('category_tags').select('category_id,tag_id,since,until'), db.from('transaction_tags').select('tag_id'), db.from('account_tags').select('tag_id'),
       dated ? db.from('tag_ranges').select('id,tag_id,since,until') : { data: [] }]); // flag off: no extra query
-    must(ct); must(tt); must(tg);
-    data = { tags, links: ct.data, hand: tt.data, ranges: tg.data };
+    must(ct); must(tt); must(at); must(tg);
+    data = { tags, links: ct.data, hand: tt.data, accs: at.data, ranges: tg.data };
   } catch (e) { console.error(e); return stateError(el, { onRetry: () => render(el) }); }
-  const { tags, links, hand, ranges } = data, activeAll = activeLinks(links);
+  const { tags, links, hand, accs, ranges } = data, activeAll = activeLinks(links);
 
   const tagRow = g => {
-    const n = hand.filter(x => x.tag_id === g.id).length, cn = new Set(cut(activeAll, 'tag_id', g.id).map(x => x.category_id)).size;
-    const use = [n && (n === 1 ? tr('used_tx1') : tr('used_tx', { n })), cn && (cn === 1 ? tr('used_cat1') : tr('used_cat', { n: cn }))].filter(Boolean).join(' · ') || tr('used_none');
+    const n = hand.filter(x => x.tag_id === g.id).length, cn = new Set(cut(activeAll, 'tag_id', g.id).map(x => x.category_id)).size, an = accs.filter(x => x.tag_id === g.id).length;
+    const use = [n && (n === 1 ? tr('used_tx1') : tr('used_tx', { n })), cn && (cn === 1 ? tr('used_cat1') : tr('used_cat', { n: cn })), an && (an === 1 ? tr('used_acc1') : tr('used_acc', { n: an }))].filter(Boolean).join(' · ') || tr('used_none');
     const r = dated && ranges.find(x => x.tag_id === g.id), today = cairoToday();
     const when = r && h('span', { class: 'small muted drange-when' }, ico('calendar'), h('bdi', { text: fmtRange(r.since, r.until, lang(), today) }),
       ' · ', r.since === r.until ? tr('d_day1') : tr(dayKey(days(r.since, r.until)), { n: days(r.since, r.until) }),

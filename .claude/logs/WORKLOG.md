@@ -1910,3 +1910,93 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: dayLabel() in web/format.js adds the year when the day is not in the Cairo current year; test added in web/tests/format.test.mjs.
 - Result: node --test web/tests/ 250 pass, 0 fail. Not committed.
 - Next: commit and push with the other task changes; task example weekday for 9 Aug 2025 is wrong (it is Sat).
+
+## 2026-12-01 21:07 — planner — Accounts feature plan
+- Did: split Accounts (cash as real account, account tags view-inherited, Accounts tab) into tasks 257-270.
+- Result: 257 design; 258/259 migrations 026/027 (complex); 260 review; 261 apply; 262 MCP; 263 web cash; 264 edit dialog; 265 screen; 266 tx filter; 267 tag source labels; 268 test; 269 review; 270 verify. SMS account detection already done (sync.py build(): BANK:card or BANK:main), no task.
+- Next: run 257, 258, 259 in parallel; owner approves design and go-ahead for 261.
+
+## 2026-12-01 21:11 — executor — 259 account tags migration
+- Did: wrote supabase/migrations/027_account_tags.sql (account_tags, v_transactions account branch, v_accounts, label rename) and supabase/tests/live/027_check.sql; README line.
+- Result: embed IDENTICAL; v_transactions diff vs 020 only the new branch; not applied.
+- Next: 260 review, then 261 applies 026 then 027.
+
+## 2026-12-01 21:11 — executor — 258 cash account migration
+- Did: wrote supabase/migrations/026_cash_account.sql (cash accounts row, rows moved, manual_shape + cash_manual_only checks, guard fills cash) and supabase/tests/live/026_check.sql (27 assertions); README line.
+- Result: embed IDENTICAL; SQL not executed (no local Postgres); not applied.
+- Next: review 260, then 261 applies 026 before 027.
+
+## 2026-12-01 21:13 — reviewer — 260 review accounts migrations
+- Did: reviewed 026_cash_account.sql, 027_account_tags.sql, live checks 026/027; diffed guard vs 024 and v_transactions vs 020; reran check_embed (both IDENTICAL).
+- Result: no blocking findings; 2 minor (026:129 null-tolerant cash branch in manual_shape; 027_check live guard only checks 001-024). Live SELECTs not run (no MCP tool).
+- Next: 261 applies 026 then 027; run the 3 pre-check SELECTs first.
+
+## 2026-12-01 21:14 — executor — 260 minor fixes
+- Did: 026 manual_shape null-safe cash check; 027_check guard requires 026 live; embeds synced.
+- Result: check_embed IDENTICAL for 026 and 027. Not applied, not committed.
+- Next: 261 apply.
+
+## 2026-12-01 21:14 — designer — 257 design accounts tab
+- Did: DESIGN.md + clickable prototype in docs/design/accounts/ (list, edit dialog, transaction detail with from-account tag, filtered Transactions; EN/AR, light/dark, 360/600/desktop).
+- Result: awaiting owner approval; 264/265/266/267 blocked.
+- Next: owner answers 4 open questions and approves; then record approval in DESIGN.md.
+
+## 2026-12-01 21:46 — designer — 257 design accounts tab (update)
+- Did: recorded owner decisions (6th scrolling mobile tab, one Save, Cash not pinned, both-source wording); prototype shows 6-tab bar scrolling at 360px and fitting at 600px, toolbar button removed; DESIGN.md section 1 rewritten.
+- Result: headless screenshots checked at 360px EN/AR and 600px. Awaiting owner approval; nothing marked approved.
+- Next: owner approves, then 264/265/266/267.
+
+## 2026-12-01 21:49 — executor — 261 apply accounts migrations
+- Did: owner go-ahead quoted; applied cash_account (026) and account_tags (027); live checks 026 27/27 and 027 42/42 PASS before and after; count check 0; ARCHITECTURE updated.
+- Result: partial. rls_check.sql and views_check.sql not run (too large for execute_sql); new advisor WARN 0012 on account_tags and accounts (owner policies, same as other tables).
+- Next: owner runs rls_check/views_check in SQL editor and accepts the WARN; 262/263 can start.
+
+## 2026-12-01 21:50 — executor — 262 mcp cash account
+- Did: cash pairing in add/edit manual tx, statement tools refuse cash, descriptions, tests
+- Result: mcp tests OK; test_write_tools has 1 pre-existing unrelated failure
+- Next: tester/review
+
+## 2026-12-01 21:53 — main — 257 design approval
+- Did: recorded owner approval of the Accounts design in DESIGN.md and task 257.
+- Result: 264-267 unblocked.
+- Next: 264 after 263 lands.
+
+## 2026-12-01 21:54 — executor — 263 web cash account
+- Did: accountName() in data.js; manual dialog uses real cash account; tx-row uses accountName; tests.
+- Result: web tests 251 pass.
+- Next: 264/265/266.
+
+## 2026-12-01 21:56 — executor — 264 account edit dialog
+- Did: added web/dialogs/account-edit.js (name + tags, one Save).
+- Result: node --check ok; 2 transactions tests fail from task 266 WIP, not this.
+- Next: 265 wires it into the Accounts screen.
+
+## 2026-12-01 21:57 — executor — 266 transactions account filter
+- Did: account hash filter shares all-months logic with merchant; card chip, Back to Accounts, accountName labels; 1 test
+- Result: web tests green
+- Next: tester/review
+
+## 2026-12-01 21:58 — executor — 265 accounts screen
+- Did: Accounts tab (screen, calc, 6th scrolling tab, tests)
+- Result: 256 tests pass; no browser check
+- Next: test/review 268, 269
+
+## 2026-12-01 22:01 — tester — 268 test accounts
+- Did: 20 web tests (accountName, accounts screen, account-edit dialog, account filter, tag wording, detail, settings tags count)
+- Result: web 274 pass/0 fail; mcp-server/tests 51 pass; mac-sync 41 pass; test_write_tools.py 12 pass, 1 fail (delete_subscription_link name check, unrelated)
+- Next: decide on delete_subscription_link vs test_no_delete_or_raw_tools
+
+## 2026-12-01 22:02 — reviewer — 269 review accounts
+- Did: reviewed web/ + mcp-server diff for 262-268
+- Result: no critical; 1 major (account-edit partial save), 2 minor
+- Next: executor fixes 264, 263 cleanup
+
+## 2026-12-01 22:03 — executor — 269 review fixes
+- Did: fixed 1 major + 2 minor review findings (account-edit retry baseline, tx-row unused option, manual-tx cash fallback)
+- Result: web tests 275 pass
+- Next: re-verify
+
+## 2026-12-01 22:04 — verifier — 270 verify accounts
+- Did: ran web/mac-sync/mcp tests, read task results and code for 257-269
+- Result: code PASS (275 web, 51 mac-sync, 51 mcp); partial: rls_check/views_check and browser checks pending owner; 267 task file not closed; test_no_delete_or_raw_tools pre-existing fail
+- Next: owner live checks listed in 270 Result
