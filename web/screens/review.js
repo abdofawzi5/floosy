@@ -3,16 +3,17 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date } from '../format.js';
-import { bidi, stateLoading, stateEmpty, stateError, toast, dataChanged, disclosure, card, field, pageHeader } from '../ui.js';
+import { chargesButton, bidi, stateLoading, stateEmpty, stateError, toast, dataChanged, disclosure, card, field, pageHeader } from '../ui.js';
 import { combobox } from '../combobox.js';
 import { rulePattern, matches, drafts, draftFor } from './review-groups.js';
 import { load, category, name, pickable, userCategories, merchantName, merchants } from '../data.js';
+import { open as openCharges } from '../dialogs/subscription-charges.js';
 import { suggest } from './review-suggest-calc.js';
 import { loadMissing, missingCards, askFrom } from './review-missing.js';
 
 const T = {
   en: { title: 'Review', sub: 'Sort each merchant once. Its past and future charges follow.', empty: 'Nothing is missing', empty_b: 'Everything has a category, a website, a price and a billing cycle.',
-    charges: '{n} charges', charge1: '1 charge', last_seen: 'last on {d}', example: 'Example message', assign: 'Assign', make_rule: 'Make a rule', details: 'Details',
+    chg_x: 'Show charges of {n}', charges: '{n} charges', charge1: '1 charge', last_seen: 'last on {d}', example: 'Example message', assign: 'Assign', make_rule: 'Make a rule', details: 'Details',
     cat_for: 'Category for {m}', choose: 'Choose…', pick_first: 'Choose a category first.', sel_all: 'Select all', n_sel: '{n} selected', clear: 'Clear',
     pattern: 'When the merchant contains', rule_save: 'Save rule and assign', rule_help: 'Future merchants matching this get the category automatically.',
     pattern_err: 'Enter some text to match.', assigned: '{m} assigned to {c}.', assigned_n: '{n} merchants assigned to {c}.', rule_saved: 'Rule saved. {m} assigned to {c}.',
@@ -23,7 +24,7 @@ const T = {
     other1: '1 other merchant matched the rule too.', other_n: '{n} other merchants matched the rule too.',
     saved_help: 'The rule is saved. Press the button again to assign.',
     ask: 'Ask one by one', q_cat: 'What category is {m}?', hint_cat: '{c}, {d}', use_cat: 'Use {c}', of: '{i} of {n}', suggested: 'Suggested: like {m}', cat_for_sug: 'Category for {m}, suggested {c}' },
-  ar: { title: 'المراجعة', sub: 'رتّب كل تاجر مرة واحدة. تتبعه رسومه السابقة والمقبلة.', empty: 'لا شيء ناقص', empty_b: 'لكل شيء تصنيف وموقع وسعر ودورة فوترة.',
+  ar: { title: 'المراجعة', chg_x: 'عرض خصومات {n}', sub: 'رتّب كل تاجر مرة واحدة. تتبعه رسومه السابقة والمقبلة.', empty: 'لا شيء ناقص', empty_b: 'لكل شيء تصنيف وموقع وسعر ودورة فوترة.',
     charges: '{n} رسوم', charge1: 'رسم واحد', last_seen: 'آخر مرة {d}', example: 'رسالة نموذجية', assign: 'تعيين', make_rule: 'إنشاء قاعدة', details: 'التفاصيل',
     cat_for: 'تصنيف {m}', choose: 'اختر…', pick_first: 'اختر تصنيفًا أولًا.', sel_all: 'تحديد الكل', n_sel: '{n} محدد', clear: 'مسح',
     pattern: 'عندما يحتوي التاجر على', rule_save: 'حفظ القاعدة والتعيين', rule_help: 'التجار المطابقون مستقبلًا يحصلون على التصنيف تلقائيًا.',
@@ -159,7 +160,9 @@ export async function render(container) {
         h('p', { class: 'small muted' }, r.tx_count === 1 ? tr('charge1') : tr('charges', { n: r.tx_count }), ' · ',
           bidi(money(Number(r.total_egp), 'EGP', lang())), ' · ', tr('last_seen', { d: date(r.last_seen, lang()) })), sgLine),
       h('div', { class: 'rv-pick' }, cb),
-      h('button', { class: 'btn btn-primary rv-go', type: 'button', text: tr('assign'), on: { click: () => (cb.value ? assign([id], cb.value) : need(cb, warn)) } }),
+      h('div', { class: 'rv-acts row' },
+        h('button', { class: 'btn btn-primary rv-go', type: 'button', text: tr('assign'), on: { click: () => (cb.value ? assign([id], cb.value) : need(cb, warn)) } }),
+        chargesButton({ label: tr('chg_x', { n: nm }), onClick: () => openCharges({ merchantId: id, name: nm }) })),
       more, warn, panel);
   }
 

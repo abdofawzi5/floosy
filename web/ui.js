@@ -265,6 +265,9 @@ export function listRow({ lead, title, meta, end, chip: c, onClick, label } = {}
     : h('div', { class: 'lrow', role: label ? 'group' : null, 'aria-label': label || null }, ...kids);
 }
 
+// The receipt icon button that opens a merchant's charges. Sits beside a row, never inside it.
+export const chargesButton = ({ label, onClick }) => h('button', { class: 'icon-btn sub2-chg', type: 'button', 'aria-label': label, title: label, on: { click: onClick } }, ico('receipt'));
+
 // Page title, month picker (node), "Latest bank SMS" cue (updated: ISO timestamp or date) and action nodes.
 export const pageHeader = ({ title, month, updated, actions } = {}) =>
   h('header', { class: 'page-h' }, h('h1', { text: title }), h('div', { class: 'page-tools' }, month, actions),

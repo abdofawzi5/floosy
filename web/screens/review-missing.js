@@ -4,14 +4,15 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, monthLabel, cairoMonth } from '../format.js';
-import { toast, dataChanged, card, avatar, listRow } from '../ui.js';
+import { toast, dataChanged, card, avatar, listRow, chargesButton } from '../ui.js';
 import { merchantName } from '../data.js';
+import { open as openCharges } from '../dialogs/subscription-charges.js';
 import { open as ask } from '../dialogs/ask-one.js';
 import { open as openLink } from '../dialogs/subscription-link.js';
 import { missing, badgeCount } from './review-missing-calc.js';
 
 const T = {
-  en: { ask: 'Ask one by one', save_dom: 'Save website', empty_dom: 'Enter the website, or Skip.', saved: 'Saved', done: 'All done in this group.', of: '{i} of {n}',
+  en: { chg_x: 'Show charges of {n}', ask: 'Ask one by one', save_dom: 'Save website', empty_dom: 'Enter the website, or Skip.', saved: 'Saved', done: 'All done in this group.', of: '{i} of {n}',
     t_B: 'Needs a website', w_B: 'Without a website there is no logo.', q_B: 'What is the website of {n}?',
     h_B: 'Only this website name leaves your Mac, to fetch the logo. Nothing about your spending is sent.', l_dom: 'Website',
     t_D: 'Not linked to an app', w_D: 'These look like subscriptions. Link them to an app.', q_D: 'Is {n} a subscription? Which app?', h_D: 'Not linked to an app yet.', yes: 'Yes, link it',
@@ -19,7 +20,7 @@ const T = {
     t_F: 'Needs a billing cycle', w_F: 'Left out of your monthly cost until set.', q_F: 'How often is {n} billed?', h_F: 'Pick the cycle you pay on.', save_cyc: 'Save cycle', pick_cyc: 'Pick how often it is billed.', l_cyc: 'Billing cycle',
     t_G: 'Needs a US dollar rate', w_G: 'Charges in US dollars wait for this rate.', q_G: 'What was the US dollar rate in {m}?', h_G: '{n} charges in US dollars wait for this rate.', save_rate: 'Save rate',
     l_rate: 'Egyptian pounds for 1 US dollar', bad_rate: 'Enter a number above 0, like 48.50.', charges: '{n} charges', now_plan: 'Now {a}, plan {p}', Weekly: 'Weekly', Monthly: 'Monthly', Quarterly: 'Quarterly', 'Half-yearly': 'Half-yearly', Yearly: 'Yearly' },
-  ar: { ask: 'اسألني واحدًا واحدًا', save_dom: 'حفظ الموقع', empty_dom: 'اكتب اسم الموقع أو اضغط تخطي.', saved: 'تم الحفظ', done: 'انتهى كل شيء في هذه المجموعة.', of: '{i} من {n}',
+  ar: { chg_x: 'عرض خصومات {n}', ask: 'اسألني واحدًا واحدًا', save_dom: 'حفظ الموقع', empty_dom: 'اكتب اسم الموقع أو اضغط تخطي.', saved: 'تم الحفظ', done: 'انتهى كل شيء في هذه المجموعة.', of: '{i} من {n}',
     t_B: 'يحتاج موقعًا', w_B: 'بدون موقع لا يوجد شعار.', q_B: 'ما موقع {n}؟',
     h_B: 'اسم الموقع فقط يغادر جهازك لجلب الشعار. لا يُرسل شيء عن إنفاقك.', l_dom: 'الموقع',
     t_D: 'غير مرتبط بتطبيق', w_D: 'تبدو كاشتراكات. اربطها بتطبيق.', q_D: 'هل {n} اشتراك؟ أي تطبيق؟', h_D: 'غير مرتبط بتطبيق بعد.', yes: 'نعم، اربطه',
@@ -94,6 +95,10 @@ export const missingCards = groups => groups.filter(g => g.case !== 'A').map(({ 
   return card({ title: tr(`t_${kind}`), action: h('span', { class: 'row' }, h('span', { class: 'chip', text: items.length }),
     h('button', { class: 'btn btn-ghost', type: 'button', 'data-case': kind, text: tr('ask'), on: { click: at(0) } })) },
   h('p', { class: 'small muted', text: tr(`w_${kind}`) }),
-  h('ul', { class: 'list' }, ...items.map((it, k) => h('li', {}, listRow({ lead: avatar({ name: c.title(it) }), title: h('bdi', { text: c.title(it) }),
-    meta: c.meta(it) && h('bdi', { text: c.meta(it) }), end: ico('chev', 'chev'), label: c.title(it), onClick: at(k) })))));
+  h('ul', { class: 'list' }, ...items.map((it, k) => {
+    const ask1 = listRow({ lead: avatar({ name: c.title(it) }), title: h('bdi', { text: c.title(it) }),
+      meta: c.meta(it) && h('bdi', { text: c.meta(it) }), end: ico('chev', 'chev'), label: c.title(it), onClick: at(k) }), r = it.row;
+    return h('li', {}, r?.merchant_id ? h('div', { class: 'sub2' }, ask1, chargesButton({ label: tr('chg_x', { n: c.title(it) }),
+      onClick: () => openCharges({ merchantId: r.merchant_id, currency: r.currency, amount: r.amount, shared: r.shared, name: c.title(it) }) })) : ask1);
+  })));
 });

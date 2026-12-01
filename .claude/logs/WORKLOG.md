@@ -1760,3 +1760,53 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: askFrom() refocuses the re-rendered data-case button after the walk closes.
 - Result: tests pass, one smoke test added.
 - Next: re-verify.
+
+## 2026-12-01 18:23 — planner — 244 review show charges
+- Did: wrote task 244 (charges button on Review case A and missing D/E/F)
+- Result: status todo, complexity normal
+- Next: executor (sonnet), then tester, verifier
+
+## 2026-12-01 18:25 — verifier — 233 verify subscription logos
+- Did: checked 231 criteria against sync.py and docs; ran `unittest discover mac-sync/tests` (41 OK), `test_logos.py` (5 OK), `sync.py --dry-run` (runs). No code edited, nothing committed.
+- Result: PENDING, not PASS. Code criteria pass. DB counts (execute_sql) not taken: no Supabase tool in this session. Owner sync check pending.
+- Next: owner runs `python3 -I mac-sync/sync.py` and the subscription_links count query; reopen 231 if a domain row still has no logo.
+
+## 2026-12-01 18:25 — tester — 051 resync tests after fixes
+- Did: ran python3 -I -m unittest discover mac-sync/tests (41 OK); re-checked SQL embeds 004-008 vs migrations (equal, both files), dollar-quote balance and begin/rollback structure (OK); spot-checked 049 and 046 checks present. No network, no sync.py run.
+- Result: static checks pass. rls_check.sql has 277 chk perform calls (task claims 284; loops may account for it, unverified). views_check.sql 79 (matches). Live SQL not run (needs Supabase SQL editor). No test-file or production bugs found.
+- Next: user runs rls_check.sql and views_check.sql in SQL editor and confirms the PASS counts; reconcile 284 vs 277 from the report.
+
+## 2026-12-01 18:25 — executor — 244 review show charges
+- Did: shared chargesButton, Review A + D/E/F buttons, optional currency + per-currency totals in charges dialog
+- Result: 224 tests pass
+- Next: tester/verifier; browser check RTL/focus
+
+## 2026-12-01 18:25 — tester — 241 orphan-link follow-up
+- Did: extended smoke test in web/tests/screens-smoke.test.mjs: orphan row has no charges button and no v_transactions query after render.
+- Result: node --test web/tests/: 224 pass, 0 fail.
+- Next: re-verify 243.
+
+## 2026-12-01 18:26 — tester — 244 review show charges
+- Did: smoke tests for Review charges button (A, D, none for B) and dialog currency filter omit/keep
+- Result: node --test web/tests/ 227 pass 0 fail; browser checks not done (no app preview config)
+- Next: verifier
+
+## 2026-12-01 18:27 — verifier — 244 review show charges
+- Did: ran node --test web/tests/ (227 pass); checked each criterion against git diff; no code edited.
+- Result: FAIL. Arabic Review case A label missing (chg_x not in review.js T.ar, falls back to English); totalsByCurrency test lacks declined case. Browser criteria not checked.
+- Next: executor adds chg_x to review.js T.ar and declined case to the unit test; re-verify.
+
+## 2026-12-01 18:28 — executor — 244 verifier fixes
+- Did: AR chg_x, declined test, comment placement, sub2 border override
+- Result: node --test web/tests 227 pass
+- Next: re-verify
+
+## 2026-12-01 18:28 — verifier — 244 review show charges
+- Did: re-verified 244 against acceptance criteria via git diff, graph query and node --test web/tests/ (227 pass, 0 fail). Fixes (AR chg_x, declined test) confirmed.
+- Result: NOT PASSED. Code and unit criteria pass; click-through, keyboard, Esc focus, RTL and rendered 44px are not checked (browser only). Status left failed.
+- Next: browser check of the not-checked criteria against the app, then re-verify.
+
+## 2026-12-01 18:33 — manager — 244 review show charges
+- Did: owner chose to skip local browser checks and review online.
+- Result: status done; 4 browser criteria (click-through, keyboard, Esc focus, RTL) left to owner.
+- Next: owner comments -> executor edits.

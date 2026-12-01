@@ -27,3 +27,12 @@ test('total label in Arabic', () => {
   assert.equal(totalLabel(30, 22), 'إجمالي آخر 22');
   setLang('en');
 });
+
+const { totalsByCurrency } = await import('../dialogs/subscription-charges.js');
+test('totalsByCurrency: one currency, two currencies, EGP first', () => {
+  assert.deepEqual(totalsByCurrency([{ currency: 'EGP', amount: '10' }, { currency: 'EGP', amount: 5 }]), [['EGP', 15]]);
+  assert.deepEqual(totalsByCurrency([{ currency: 'USD', amount: 2 }, { currency: 'EGP', amount: 10 }, { currency: 'AED', amount: 1 }, { currency: 'USD', amount: 3 }]),
+    [['EGP', 10], ['AED', 1], ['USD', 5]]);
+  assert.deepEqual(totalsByCurrency([]), []);
+  assert.deepEqual(totalsByCurrency([{ kind: 'charge', currency: 'EGP', amount: 7 }, { kind: 'declined', currency: 'EGP', amount: 99 }]), [['EGP', 7]]);
+});

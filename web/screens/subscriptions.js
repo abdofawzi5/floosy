@@ -3,7 +3,7 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date, cairoToday } from '../format.js';
-import { bidi, toast, stateLoading, stateEmpty, stateError, avatar, chipOf, listRow, moneyNode, pageHeader, card, notice, segmented, dataTable } from '../ui.js';
+import { bidi, toast, stateLoading, stateEmpty, stateError, avatar, chipOf, listRow, chargesButton, moneyNode, pageHeader, card, notice, segmented, dataTable } from '../ui.js';
 import { load, merchantName, isOn, latestBankSms, monthRate } from '../data.js';
 import { open as openMerchant } from '../dialogs/merchant-edit.js';
 import { open as openCharges } from '../dialogs/subscription-charges.js';
@@ -70,8 +70,7 @@ function line(r, chipEl) {
   });
   const edit = !r.orphan && mid && h('button', { class: 'icon-btn sub2-edit', type: 'button', 'aria-label': tr('ren_x', { n: merchantName(mid) }),
     on: { click: () => openMerchant(mid, { domain: true, appDomain: m.app_domain, title: tr('edit_t'), toast: tr('saved') }) } }, ico('edit'));
-  const chg = !r.orphan && mid && h('button', { class: 'icon-btn sub2-chg', type: 'button', 'aria-label': tr('chg_x', { n: name }), title: tr('chg_x', { n: name }),
-    on: { click: () => openCharges({ merchantId: mid, currency: r.currency, amount: r.amount, shared: r.shared, name }) } }, ico('receipt'));
+  const chg = !r.orphan && mid && chargesButton({ label: tr('chg_x', { n: name }), onClick: () => openCharges({ merchantId: mid, currency: r.currency, amount: r.amount, shared: r.shared, name }) });
   return h('div', { class: 'sub2' }, row, chg, edit);
 }
 const incChip = r => h('span', { class: 'chip warn' }, ico('up'),

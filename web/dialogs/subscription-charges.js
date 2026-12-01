@@ -10,18 +10,24 @@ import { txRow } from '../tx-row.js';
 const T = {
   en: { title: 'Charges of {n}', shared: 'This bill is shared with other apps, so only charges of {a} are listed. After a price change, older charges at the old price are not shown.',
     total: 'Total paid', total_n: 'Total of the latest {n}', n: '{n} charges', one: '1 charge', declined: 'Declined attempts are not counted.', limit: 'Showing the latest {m} of {n}.',
-    empty: 'No charges yet', empty_b: 'Bank charges for this subscription appear here after a sync.', err: 'Could not load the charges', err_b: 'Check your connection and try again.', close: 'Close' },
+    empty: 'No charges yet', empty_b: 'Bank charges for this merchant appear here after a sync.', err: 'Could not load the charges', err_b: 'Check your connection and try again.', close: 'Close' },
   ar: { title: 'خصومات {n}', shared: 'هذه الفاتورة مشتركة مع تطبيقات أخرى، لذلك تظهر الخصومات بمبلغ {a} فقط. بعد تغيّر السعر لا تظهر الخصومات القديمة بالسعر السابق.',
     total: 'إجمالي المدفوع', total_n: 'إجمالي آخر {n}', n: '{n} خصومات', one: 'خصم واحد', declined: 'المحاولات المرفوضة غير محسوبة.', limit: 'عرض آخر {m} من {n}.',
-    empty: 'لا توجد خصومات بعد', empty_b: 'تظهر هنا خصومات البنك لهذا الاشتراك بعد المزامنة.', err: 'تعذّر تحميل الخصومات', err_b: 'تحقق من الاتصال وحاول مرة أخرى.', close: 'إغلاق' },
+    empty: 'لا توجد خصومات بعد', empty_b: 'تظهر هنا خصومات البنك لهذا التاجر بعد المزامنة.', err: 'تعذّر تحميل الخصومات', err_b: 'تحقق من الاتصال وحاول مرة أخرى.', close: 'إغلاق' },
 };
 const tr = (k, v) => t(T, k, v);
 const LIMIT = 24;
+// Paid rows summed per currency: [[cur, sum], ...], EGP first then A-Z. No conversion (a rate may be missing).
+export const totalsByCurrency = paid => {
+  const m = new Map();
+  for (const x of paid) if (x.kind !== 'declined') m.set(x.currency, (m.get(x.currency) || 0) + Number(x.amount));
+  return [...m].sort(([a], [b]) => (a === 'EGP' ? -1 : b === 'EGP' ? 1 : a.localeCompare(b)));
+};
 // When older charges are cut off, the sum covers only the listed ones, so the label says so.
 export const totalLabel = (count, shown) => count > LIMIT ? tr('total_n', { n: shown }) : tr('total');
 const dlg = () => document.getElementById('dlg');
 
-// { merchantId, currency, amount, shared, name }. amount only filters when shared (one merchant, many apps).
+// { merchantId, currency (optional: all currencies when omitted), amount, shared, name }. amount only filters when shared (one merchant, many apps).
 export function open({ merchantId, currency, amount, shared = false, name }) {
   const body = h('div', { class: 'stack' });
   dialogShell(dlg(), tr('title', { n: name }), body, dialogFooter(dlg(), { cancel: false,
@@ -29,16 +35,17 @@ export function open({ merchantId, currency, amount, shared = false, name }) {
   openDialog(dlg());
   const run = async () => {
     stateLoading(body, { rows: 4 });
-    let q = db.from('v_transactions').select('*', { count: 'exact' }).eq('merchant_id', merchantId).eq('currency', currency).in('kind', ['charge', 'declined']);
+    let q = db.from('v_transactions').select('*', { count: 'exact' }).eq('merchant_id', merchantId).in('kind', ['charge', 'declined']);
+    if (currency) q = q.eq('currency', currency);
     if (shared) q = q.eq('amount', amount);
     const [{ data, error, count }, { accounts }] = await Promise.all([q.order('occurred_at', { ascending: false }).order('id', { ascending: false }).limit(LIMIT), load()]);
     if (error) return stateError(body, { title: tr('err'), body: tr('err_b'), onRetry: run });
     if (!data.length) return stateEmpty(body, { title: tr('empty'), body: tr('empty_b'), icon: 'list', compact: true });
     const accMap = new Map(accounts.map(a => [a.id, a])), paid = data.filter(x => x.kind !== 'declined');
-    const sum = paid.reduce((s, x) => s + Number(x.amount), 0);
+    const totals = totalsByCurrency(paid);
     body.replaceChildren(
       shared && notice({ kind: 'info', body: tr('shared', { a: bidi(money(amount, currency, lang())) }) }),
-      h('div', { class: 'ch-total' }, h('span', {}, h('b', { text: `${totalLabel(count, paid.length)} ` }), bidi(money(sum, currency, lang()))),
+      h('div', { class: 'ch-total' }, h('span', {}, h('b', { text: `${totalLabel(count, paid.length)} ` }), ...totals.flatMap(([cur, sum], i) => [i ? ' · ' : '', bidi(money(sum, cur, lang()))])),
         h('span', { class: 'muted', text: paid.length === 1 ? tr('one') : tr('n', { n: paid.length }) })),
       h('div', { class: 'card lrows' }, ...data.map(x => txRow(x, { accounts: accMap, showDate: true }))),
       data.some(x => x.kind === 'declined') && h('p', { class: 'hint', text: tr('declined') }),

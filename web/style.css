@@ -512,7 +512,7 @@ html.cb-lock{overflow:hidden}
 /* ---- 136 ---- */
 .alert-item{border-block-start:1px solid var(--color-border)}
 .alert-item:first-of-type{border-block-start:0}
-.alert-item .sub2{border-block-start:0}
+.alert-item .sub2,.list>li>.sub2{border-block-start:0}
 .alert-msg{display:flex;align-items:flex-start;gap:8px;margin-inline-start:52px;padding-block-end:12px}
 .alert-msg>svg{margin-block-start:2px;color:var(--warn)}
 .alert-msg.back>svg,.alert-msg.new>svg{color:var(--info)}
@@ -671,7 +671,7 @@ button.lrow{cursor:pointer}button.lrow:hover{background:var(--tint)}
 .rv-name{font-weight:600;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rv-main p{margin:0}
 .rv-pick{grid-area:pick;min-width:0}
-.rv-go{grid-area:go}
+.rv-acts{grid-area:go;gap:4px}
 .rv-more{grid-area:more;width:var(--button-min-height);padding:0;border-color:transparent;background:transparent}
 .rv-more .chev{transition:transform var(--motion-base) var(--ease-standard)}
 .rv-more[aria-expanded=true] .chev{transform:rotate(90deg)}

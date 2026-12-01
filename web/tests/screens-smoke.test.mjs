@@ -402,12 +402,22 @@ test('ask-one: empty domain is left to validate; suggest button fills the value'
 test('subscriptions: orphan link row has no charges button; a normal row has one', async () => {
   await withRows({ merchants: [{ id: 'LIVEC', display_name: 'Livec' }], subscriptions: [sb('LIVEC', { status: 'Active', last_charge: '2026-11-01' })],
     subscription_links: [{ id: 9, name: 'Orphanly', merchant_id: null, amount: 30, currency: 'EGP', cycle: 'Monthly', app_domain: null }] }, async () => {
+    const queried = [];
+    const orig = db.from;
+    db.from = table => { queried.push(table); return orig.call(db, table); };
     const { box } = await mount('../screens/subscriptions.js');
+    queried.length = 0; // the screen's own load queries are not the point: only calls after render count
     const wraps = box.querySelectorAll('div').filter(e => e.classList.contains('sub2'));
     const has = w => w.querySelectorAll('button').some(b => b.classList.contains('sub2-chg'));
     const orphan = wraps.find(w => w.textContent.includes('Orphanly')), normal = wraps.find(w => w.textContent.includes('Livec'));
     assert.ok(orphan && normal, wraps.map(w => w.textContent).join(' | '));
-    assert.equal(has(orphan), false); assert.equal(has(normal), true);
+    try {
+      assert.equal(has(orphan), false); assert.equal(has(normal), true);
+      // no button means no click path: clicking the orphan row opens no charges query
+      for (const w of wraps) if (w === orphan) for (const e of w.walk()) if (e.tagName === 'BUTTON' && e.classList.contains('sub2-chg')) press(e);
+      await new Promise(r => setTimeout(r, 30));
+      assert.equal(queried.includes('v_transactions'), false, queried.join(','));
+    } finally { db.from = orig; }
   });
 });
 
@@ -422,4 +432,49 @@ test('review: after the walk closes, focus goes to the re-rendered "Ask one by o
     press(d, 'close'); await new Promise(r => setTimeout(r, 250));
     assert.ok(focused);
   });
+});
+
+// ---- 244: "Show charges" on Review ----
+const chgBtns = el => [...el.walk()].filter(e => e.tagName === 'BUTTON' && e.classList.contains('sub2-chg'));
+test('review 244: case A rows each have a charges button, labelled with the merchant, outside the Assign button', async () => {
+  const { box } = await mount('../screens/review.js');
+  const b = chgBtns(box);
+  assert.equal(b.length, 2, 'one per v_review row');
+  assert.ok(b.every(x => /^Show charges of /.test(x.attrs['aria-label']) && x.attrs.title === x.attrs['aria-label']));
+  assert.ok(b.every(x => !x.parentNode.classList.contains('btn')));
+});
+test('review 244: D gets a charges button beside the ask row, not inside it; B (no merchant) gets none', async () => {
+  await withRows({ v_review: [], merchants: [{ id: 'LIVEC', display_name: 'Livec' }], subscriptions: [sb('LIVEC', { status: 'Active', last_charge: '2026-11-01' })],
+    subscription_links: [{ id: 9, name: 'Orphanly', merchant_id: null, amount: 30, currency: 'EGP', cycle: 'Monthly', app_domain: null }] }, async () => {
+    const { box } = await mount('../screens/review.js');
+    const t = box.textContent;
+    assert.ok(t.includes('Not linked to an app') && t.includes('Needs a website'), t.slice(0, 300));
+    const b = chgBtns(box);
+    assert.equal(b.length, 1, 'only the D row with a merchant; B link has none');
+    assert.equal(b[0].attrs['aria-label'], 'Show charges of Livec');
+    const wrap = b[0].parentNode;
+    assert.ok(wrap.classList.contains('sub2'));
+    const ask = wrap.childNodes.find(c => c !== b[0]);
+    assert.ok(ask && !ask.contains(b[0]), 'button is a sibling of the ask row');
+  });
+});
+
+test('charges dialog 244: currency filter only when a currency is given', async () => {
+  const { open } = await import('../dialogs/subscription-charges.js');
+  const orig = db.from;
+  const run = async args => {
+    const calls = [];
+    db.from = () => { const q = new Proxy({}, { get: (_, k) => k === 'then' ? ok => Promise.resolve({ data: [], error: null, count: 0 }).then(ok) : (...a) => (calls.push([k, ...a]), q) }); return q; };
+    mkDlg(); open({ merchantId: 'M1', name: 'Shop', ...args });
+    await new Promise(r => setTimeout(r, 30));
+    return calls.filter(c => c[0] === 'eq');
+  };
+  try {
+    const none = await run({});
+    assert.deepEqual(none, [['eq', 'merchant_id', 'M1']]);
+    const some = await run({ currency: 'USD' });
+    assert.deepEqual(some, [['eq', 'merchant_id', 'M1'], ['eq', 'currency', 'USD']]);
+    const shared = await run({ currency: 'EGP', shared: true, amount: 7 });
+    assert.ok(shared.some(c => c[1] === 'amount' && c[2] === 7) && shared.some(c => c[1] === 'currency'));
+  } finally { db.from = orig; }
 });
