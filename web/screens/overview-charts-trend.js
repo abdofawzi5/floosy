@@ -4,7 +4,7 @@ import { t } from '../i18n.js';
 import { money, monthLabel } from '../format.js';
 import { bidi, card as uiCard, dataTable } from '../ui.js';
 import { monthRate } from '../data.js';
-import { daysIn, forecast } from './overview-calc.js';
+import { daysIn } from './overview-calc.js';
 import { cumulative, paceLine, niceMax, dayTicks, monthValues } from './chart-trend-calc.js';
 
 const T = {
@@ -76,7 +76,7 @@ function paceCard(d) {
   const rtl = d.lang === 'ar', usd = d.currency === 'USD', k = usd ? 1 / d.rate : 1, cur = d.currency;
   const dim = daysIn(d.month), isCur = d.month === d.today.slice(0, 7);
   const cum = cumulative(d.days, dim, isCur ? Number(d.today.slice(8)) : null), day = cum.length - 1;
-  const total = cum[day] * k, fcEnd = isCur && day > 0 ? forecast(cum[day], day, dim) * k : null, pl = isCur ? paceLine(cum, dim) : null;
+  const total = cum[day] * k, pl = isCur ? paceLine(cum, dim, d.forecast ?? undefined) : null;
   const m = monthLabel(d.month, d.lang), P = v => money(v, cur, d.lang), iso = v => `⁦${P(v)}⁩`;
   if (!(total > 0)) return uiCard({ title: tr('pace') }, empty(tr('e_pace', { m }), tr('e_pace_b')));
   const alt = pl ? tr('pace_alt', { m, a: iso(total), d: day, f: iso(pl.end * k), n: dim }) : tr('pace_alt_closed', { m, a: iso(total) });

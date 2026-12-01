@@ -14,7 +14,7 @@ export async function load() {
   inflight ??= Promise.all([
     get(db.from('categories').select('*')), get(db.from('tags').select('*')), get(db.from('accounts').select('*')),
     get(db.from('settings').select('*').maybeSingle()), get(db.from('v_month_rates').select('*')),
-    get(db.from('merchants').select('id, display_name')), // never logo_data: too heavy for every screen
+    get(db.from('merchants').select('id, display_name, category_id')), // never logo_data: too heavy for every screen
   ]).then(([categories, tags, accounts, settings, rates, merchants]) => (cache = { categories, tags, accounts, settings, rates, merchants }))
     .finally(() => { inflight = null; });
   return inflight;
@@ -29,6 +29,7 @@ export const rowLabel = row => row.description?.trim() || merchantName(row.merch
 // Newest bank (non-manual) row's date, for the "Latest bank SMS" cue; null if none or the read fails.
 export const latestBankSms = () => db.from('v_transactions').select('occurred_at').neq('source', 'manual').order('occurred_at', { ascending: false }).limit(1)
   .then(r => r.data?.[0]?.occurred_at?.slice(0, 10) ?? null, () => null);
+export const merchants = () => cache?.merchants ?? [];
 export const tag = id => cache?.tags.find(t => t.id === id);
 
 // marked: add "(disabled)" for filter lists.
@@ -61,6 +62,7 @@ export const FLAGS = {
   trip_tags: { name: { en: 'Trip tags', ar: 'وسوم الرحلات' }, desc: { en: 'Groups travel spending under a trip tag with its own total.', ar: 'يجمع مصروف السفر تحت وسم رحلة له إجماليه.' } },
   heatmap: { name: { en: 'Spending heatmap', ar: 'خريطة الإنفاق' }, desc: { en: 'A calendar that shades busy spending days.', ar: 'تقويم يظلّل أيام الإنفاق المرتفع.' } },
   left_today: { name: { en: 'Left today', ar: 'المتبقي اليوم' }, desc: { en: 'Shows how much you can still spend today within budget.', ar: 'يعرض كم تستطيع إنفاقه اليوم ضمن الميزانية.' } },
+  unusual_spend: { name: { en: 'Unusual spending', ar: 'إنفاق غير معتاد' }, desc: { en: 'Points out categories that are well above their usual level for this point in the month. Needs 2 months of history.', ar: 'ينبّه إلى التصنيفات التي ارتفعت كثيرًا عن مستواها المعتاد في هذه المرحلة من الشهر. يحتاج إلى شهرين من السجل.' } },
   cash_shortcut: { name: { en: 'Cash shortcut', ar: 'اختصار النقد' }, desc: { en: 'A quick “Add cash expense” button on every screen.', ar: 'زر سريع «إضافة مصروف نقدي» في كل شاشة.' } },
 };
 

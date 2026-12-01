@@ -9,10 +9,10 @@ export function cumulative(days, daysInMonth, today) {
   return cum;
 }
 
-// Straight-line forecast to the last day; null when there is nothing to project (closed month, day 0).
-export const paceLine = (cum, daysInMonth) => {
+// Forecast line to the last day, ending at `end` (the steady forecast) or on the straight line when none is given; null when there is nothing to project (closed month, day 0).
+export const paceLine = (cum, daysInMonth, end) => {
   const day = cum.length - 1;
-  return day > 0 && day < daysInMonth ? { from: day, to: daysInMonth, end: (cum[day] / day) * daysInMonth } : null;
+  return day > 0 && day < daysInMonth ? { from: day, to: daysInMonth, end: end ?? (cum[day] / day) * daysInMonth } : null;
 };
 
 // Round the top of an axis up to 1, 2, 2.5, 5 x 10^k steps; about 4 steps.

@@ -689,3 +689,5 @@ button.lrow{cursor:pointer}button.lrow:hover{background:var(--tint)}
 @media (min-width:900px){.bulk{top:var(--space-16)}}
 .tbl-wrap .dt .num{font-family:var(--font-mono)}
 .ip-wrap{margin-block-start:8px}
+.rv-sug{display:flex;align-items:center;gap:var(--space-4)}
+.rv-sug svg{inline-size:14px;block-size:14px;color:var(--color-primary);flex:none}

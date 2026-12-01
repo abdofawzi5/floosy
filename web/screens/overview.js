@@ -4,10 +4,11 @@ import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, cairoToday, prevMonth, monthLabel } from '../format.js';
 import { stateLoading, stateEmpty, stateError, monthPicker, notice, card, listRow, pageHeader, meter, dataTable, moneyNode, chipOf, disclosure } from '../ui.js';
-import { load, defaultCurrency, monthRate } from '../data.js';
-import { totals, delta, forecast, left, convert, rateNotice, daysIn, dayTotals } from './overview-calc.js';
+import { load, defaultCurrency, monthRate, merchantName, isOn } from '../data.js';
+import { totals, delta, steadyForecast, renewalsToCome, left, convert, rateNotice, daysIn, dayTotals } from './overview-calc.js';
 import { paceChart, monthsBody } from './overview-charts-trend.js';
 import { whereCard, shareBody } from './overview-charts-category.js';
+import { unusualLines } from './unusual-calc.js';
 import { mountInsights } from './overview-insights.js';
 
 const T = {
@@ -23,7 +24,11 @@ const T = {
     est_t: 'No rate saved for {m}. Using the {m2} rate ({r}). Figures for this month are estimates.',
     miss_t: 'No rate for {m}', miss_b: 'This month cannot be shown in US dollars. Add a rate, or switch back to EGP.', switch: 'Switch to EGP',
     needs: 'Needs a look', more: 'More detail', ideas: 'Ideas for this month', share: 'Share by category', m6: 'Last 6 months', of_sal: 'of {a} salary', see_tx: 'See these transactions',
-    empty: 'No spending in {m}', empty_b: 'Spending appears here after the next sync or when you add a transaction.', add_cash: 'Add transaction' },
+    empty: 'No spending in {m}', empty_b: 'Spending appears here after the next sync or when you add a transaction.', add_cash: 'Add transaction',
+    how: 'How is this worked out?', fc_cap: 'How the forecast is worked out', fc_spent: 'Spent so far', fc_come: 'Still to come', fc_rest: 'Day-to-day pace x {d} days left', fc_rate: '{a} a day', fc_total: 'Forecast',
+    fc_note: 'Day-to-day leaves out subscriptions and installments, so a big fixed charge early in the month does not inflate the forecast.',
+    fc_early: 'Until day 7 the day-to-day pace is {m}\u2019s ({a} a day).', fc_usd: 'Plus {a} (no rate yet)',
+    un_t: '{c} is higher than usual', un_tc: '{c} was higher than usual', un_m: '{a} so far \u00b7 usually about {b} by day {d}', un_mc: '{a} \u00b7 usually about {b} a month' },
   ar: { title: 'نظرة عامة', spent: 'المصروف هذا الشهر', spent_in: 'المصروف في {m}', salary: 'الراتب', net: 'المتبقي بعد المصروفات', net_h: 'الراتب ناقص المصروفات. لا تُضاف التحويلات الواردة.',
     vs_up: 'أكثر بنسبة {p}% من {m}', vs_down: 'أقل بنسبة {p}% من {m}', vs_same: 'مثل {m}', pace: 'بهذا المعدل ستصل إلى {a} بنهاية الشهر', day_of: 'اليوم {d} من {n}', closed: 'الشهر مغلق',
     incl: 'ما يُحسب كمصروف', i_card: 'مشتريات البطاقة', i_usd: 'مشتريات بالدولار', i_foreign: 'مشتريات بعملة أجنبية، بالجنيه', i_foreign_h: '{n} عمليات، كل عملية بسعرها',
@@ -36,7 +41,11 @@ const T = {
     est_t: 'لا يوجد سعر محفوظ لشهر {m}. نستخدم سعر {m2} ({r}). أرقام هذا الشهر تقديرية.',
     miss_t: 'لا يوجد سعر لشهر {m}', miss_b: 'لا يمكن عرض هذا الشهر بالدولار. أضف سعرًا أو عد إلى الجنيه.', switch: 'التبديل إلى الجنيه',
     needs: 'يحتاج إلى نظرة', more: 'مزيد من التفاصيل', ideas: 'أفكار لهذا الشهر', share: 'حصة كل تصنيف', m6: 'آخر 6 أشهر', of_sal: 'من راتب {a}', see_tx: 'عرض هذه المعاملات',
-    empty: 'لا مصروفات في {m}', empty_b: 'تظهر المصروفات هنا بعد المزامنة التالية أو عند إضافة معاملة.', add_cash: 'إضافة معاملة' },
+    empty: 'لا مصروفات في {m}', empty_b: 'تظهر المصروفات هنا بعد المزامنة التالية أو عند إضافة معاملة.', add_cash: 'إضافة معاملة',
+    how: 'كيف يُحسب هذا؟', fc_cap: 'كيف يُحسب التوقع', fc_spent: 'المصروف حتى الآن', fc_come: 'ما سيأتي بعد', fc_rest: 'المعدل اليومي × {d} يومًا متبقيًا', fc_rate: '{a} في اليوم', fc_total: 'التوقع',
+    fc_note: 'المعدل اليومي لا يشمل الاشتراكات والأقساط، فلا يرفع الرسم الثابت المبكر في الشهر التوقع.',
+    fc_early: 'حتى اليوم 7 يُؤخذ المعدل اليومي من {m} ({a} في اليوم).', fc_usd: 'يُضاف {a} (لا يوجد سعر بعد)',
+    un_t: '{c} أعلى من المعتاد', un_tc: '{c} كان أعلى من المعتاد', un_m: '{a} حتى الآن \u00b7 المعتاد نحو {b} حتى اليوم {d}', un_mc: '{a} \u00b7 المعتاد نحو {b} في الشهر' },
 };
 const tr = (k, v) => t(T, k, v);
 const num = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -53,7 +62,21 @@ function more(title, content) {
   return h('div', { class: 'disc' }, btn, panel);
 }
 
-function view({ month, row, prev, rows, days, review, summary, months, categories }) {
+// The "How is this worked out?" panel. M converts EGP and formats; names come from the link or the merchant.
+function forecastBody(fc, ren, M, pm1) {
+  const withAmt = (tag, k, v, node) => { const [a, z] = tr(k, { ...v, a: '\u0000' }).split('\u0000'); return h(tag, tag === 'p' ? { class: 'small muted' } : {}, a, node, z); };
+  const names = ren.items.map(i => h('bdi', { text: i.linkName || merchantName(i.id) }));
+  const come = names.length ? h('small', { class: 'muted' }, ' (', ...names.flatMap((n, i) => (i ? [', ', n] : [n])), ')') : null;
+  return h('div', {}, dataTable({ caption: tr('fc_cap'), numericCols: [1], rows: [
+    [tr('fc_spent'), M(fc.parts.spent)], [h('span', {}, tr('fc_come'), come), M(fc.parts.toCome)],
+    [h('span', {}, tr('fc_rest', { d: fc.parts.daysLeft }), ' ', h('small', { class: 'muted' }, withAmt('span', 'fc_rate', {}, M(fc.rate)))), M(fc.parts.rest)],
+    [h('strong', { text: tr('fc_total') }), h('strong', {}, M(fc.value))]] }),
+  h('p', { class: 'small muted', text: tr('fc_note') }),
+  fc.earlyPace && withAmt('p', 'fc_early', { m: monthLabel(pm1, lang()) }, M(fc.rate)),
+  ren.pendingUsd > 0 && withAmt('p', 'fc_usd', {}, moneyNode(ren.pendingUsd, 'USD')));
+}
+
+function view({ month, row, prev, rows, days, review, summary, months, categories, subs, links, unusual = [] }) {
   const usd = defaultCurrency() === 'USD', cur = usd ? 'USD' : 'EGP', mr = monthRate(month), rate = usd ? mr?.egp_per_usd : null;
   const m = monthLabel(month, lang());
   const mk = rateNotice(mr);
@@ -67,6 +90,11 @@ function view({ month, row, prev, rows, days, review, summary, months, categorie
   const chip = pct == null ? null : chipOf('', pct === 0 ? null : pct < 0 ? 'down' : 'up', tr(pct === 0 ? 'vs_same' : pct < 0 ? 'vs_down' : 'vs_up', { p: Math.abs(pct), m: pm }));
   const pace = tr('pace', { a: '\u0000' }).split('\u0000');
   const net = left(x.salary, x.spent);
+  // One forecast for the hero and the pace chart. fixed = subscriptions + installments so far.
+  const pm1 = prevMonth(month), usdRate = Number(monthRate(month)?.egp_per_usd) || null;
+  const ren = isCur ? renewalsToCome(subs, links, today, `${month}-${String(dim).padStart(2, '0')}`, usdRate) : null;
+  const fc = isCur ? steadyForecast({ spent: x.spent, fixed: x.subs + x.inst, day, daysInMonth: dim, toCome: ren.egp + Math.max(0, (p?.inst ?? 0) - x.inst),
+    prev: p && { spent: p.spent, fixed: p.subs + p.inst, days: daysIn(pm1) } }) : null;
 
   const notices = [];
   if (usd) {
@@ -84,12 +112,20 @@ function view({ month, row, prev, rows, days, review, summary, months, categorie
     const title = x.pendingCount === 1 ? tr('pend_t1') : tr('pend_t', { n: x.pendingCount }), body = tr('pend_b', { a: amounts });
     needs.push(listRow({ lead: ico('info'), title, meta: body, end: ico('chev'), onClick: go(`#transactions?show=pend&month=${month}`), label: `${title}. ${body}` }));
   }
+  for (const u of unusual.slice(0, 3 - needs.length)) { // 226: optional lines after the other rows; the card holds 3 rows
+    const c = categories.find(x => x.id === u.category_id), name = (lang() === 'ar' && c?.name_ar) || c?.name || u.category_id;
+    const title = tr(u.closed ? 'un_tc' : 'un_t', { c: name }), vars = { a: u.cur, b: u.usual }, txt = tr(u.closed ? 'un_mc' : 'un_m', { a: '{a}', b: '{b}', d: u.day });
+    const meta = txt.split(/(\{[ab]\})/).map(p => (p === '{a}' || p === '{b}' ? M(vars[p[1]]) : p)); // amounts as moneyNode, in the language's own word order
+    const plain = [u.cur, u.usual].map(v => money(usd ? convert(v, rate) : v, cur, lang()));
+    needs.push(listRow({ lead: ico('up'), title, meta, end: ico('chev'), onClick: go(`#transactions?category=${encodeURIComponent(u.category_id)}&month=${month}`),
+      label: `${title}. ${tr(u.closed ? 'un_mc' : 'un_m', { a: plain[0], b: plain[1], d: u.day })}` }));
+  }
 
   // 048: "Dollar purchases" only when every foreign charge (rated or pending) is USD.
   const allUsd = rows.every(r => r.currency === 'EGP' || r.currency === 'USD') && Object.keys(x.pending).every(c => c === 'USD');
   const lab = (k, hint) => h('span', {}, k, hint && h('small', { class: 'muted', text: ` ${hint}` }));
 
-  const data = { month, lang: lang(), currency: cur, rate: rate ?? null, today, days, summary, categories,
+  const data = { month, lang: lang(), currency: cur, rate: rate ?? null, today, days, summary, categories, forecast: fc?.value ?? null,
     months6: months.slice(-6).map(r => ({ month: r.month, spent_egp: Number(r.spent_egp ?? 0), rate: usd ? monthRate(r.month)?.egp_per_usd ?? null : null })) };
   const safe = (fn, cls) => { try { const n = fn(data); if (cls) n?.classList.add(cls); return n; } catch { return null; } }; // a chart failure must not break the totals
 
@@ -102,7 +138,8 @@ function view({ month, row, prev, rows, days, review, summary, months, categorie
     h('div', { class: 'hero-left' }, h('p', { class: 'kv-row' }, h('span', { text: tr('net') }), h('strong', {}, M(net))),
       x.salary > 0 && meter({ value: x.spent, max: x.salary, label: tr('net') }),
       h('p', { class: 'small muted' }, tr('of_sal', { a: '\u0000' }).split('\u0000')[0], M(x.salary), tr('of_sal', { a: '\u0000' }).split('\u0000')[1],
-        isCur ? [' · ', pace[0], M(forecast(x.spent, day, dim)), pace[1], ` · ${tr('day_of', { d: day, n: dim })}`] : ` · ${tr('closed')}`)),
+        isCur ? [' · ', pace[0], M(fc?.value ?? x.spent), pace[1], ` · ${tr('day_of', { d: day, n: dim })}`] : ` · ${tr('closed')}`),
+      fc && more(tr('how'), forecastBody(fc, ren, M, pm1))),
     link('btn-ghost', `#transactions?month=${month}`, tr('see_tx')));
   hero.classList.add('hero');
 
@@ -138,17 +175,23 @@ export async function render(container, params = {}) {
     const mine = ++seq;
     stateLoading(body, { rows: 4 });
     try {
-      const [rows, review, summary] = await Promise.all([
+      const opt = q => q.then(r => r.data ?? [], () => []); // optional: a failure leaves the renewals part out, never breaks Overview
+      const [m3, tdy] = [prevMonth(prevMonth(prevMonth(month))), cairoToday()], closed = month !== tdy.slice(0, 7);
+      // 226: extra read only when the flag is on; a failure leaves the lines out and nothing else
+      const hist = isOn('unusual_spend') ? opt(db.from('v_spending').select('occurred_at,category_id,spend_amount').gte('month', m3).lte('month', month).limit(5000)) : Promise.resolve(null);
+      const [rows, review, summary, subs, links, histRows] = await Promise.all([
         get(db.from('v_spending').select('occurred_at,spend_amount,currency,category_id').eq('month', month).limit(5000)),
         db.from('v_review').select('*', { count: 'exact', head: true }).then(r => r.count ?? 0),
-        get(db.from('v_monthly_summary').select('*').eq('month', month))]);
+        get(db.from('v_monthly_summary').select('*').eq('month', month)),
+        opt(db.from('subscriptions').select('*')), opt(db.from('subscription_links').select('*')), hist]);
       if (mine !== seq) return;
       const row = all.find(r => r.month === month);
       if (!row || !Number(row.tx_count)) {
         return stateEmpty(body, { title: tr('empty', { m: monthLabel(month, lang()) }), body: tr('empty_b'), icon: 'over',
           action: h('button', { class: 'btn btn-secondary', type: 'button', text: tr('add_cash'), on: { click: () => import('../dialogs/manual-transaction.js').then(d => d.open()) } }) });
       }
-      body.replaceChildren(view({ month, row, prev: all.find(r => r.month === prevMonth(month)), rows, days: dayTotals(rows, month), review, summary,
+      body.replaceChildren(view({ month, row, prev: all.find(r => r.month === prevMonth(month)), rows, days: dayTotals(rows, month), review, summary, subs, links,
+        unusual: histRows ? (() => { try { return unusualLines(histRows, month, closed ? daysIn(month) : Number(tdy.slice(8)), shared.categories, closed); } catch { return []; } })() : [],
         months: all.filter(r => r.month <= month), categories: shared.categories }));
     } catch { if (mine === seq) stateError(body, { onRetry: () => draw(month) }); }
   }

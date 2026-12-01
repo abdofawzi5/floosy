@@ -1611,3 +1611,43 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: ran node (160 pass) and python (34 ok) tests, greps for select/innerHTML/inline style/hex, checked 213-222 results
 - Result: PASS for checkable criteria; visual light/dark/EN/AR match owner-pending (not deployed)
 - Next: owner checks live site per 223 Result list
+
+## 2026-12-01 13:54 — designer — 224 smart-data analysis + design
+- Did: Wrote docs/design/smart-data/PROPOSAL.md (10 ranked ideas, 3 picks with AC drafts, backlog, read-only aggregate validation SQL A-D) and a CSP-safe prototype (prototype.html/.css/.js) for Review suggestions, unusual spending lines and the steadier forecast.
+- Result: Status awaiting owner approval. Picks: 1 Review category suggestions, 2 unusual spending lines (flag unusual_spend, migration 023), 3 steadier month-end forecast. 225-227 not edited.
+- Next: owner answers 5 questions; manager runs validation SQL; then record approval and retitle 225-227.
+
+## 2026-12-01 14:00 — designer — 224 approval recorded
+- Did: Added the approval line (owner, relayed 2026-12-01) to docs/design/smart-data/PROPOSAL.md; 224 Status done; rewrote 225 (Review suggestions), 226 (unusual spending + migration 023), 227 (steadier forecast) from the drafts; adjusted 228-230 (edge cases, migration 023 review and apply, owner live check).
+- Result: 225 and 227 can run in parallel; 226 after both. Validation results section left as written by the manager.
+- Next: run 225 and 227 (sonnet), then 226.
+
+## 2026-12-01 14:01 — executor — 225 smart-data pick 1
+- Did: Review category suggestions (calc, tests, data.js merchants.category_id, review.js, css)
+- Result: new tests pass; 2 Overview failures belong to 227 in-progress work
+- Next: tester 228
+
+## 2026-12-01 14:02 — executor — 227 steadier forecast
+- Did: steadyForecast + renewalsToCome, hero and pace chart share one value, disclosure EN/AR, tests
+- Result: web tests 174 pass; no browser check
+- Next: tester/reviewer, visual check of hero disclosure
+
+## 2026-12-01 14:04 — executor — 226 smart-data pick 2
+- Did: migration 023 (not applied), unusual-calc.js + tests, FLAGS.unusual_spend, Overview "Needs a look" unusual lines behind flag.
+- Result: node tests 181 pass; tap link uses ?category= (what transactions reads).
+- Next: review 229, then apply 023 with owner go-ahead.
+
+## 2026-12-01 14:07 — tester — 228 test smart-data
+- Did: added calc edge tests (225/226/227) and render tests in screens-smoke (Review suggestion line, Overview unusual lines flag on/off, forecast disclosure).
+- Result: node --test web/tests/ 202 pass 0 fail; mac-sync unittest OK; no production bugs found.
+- Next: review 229.
+
+## 2026-12-01 14:08 — reviewer — 229 review smart-data
+- Did: reviewed 225-227 + migration 023.
+- Result: no critical/major; 023 safe to apply; 5 minors (row cap 1000 on history read, Arabic generic words, installments to-come overestimate, paren nit).
+- Next: apply 023 with owner go-ahead; then 230 verify.
+
+## 2026-12-01 14:10 — manager — 230 prep
+- Did: applied migration 023 (owner go-ahead); live self-check all true, anon no execute, search_path="". ARCHITECTURE updated to 001–023.
+- Result: unusual_spend flag can be saved.
+- Next: commit, deploy, verify 230.

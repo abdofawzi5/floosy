@@ -189,6 +189,104 @@ test('review: empty list shows the caught-up state', async () => {
   finally { ROWS.v_review = saved; }
 });
 
+// ---- 228: smart-data picks (225 suggestion line, 226 unusual lines, 227 forecast panel) ----
+const withRows = async (patch, fn) => {
+  const saved = Object.fromEntries(Object.keys(patch).map(k => [k, ROWS[k]])); Object.assign(ROWS, patch); invalidate(); // data.js caches lookups
+  try { return await fn(); } finally { Object.assign(ROWS, saved); invalidate(); }
+};
+const { cairoToday, prevMonth } = await import('../format.js');
+const { invalidate } = await import('../data.js');
+const NOW = cairoToday().slice(0, 7), PAST = prevMonth(NOW);
+const mt = month => [{ month, tx_count: 3, spent_egp: 300, card_egp: 300, fees_egp: 0, fee_count: 0 }];
+const sp = (month, amt, category_id = 'food') => ({ occurred_at: `${month}-10T10:00:00Z`, spend_amount: amt, currency: 'EGP', category_id });
+// closed month PAST: 3 earlier months at 1000, PAST at 3000 -> one "was higher than usual" line
+const hist = [sp(PAST, 3000), sp(prevMonth(PAST), 1000), sp(prevMonth(prevMonth(PAST)), 1000), sp(prevMonth(prevMonth(prevMonth(PAST))), 1000)];
+const feat = on => ({ default_currency: 'EGP', features: { checkin: true, unusual_spend: on } });
+
+for (const [on, expect] of [[true, true], [false, false]]) {
+  test(`overview: unusual line with flag ${on ? 'on' : 'off'}`, async () => {
+    await withRows({ v_monthly_totals: mt(PAST), v_spending: hist, settings: feat(on) }, async () => {
+      let reads = 0; const from = db.from; db.from = t => (t === 'v_spending' && reads++, from(t));
+      try {
+        const { box } = await mount('../screens/overview.js'); await new Promise(r => setTimeout(r, 50));
+        const txt = box.textContent;
+        assert.equal(txt.includes('Food was higher than usual'), expect, txt.slice(0, 400));
+        if (expect) assert.ok(txt.includes('usually about'), txt.slice(0, 400));
+        assert.equal(reads, expect ? 2 : 1, 'history read only when the flag is on');
+      } finally { db.from = from; }
+    });
+  });
+}
+test('overview: unusual line with no history shows nothing and no error', async () => {
+  await withRows({ v_monthly_totals: mt(PAST), v_spending: [sp(PAST, 3000)], settings: feat(true) }, async () => {
+    const { box } = await mount('../screens/overview.js');
+    assert.ok(!box.textContent.includes('higher than usual')); noErr(box);
+  });
+});
+test('overview: a failing history read leaves the lines out, Overview still renders', async () => {
+  await withRows({ v_monthly_totals: mt(PAST), v_spending: hist, settings: feat(true) }, async () => {
+    const from = db.from; let n = 0;
+    db.from = t => { const q = from(t); if (t !== 'v_spending' || ++n > 1) return q; const dead = new Proxy({}, { get: (_, k) => (k === 'then' ? (ok, bad) => Promise.reject(new Error('x')).then(ok, bad) : () => dead) }); return dead; };
+    try { const { box } = await mount('../screens/overview.js'); assert.ok(box.textContent.includes('Spent'), box.textContent.slice(0, 200)); assert.ok(!box.textContent.includes('higher than usual')); }
+    finally { db.from = from; }
+  });
+});
+test('overview: closed month has no forecast disclosure', async () => {
+  await withRows({ v_monthly_totals: mt(PAST), v_spending: hist }, async () => {
+    const { box } = await mount('../screens/overview.js');
+    assert.ok(box.textContent.includes('Month closed'));
+    assert.ok(!box.textContent.includes('How is this worked out?'));
+  });
+});
+test('overview: current month shows "On pace" and the forecast panel table', async () => {
+  await withRows({ v_monthly_totals: mt(NOW), v_spending: [sp(NOW, 100)] }, async () => {
+    const { box } = await mount('../screens/overview.js'); const t = box.textContent;
+    assert.ok(t.includes('On pace for'), t.slice(0, 300));
+    assert.ok(t.includes('How is this worked out?'));
+    for (const w of ['How the forecast is worked out', 'Spent so far', 'Still to come', 'days left', 'Forecast', 'leaves out subscriptions and installments']) assert.ok(t.includes(w), w);
+    assert.ok(box.querySelectorAll('table').length >= 1);
+  });
+});
+
+test('review: suggestion line names the like merchant; none for a merchant without a match', async () => {
+  const cat = { id: 'groc', name: 'Groceries', name_ar: 'بقالة', type: 'expense', color: 1, icon: 'food' };
+  await withRows({ categories: [...ROWS.categories, cat],
+    merchants: [{ id: 'FRESHMART 0112', display_name: 'FRESHMART 0112', category_id: 'groc' }, { id: 'FRESHMART 0231', display_name: 'FRESHMART 0231', category_id: 'uncategorised' }, { id: 'SHOP Y', display_name: 'Shop Y', category_id: 'uncategorised' }],
+    v_review: [{ merchant_id: 'FRESHMART 0231', tx_count: 1, total_egp: 10, last_seen: '2026-11-03T10:00:00Z', example_sms: null }, { merchant_id: 'SHOP Y', tx_count: 1, total_egp: 40, last_seen: '2026-11-02T10:00:00Z', example_sms: null }] }, async () => {
+    const { box } = await mount('../screens/review.js');
+    const sug = box.querySelectorAll('.rv-sug');
+    assert.equal(sug.length, 1, box.textContent.slice(0, 300));
+    assert.ok(sug[0].textContent.includes('Suggested: like FRESHMART 0112'), sug[0].textContent);
+    assert.equal(sug[0].querySelector('bdi').textContent, 'FRESHMART 0112');
+    assert.ok(box.querySelector('.rv-row').textContent.includes('Groceries'), 'picker preselects the suggestion');
+    assert.ok(!box.querySelectorAll('.rv-row')[1].textContent.includes('Suggested'));
+  });
+});
+test('review: a suggestion from a disabled category is not shown', async () => {
+  await withRows({ categories: [...ROWS.categories, { id: 'old', name: 'Old', type: 'expense', disabled: true }],
+    merchants: [{ id: 'FRESHMART 0112', display_name: 'FRESHMART 0112', category_id: 'old' }],
+    v_review: [{ merchant_id: 'FRESHMART 0231', tx_count: 1, total_egp: 10, last_seen: '2026-11-03T10:00:00Z', example_sms: null }] }, async () => {
+    const { box } = await mount('../screens/review.js');
+    assert.equal(box.querySelectorAll('.rv-sug').length, 0);
+  });
+});
+test('review: Assign with a suggestion writes (picker holds the suggested category)', async () => {
+  const cat = { id: 'groc', name: 'Groceries', name_ar: 'بقالة', type: 'expense', color: 1, icon: 'food' };
+  await withRows({ categories: [...ROWS.categories, cat], merchants: [{ id: 'FRESHMART 0112', display_name: 'F', category_id: 'groc' }],
+    v_review: [{ merchant_id: 'FRESHMART 0231', tx_count: 1, total_egp: 10, last_seen: '2026-11-03T10:00:00Z', example_sms: null }] }, async () => {
+    let wrote = false; const from = db.from, st = globalThis.setTimeout; db.from = t => { if (t === 'merchants') wrote = true; return from(t); };
+    globalThis.setTimeout = (f, ms, ...a) => { const t = st(f, ms, ...a); if (ms >= 6000) t.unref(); return t; }; // the 6 s toast timer must not hold node open
+    try {
+      const { box } = await mount('../screens/review.js');
+      wrote = false; const toastEl = new El('div'); toastEl.id = 'toast'; body.append(toastEl);
+      box.querySelector('.rv-go').dispatchEvent({ type: 'click' });
+      await new Promise(r => setTimeout(r, 50));
+      assert.equal(wrote, true, 'assign wrote the suggested category');
+      assert.ok(toastEl.textContent.includes('assigned to Groceries'), toastEl.textContent);
+    } finally { db.from = from; globalThis.setTimeout = st; }
+  });
+});
+
 // no inline style attributes, no innerHTML with data in any screen/dialog/shared file
 import { readdirSync } from 'node:fs';
 const SRC = [...['screens', 'dialogs'].flatMap(d => readdirSync(`${WEB}/${d}`).filter(f => f.endsWith('.js')).map(f => `${d}/${f}`)), 'ui.js', 'app.js', 'login.js', 'combobox.js', 'tabs.js'].filter(f => existsSync(`${WEB}/${f}`));

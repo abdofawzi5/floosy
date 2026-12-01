@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { totals, delta, forecast, left, convert, rateNotice, daysIn, dayTotals } from '../screens/overview-calc.js';
+import { totals, delta, left, convert, rateNotice, daysIn, dayTotals } from '../screens/overview-calc.js';
 
 test('totals: null/missing columns never give NaN', () => {
   const t = totals({ spent_egp: '10.5', card_egp: null, foreign_pending: { USD: 5 } });
@@ -17,13 +17,6 @@ test('delta: previous 0 or null gives null', () => {
   assert.equal(delta(5, 0), null);
   assert.equal(delta(5, null), null);
   assert.equal(delta(0, 100), -100);
-});
-
-test('forecast on day 1 and the last day', () => {
-  assert.equal(forecast(100, 1, 30), 3000);
-  assert.equal(forecast(900, 30, 30), 900);
-  assert.equal(forecast(100, 0, 30), 0);
-  assert.equal(forecast(null, 5, 30), 0);
 });
 
 test('left and convert', () => {

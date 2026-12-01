@@ -43,7 +43,7 @@ web/ (static HTML + ES modules, no build)     Mobile app (not built yet)
 | analyze | `body()` decodes `attributedBody`; `norm()` merges merchant spellings; `detect_subscriptions()` finds monthly/yearly charges | `mac-sync/analyze.py` |
 | sync | Sends only new messages (tracked by `.sync_state.json` `last_rowid`) in chunks of 1,500, then replaces the subscriptions table. Then two best-effort steps with time budgets: USD→EGP rates (keyless currency API, mirror as fallback; only date and currency leave the Mac) and logos for merchants and subscription links (only the owner-set app domain goes to the icon service; each kind is a separate best-effort step). Each sent transaction carries `fee_egp` when the SMS states a fee | `mac-sync/sync.py` |
 | rules seed | Starter category rules (substring patterns) | `mac-sync/categories.json` |
-| schema | Tables, triggers, views and RPCs. Migrations 001–022 are applied (019 `rules_update`, 020 `sms_edits_hidden`, 021 `subscription_links` and 022 `link_logos` on 2026-12-01) | `supabase/migrations/` |
+| schema | Tables, triggers, views and RPCs. Migrations 001–023 are applied (019 `rules_update`, 020 `sms_edits_hidden`, 021 `subscription_links`, 022 `link_logos` and 023 `unusual_spend_flag` on 2026-12-01) | `supabase/migrations/` |
 | MCP tools | Read: transactions, search, month totals, review inbox, categories, tags, rules, accounts, rates, flags. Write (owner is asked first): merchant category, rules, manual transactions, tags and tag ranges, rate, flags, worth-it, letters, statement match/import/undo, subscription links (list, set, delete; live, 021 applied) | `mcp-server/server.py`, `statement_match.py` |
 | web insights | Feature-flagged cards (check-in, worth-it, sub watch, cash check, fees, letter, USD view, trip tags); `isOn(flag)` in `web/data.js` reads the flags; `merchantName()` gives the owner's name or the id | `web/screens/*`, `web/data.js` |
 
@@ -57,7 +57,7 @@ Tables:
 - `transactions` (one per parsed SMS, same id as its `raw_sms` row);
 - `subscriptions` (rebuilt each sync).
 
-Added by migrations 004–022 (the header of each file has the detail):
+Added by migrations 004–023 (the header of each file has the detail):
 - **004** `transactions`: `source` (`sms`, `manual`, `statement`), `description`, kind `cash_expense` (hand-added cash, counts as spending); USD columns `fx_rate`, `fx_source` and generated `amount_egp` (a foreign row with no rate is pending and in no total); generated `sms_id` (the id only for SMS rows, FK to `raw_sms`). An ATM withdrawal is no longer spending (`cash_withdrawn_egp`).
 - **005** `categories` look fields (EN/AR name, icon, colour, budget, disabled; `name` stays the English name); `tags`; `transaction_tags` (hand-added); `category_tags` (a category's tag with `since`/`until`, `until` exclusive). `v_transactions` gains tag arrays (`tag_ids`, `inherited_tag_ids`).
 - **006** `settings` (one row; `default_currency`); `fx_rates` (EGP per 1 unit, per currency and month; `api` or `manual`, manual wins); view `v_month_rates` (rate per month, estimate flag).

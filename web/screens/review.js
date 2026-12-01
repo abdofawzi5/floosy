@@ -6,7 +6,8 @@ import { money, date } from '../format.js';
 import { bidi, stateLoading, stateEmpty, stateError, toast, dataChanged, disclosure, card, field, pageHeader } from '../ui.js';
 import { combobox } from '../combobox.js';
 import { rulePattern, matches, drafts, draftFor } from './review-groups.js';
-import { load, category, name, pickable, userCategories, merchantName } from '../data.js';
+import { load, category, name, pickable, userCategories, merchantName, merchants } from '../data.js';
+import { suggest } from './review-suggest-calc.js';
 
 const T = {
   en: { title: 'Review', sub: 'Sort each merchant once. Its past and future charges follow.', empty: 'All caught up', empty_b: 'Every merchant has a category.',
@@ -19,7 +20,8 @@ const T = {
     also: 'Also matches {k} other merchants: {list}. They get the category too.',
     bad_pat: 'That pattern is not valid.', no_match: 'Does not match this merchant. Change the pattern.', and_more: '{list} and {n} more',
     other1: '1 other merchant matched the rule too.', other_n: '{n} other merchants matched the rule too.',
-    saved_help: 'The rule is saved. Press the button again to assign.' },
+    saved_help: 'The rule is saved. Press the button again to assign.',
+    suggested: 'Suggested: like {m}', cat_for_sug: 'Category for {m}, suggested {c}' },
   ar: { title: 'المراجعة', sub: 'رتّب كل تاجر مرة واحدة. تتبعه رسومه السابقة والمقبلة.', empty: 'لا شيء متبقٍ', empty_b: 'لكل تاجر تصنيف.',
     charges: '{n} رسوم', charge1: 'رسم واحد', last_seen: 'آخر مرة {d}', example: 'رسالة نموذجية', assign: 'تعيين', make_rule: 'إنشاء قاعدة', details: 'التفاصيل',
     cat_for: 'تصنيف {m}', choose: 'اختر…', pick_first: 'اختر تصنيفًا أولًا.', sel_all: 'تحديد الكل', n_sel: '{n} محدد', clear: 'مسح',
@@ -30,7 +32,8 @@ const T = {
     also: 'تطابق أيضًا {k} من التجار الآخرين: {list}. سيحصلون على التصنيف أيضًا.',
     bad_pat: 'النمط غير صالح.', no_match: 'لا يطابق هذا التاجر. غيّر النمط.', and_more: '{list} و{n} آخرين',
     other1: 'طابق تاجر آخر القاعدة أيضًا.', other_n: 'طابق {n} من التجار الآخرين القاعدة أيضًا.',
-    saved_help: 'تم حفظ القاعدة. اضغط الزر مرة أخرى للتعيين.' },
+    saved_help: 'تم حفظ القاعدة. اضغط الزر مرة أخرى للتعيين.',
+    suggested: 'مقترح: مثل {m}', cat_for_sug: 'تصنيف {m}، المقترح {c}' },
 };
 const tr = (k, v) => t(T, k, v);
 // Merchant count and bulk Assign label, with Arabic plural forms.
@@ -53,6 +56,8 @@ export async function render(container) {
 
   const sel = new Set(), pick = new Map(), open = new Set();
   let bulkPick = '', busy = false, triggers = [];
+  // Rebuilt on each draw: a new merchant list or category change is picked up.
+  let suggestions = new Map();
 
   const catSelect = (label, value, onPick) => {
     const cb = combobox({ label, placeholder: tr('choose'), value: value || null, searchMin: 0,
@@ -119,8 +124,12 @@ export async function render(container) {
 
   function row(r, i) {
     const id = r.merchant_id, nm = merchantName(id);
+    const sg = suggestions.get(id), shown = sg && (pick.get(id) ?? sg.category_id) === sg.category_id;
+    const sgLine = shown && h('p', { class: 'rv-sug small muted', 'data-sug': '' }, ico('sparkle'),
+      ...tr('suggested', { m: '\u0000' }).split('\u0000').flatMap((p, k) => (k ? [h('bdi', { text: merchantName(sg.likeId) }), p] : [p])));
     const warn = h('p', { class: 'rv-warn small', role: 'alert', hidden: true }, ico('warn'), h('span', { text: tr('pick_first') }));
-    const cb = catSelect(tr('cat_for', { m: nm }), pick.get(id), v => { pick.set(id, v); warn.hidden = true; });
+    const label = shown ? tr('cat_for_sug', { m: nm, c: name(category(sg.category_id), lang()) }) : tr('cat_for', { m: nm });
+    const cb = catSelect(label, shown ? sg.category_id : pick.get(id), v => { pick.set(id, v); warn.hidden = true; if (v !== sg?.category_id) sgLine?.remove(); });
     triggers[i] = cb.trigger;
     const panel = h('div', { class: 'rv-panel' },
       r.example_sms && h('div', {}, h('p', { class: 'rv-ruleh', text: tr('example') }), h('p', { class: 'rv-sms small', dir: 'ltr', text: r.example_sms })),
@@ -133,7 +142,7 @@ export async function render(container) {
       h('div', { class: 'rv-main' },
         h('h2', { class: 'rv-name', dir: 'auto' }, nm, nm !== id && h('span', { class: 'muted', dir: 'ltr', text: ` ${id}` })),
         h('p', { class: 'small muted' }, r.tx_count === 1 ? tr('charge1') : tr('charges', { n: r.tx_count }), ' · ',
-          bidi(money(Number(r.total_egp), 'EGP', lang())), ' · ', tr('last_seen', { d: date(r.last_seen, lang()) }))),
+          bidi(money(Number(r.total_egp), 'EGP', lang())), ' · ', tr('last_seen', { d: date(r.last_seen, lang()) })), sgLine),
       h('div', { class: 'rv-pick' }, cb),
       h('button', { class: 'btn btn-primary rv-go', type: 'button', text: tr('assign'), on: { click: () => (cb.value ? assign([id], cb.value) : need(cb, warn)) } }),
       more, warn, panel);
@@ -151,6 +160,7 @@ export async function render(container) {
   function draw(keepFocus) {
     if (!items.length) return stateEmpty(body, { title: tr('empty'), body: tr('empty_b'), icon: 'check' });
     triggers = [];
+    suggestions = suggest(items.map(r => r.merchant_id), merchants(), (userCategories()));
     const all = h('input', { type: 'checkbox', checked: sel.size === items.length, id: 'rv-all',
       on: { change: e => { items.forEach(r => (e.target.checked ? sel.add(r.merchant_id) : sel.delete(r.merchant_id))); draw('rv-all'); } } });
     const list = card({}, h('div', { class: 'rv-head small' }, h('label', { class: 'rv-all' }, all, tr('sel_all')), h('span', { class: 'muted', text: mCount(items.length) })),
