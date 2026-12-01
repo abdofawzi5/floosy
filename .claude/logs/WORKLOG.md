@@ -1651,3 +1651,18 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: applied migration 023 (owner go-ahead); live self-check all true, anon no execute, search_path="". ARCHITECTURE updated to 001–023.
 - Result: unusual_spend flag can be saved.
 - Next: commit, deploy, verify 230.
+
+## 2026-12-01 14:12 — verifier — 230 verify smart-data
+- Did: checked 225-228 criteria by file:line and tests (web 202 pass, mac-sync 34 OK); migration 023 applied per manager facts; owner live check listed.
+- Result: FAIL on one literal criterion (226 tap target says cat=, code uses category=, transactions.js reads category); owner-pending for live check (Review prefill, Overview forecast, Settings unusual switch). Status left todo.
+- Next: manager amends 226 criterion or code; owner live check; re-verify.
+
+## 2026-12-01 14:12 — manager — 230
+- Did: amended 226 tap criterion to category= (code was right); fixed stale 227 Status.
+- Result: 230 only owner-pending (live check).
+- Next: owner checks live site, then mark 230 done.
+
+## 2026-12-01 14:17 — manager — 230
+- Did: owner confirmed smart-data live check ("All good").
+- Result: 230 done; smart-data 224-230 complete.
+- Next: backlog (duplicates, Arabic generic words in suggest keys, paginate unusual history read).

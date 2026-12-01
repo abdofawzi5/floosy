@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (Overview calc and two callers, no migration)
-- **Status:** done (built, node tests pass; needs tester/verifier)
+- **Status:** done (tested 228, reviewed 229, verified 230; owner live check pending)
 - **Depends on:** 224 (approved 2026-12-01)
 - **Can run in parallel with:** 225 (different files). Not with 226 (both touch `web/screens/overview.js`).
 
