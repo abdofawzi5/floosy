@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floosy: subscription category and stored links prototype (task 271)</title>
+<style>
+/* Tokens and shared components are copied from the approved redesign prototype (docs/design/redesign/prototype.html). Only the new rules at the end are new. */
+@font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url(../../../web/fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;font-display:swap;src:url(../../../web/fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:400;font-display:swap;src:url(../../../web/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:600;font-display:swap;src:url(../../../web/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;font-display:swap;src:url(../../../web/fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:600;font-display:swap;src:url(../../../web/fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2')}
+
+/* ============ PROPOSED TOKENS (web/tokens.css after task 213) ============ */
+:root{
+  --color-primary:#0B5D4F;--color-primary-hover:#084539;--color-primary-tint:#DDF0EA;--color-on-primary:#FFFFFF;
+  --color-accent:#E8B84A;--color-accent-text:#8A5A0B;
+  --color-background:#FBF8F3;--color-surface:#FFFFFF;--color-surface-sunken:#F3EEE5;
+  --color-text:#17302B;--color-text-muted:#4F625D;
+  --color-border:#E4DED3;--color-border-strong:#7E8A84;
+  --color-success:#1E7A4C;--color-warning:#8A5A0B;--color-error:#B3261E;--color-info:#2A6F8F;
+  --pal-1:#6250d6;--pal-2:#2f7d1f;--pal-3:#0b7fa0;--pal-4:#d4457f;--pal-5:#a87200;--pal-6:#a43fb5;--pal-7:#c9302c;--pal-8:#0f8a5f;--pal-9:#d9531f;--pal-10:#2a78d6;
+  --color-chart-gray:#647570;--color-chart-other:#869390;
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --color-primary:#5CC4AE;--color-primary-hover:#7DD0BE;--color-primary-tint:#234940;--color-on-primary:#0E1F1B;
+  --color-accent:#E8B84A;--color-accent-text:#E8B84A;
+  --color-background:#0E1F1B;--color-surface:#152A25;--color-surface-sunken:#10231F;
+  --color-text:#EDF3F0;--color-text-muted:#A9BDB7;
+  --color-border:#2A413B;--color-border-strong:#6E8780;
+  --color-success:#86B69E;--color-warning:#BCA67E;--color-error:#D08C87;--color-info:#8CB1C0;
+  --pal-1:#9085e9;--pal-2:#0ca30c;--pal-3:#1c9bbd;--pal-4:#d55181;--pal-5:#c98500;--pal-6:#b565c4;--pal-7:#e66767;--pal-8:#199e70;--pal-9:#d95926;--pal-10:#3987e5;
+  --color-chart-gray:#97ABA5;--color-chart-other:#718580;
+  color-scheme:dark;
+}
+:root{
+  --button-min-height:44px;--radius-button:12px;--radius-card:16px;--radius-chip:999px;--radius-icon-tile:23%;
+  --font-latin:'IBM Plex Sans',system-ui,sans-serif;--font-arabic:'IBM Plex Sans Arabic','Geeza Pro',system-ui,sans-serif;
+  --font-body:var(--font-latin),var(--font-arabic);--font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --text-h1-size:28px;--text-h2-size:20px;--text-h3-size:16px;--text-hero-size:40px;--text-kpi-size:20px;
+  --text-body-size:16px;--text-small-size:14px;--text-caption-size:12px;
+  --space-4:4px;--space-8:8px;--space-12:12px;--space-16:16px;--space-24:24px;--space-32:32px;--space-48:48px;
+  --elevation-popover:0 8px 24px color-mix(in srgb,var(--color-text) 14%,transparent);
+  --motion-fast:120ms;--motion-base:200ms;--ease-standard:cubic-bezier(.2,0,0,1);
+  --topbar-h:56px;--tabbar-h:64px;--sidebar-w:240px;--content-max:1080px;--reading-max:720px;--avatar-size:40px;
+}
+@media (max-width:899px){:root{--text-h1-size:24px;--text-h2-size:18px;--text-hero-size:32px}}
+@media (prefers-reduced-motion:reduce){:root{--motion-fast:0ms;--motion-base:0ms}}
+
+/* ============ BASE ============ */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-block:calc(var(--topbar-h) + var(--space-16)) calc(var(--tabbar-h) + var(--space-16))}
+body{margin:0;background:var(--color-background);color:var(--color-text);font:400 var(--text-body-size)/1.5 var(--font-body)}
+html[lang=ar] body{line-height:1.7}
+html[lang=ar] *{letter-spacing:0!important}
+h1,h2,h3,p{margin:0}
+h1{font-size:var(--text-h1-size);font-weight:600;line-height:1.25}
+h2{font-size:var(--text-h2-size);font-weight:600;line-height:1.3}
+h3{font-size:var(--text-h3-size);font-weight:600;line-height:1.35}
+.small{font-size:var(--text-small-size)}
+.caption{font-size:var(--text-caption-size);font-weight:500;line-height:1.4}
+.muted{color:var(--color-text-muted)}
+.amt{font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt .cur{font-family:var(--font-body);font-size:.85em;font-weight:400}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}
+a{color:var(--color-primary)}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[dir=rtl] svg.flip{transform:scaleX(-1)}
+button{font:inherit;color:inherit}
+.skip{position:absolute;inset-inline-start:var(--space-8);inset-block-start:-60px;z-index:50;background:var(--color-surface);padding:var(--space-8) var(--space-16);border-radius:var(--radius-button)}
+.skip:focus{inset-block-start:var(--space-8)}
+
+/* ============ PROTOTYPE BAR (not built) ============ */
+.proto{border:2px dashed var(--color-border-strong);margin:var(--space-8);padding:var(--space-8) var(--space-12);border-radius:var(--radius-button);display:flex;flex-wrap:wrap;gap:var(--space-8) var(--space-16);align-items:center;font-size:var(--text-small-size)}
+.proto b{font-weight:600}
+.proto .grp{display:flex;gap:var(--space-4);align-items:center;flex-wrap:wrap}
+
+/* ============ SHELL ============ */
+.app{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-height:100dvh}
+.app>*{min-width:0}
+.topbar{position:sticky;top:0;z-index:20;height:var(--topbar-h);display:flex;align-items:center;gap:var(--space-12);padding-inline:var(--space-16);background:var(--color-background);border-block-end:1px solid var(--color-border)}
+.brand{display:flex;align-items:center;gap:var(--space-8);font-weight:600;text-decoration:none;color:var(--color-text)}
+.brand svg{width:32px;height:32px}
+.topbar .grow{flex:1}
+.side{display:none}
+.tabbar{position:fixed;inset-inline:0;bottom:0;z-index:20;height:var(--tabbar-h);display:grid;grid-template-columns:repeat(4,1fr);background:var(--color-surface);border-block-start:1px solid var(--color-border);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--color-text-muted);font-size:var(--text-caption-size);font-weight:500;position:relative;min-height:var(--button-min-height)}
+.tabbar a[aria-current=page]{color:var(--color-primary)}
+.tabbar a[aria-current=page]::before{content:"";position:absolute;inset-block-start:0;inset-inline:25%;height:3px;border-radius:0 0 3px 3px;background:var(--color-primary)}
+.badge{font-family:var(--font-mono);font-size:var(--text-caption-size);font-weight:600;min-width:20px;height:20px;padding-inline:6px;border-radius:var(--radius-chip);background:var(--color-surface-sunken);color:var(--color-text);display:inline-grid;place-items:center;border:1px solid var(--color-border)}
+.tabbar .badge{position:absolute;inset-block-start:6px;inset-inline-start:calc(50% + 6px)}
+.fab{position:fixed;z-index:21;inset-inline-end:var(--space-16);bottom:calc(var(--tabbar-h) + var(--space-16));border-radius:var(--radius-chip)!important;box-shadow:var(--elevation-popover)}
+main{padding:var(--space-16) var(--space-16) calc(var(--tabbar-h) + 96px);max-width:var(--content-max);width:100%;margin-inline:auto}
+main:focus{outline:none}
+@media (min-width:900px){
+  .app{grid-template-columns:var(--sidebar-w) minmax(0,1fr)}
+  .topbar,.tabbar,.app~.fab,.btn.fab{display:none}
+  .side{display:flex;flex-direction:column;gap:var(--space-4);position:sticky;top:0;height:100dvh;padding:var(--space-24) var(--space-16);border-inline-end:1px solid var(--color-border);background:var(--color-background)}
+  .side .brand{margin-block-end:var(--space-24);padding-inline:var(--space-8)}
+  .side .btn{margin-block-end:var(--space-16)}
+  .nav a{display:flex;align-items:center;gap:var(--space-12);min-height:var(--button-min-height);padding-inline:var(--space-12);border-radius:var(--radius-button);text-decoration:none;color:var(--color-text-muted);font-weight:400}
+  .nav a:hover{background:var(--color-surface-sunken);color:var(--color-text)}
+  .nav a[aria-current=page]{background:var(--color-primary-tint);color:var(--color-text);font-weight:600}
+  .nav a[aria-current=page] svg{color:var(--color-primary)}
+  .nav .badge{margin-inline-start:auto}
+  .side hr{border:0;border-block-start:1px solid var(--color-border);margin:var(--space-12) 0;width:100%}
+  main{padding:var(--space-32) var(--space-32) var(--space-48)}
+}
+
+/* ============ SHARED COMPONENTS ============ */
+.btn{min-height:var(--button-min-height);display:inline-flex;align-items:center;justify-content:center;gap:var(--space-8);padding-inline:var(--space-16);border-radius:var(--radius-button);border:1px solid var(--color-border-strong);background:var(--color-surface);color:var(--color-text);font-weight:600;cursor:pointer;text-decoration:none;transition:background var(--motion-fast) var(--ease-standard)}
+.btn:hover{background:var(--color-surface-sunken)}
+.btn.primary{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary)}
+.btn.primary:hover{background:var(--color-primary-hover)}
+.btn.text{border-color:transparent;background:transparent;color:var(--color-primary);padding-inline:var(--space-8)}
+.btn.text:hover{background:var(--color-surface-sunken)}
+.btn.danger{color:var(--color-error)}
+.btn.icon{width:var(--button-min-height);padding:0;border-color:transparent;background:transparent}
+.btn.icon:hover{background:var(--color-surface-sunken)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);padding:var(--space-16)}
+.card>h2,.card>header h2{font-size:var(--text-h3-size)}
+.card>header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-8);margin-block-end:var(--space-12)}
+@media (min-width:900px){.card{padding:var(--space-24)}}
+.stack{display:grid;gap:var(--space-24)}
+.pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--space-12) var(--space-16);margin-block-end:var(--space-24)}
+.pagehead .sub{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4) var(--space-12);margin-block-start:var(--space-4)}
+.updated{display:inline-flex;align-items:center;gap:var(--space-4);font-size:var(--text-small-size);color:var(--color-text-muted)}
+.updated svg{width:16px;height:16px}
+.month{display:inline-flex;align-items:center;gap:var(--space-4)}
+.month output{font-weight:600;min-width:9ch;text-align:center}
+.chip{display:inline-flex;align-items:center;gap:var(--space-4);min-height:28px;padding-inline:var(--space-8) var(--space-12);border-radius:var(--radius-chip);background:var(--color-surface-sunken);color:var(--color-text);font-size:var(--text-small-size);white-space:nowrap}
+.chip svg{width:16px;height:16px}
+.chip.ok svg{color:var(--color-success)} .chip.warn svg{color:var(--color-warning)} .chip.err svg{color:var(--color-error)} .chip.info svg{color:var(--color-info)} .chip.gold svg{color:var(--color-accent-text)}
+.chip.remove{cursor:pointer;border:1px solid var(--color-border-strong);background:var(--color-surface);min-height:var(--button-min-height)}
+.notice{display:flex;gap:var(--space-12);align-items:flex-start;padding:var(--space-12) var(--space-16);border-radius:var(--radius-card);border:1px solid var(--color-border);background:var(--color-surface)}
+.notice>svg{margin-block-start:2px}
+.notice.warn>svg{color:var(--color-warning)} .notice.err>svg{color:var(--color-error)} .notice.info>svg{color:var(--color-info)} .notice.ok>svg{color:var(--color-success)}
+.notice .body{flex:1;display:grid;gap:var(--space-4)}
+.notice .acts{display:flex;gap:var(--space-8);flex-wrap:wrap;margin-block-start:var(--space-4)}
+.meter{height:8px;border-radius:var(--radius-chip);background:var(--color-surface-sunken);border:1px solid var(--color-border);overflow:hidden}
+.meter>span{display:block;height:100%;background:var(--color-primary);border-radius:inherit}
+/* list rows: one component for transactions, subscriptions, review, settings, attention */
+.list{list-style:none;margin:0;padding:0}
+.list>li+li{border-block-start:1px solid var(--color-border)}
+.row{display:flex;align-items:center;gap:var(--space-12);min-height:64px;padding-block:var(--space-8);width:100%;text-align:start;background:none;border:0;cursor:pointer;color:inherit;text-decoration:none;border-radius:var(--radius-button)}
+.row:hover{background:var(--color-surface-sunken)}
+.row .main{flex:1;min-width:0;display:grid;gap:2px}
+.row .title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{font-size:var(--text-small-size);color:var(--color-text-muted);overflow:hidden;text-overflow:ellipsis}
+.row .end{flex:none;display:grid;justify-items:end;gap:var(--space-4);text-align:end}
+.row .meta{white-space:normal}
+.row .chev{color:var(--color-text-muted)}
+@media (max-width:599px){.row .chev{display:none}}
+.list.pad .row{padding-inline:var(--space-8)}
+/* avatar / logo tile (subscription logo slot, merchant logo, category icon, letter) */
+.avatar{width:var(--avatar-size);height:var(--avatar-size);flex:none;border-radius:var(--radius-icon-tile);display:grid;place-items:center;background:var(--color-surface-sunken);border:1px solid var(--color-border);overflow:hidden;color:var(--color-text);font-weight:600}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar.lg{--avatar-size:64px;font-size:var(--text-h2-size)}
+.avatar.lg svg{width:28px;height:28px}
+.empty{display:grid;justify-items:center;text-align:center;gap:var(--space-8);padding:var(--space-32) var(--space-16)}
+.empty>svg{width:32px;height:32px;color:var(--color-text-muted)}
+.empty p{max-width:42ch}
+.skel{background:var(--color-surface-sunken);border-radius:var(--radius-button)}
+.field{display:grid;gap:var(--space-4)}
+.field label,.field legend{font-weight:600;font-size:var(--text-small-size)}
+.field .help{font-size:var(--text-small-size);color:var(--color-text-muted)}
+.input,select.input,textarea.input{min-height:var(--button-min-height);width:100%;padding:var(--space-8) var(--space-12);border-radius:var(--radius-button);border:1px solid var(--color-border-strong);background:var(--color-surface);color:var(--color-text);font:inherit}
+.search{position:relative}
+.search svg{position:absolute;inset-inline-start:var(--space-12);inset-block-start:12px;color:var(--color-text-muted)}
+.search .input{padding-inline-start:40px}
+.seg{display:inline-flex;padding:var(--space-4);gap:var(--space-4);border-radius:var(--radius-button);background:var(--color-surface-sunken);border:1px solid var(--color-border);flex-wrap:wrap}
+.seg button{min-height:36px;padding-inline:var(--space-12);border:0;border-radius:8px;background:transparent;cursor:pointer;color:var(--color-text-muted)}
+.seg button[aria-pressed=true],.seg button[aria-selected=true]{background:var(--color-surface);color:var(--color-text);font-weight:600;box-shadow:0 0 0 1px var(--color-border-strong)}
+.seg .count{font-family:var(--font-mono);margin-inline-start:var(--space-4)}
+.switch{position:relative;width:44px;height:26px;border-radius:var(--radius-chip);border:1px solid var(--color-border-strong);background:var(--color-surface-sunken);cursor:pointer;flex:none}
+.switch::after{content:"";position:absolute;inset-block-start:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:var(--color-border-strong);transition:inset-inline-start var(--motion-fast) var(--ease-standard)}
+.switch[aria-checked=true]{background:var(--color-primary);border-color:var(--color-primary)}
+.switch[aria-checked=true]::after{inset-inline-start:21px;background:var(--color-on-primary)}
+.swlabel{display:inline-flex;align-items:center;gap:var(--space-8);min-height:var(--button-min-height);font-size:var(--text-small-size)}
+details.disc{border-block-start:1px solid var(--color-border)}
+details.disc>summary{list-style:none;cursor:pointer;min-height:56px;display:flex;align-items:center;gap:var(--space-12);font-weight:600}
+details.disc>summary::-webkit-details-marker{display:none}
+details.disc>summary .chev{margin-inline-start:auto;transition:transform var(--motion-base) var(--ease-standard)}
+details.disc[open]>summary .chev{transform:rotate(90deg)}
+[dir=rtl] details.disc[open]>summary .chev{transform:scaleX(-1) rotate(90deg)}
+details.disc>.inner{padding-block-end:var(--space-16)}
+table.data{width:100%;border-collapse:collapse;font-size:var(--text-small-size)}
+table.data th{text-align:start;font-weight:600;color:var(--color-text-muted);padding:var(--space-8);border-block-end:1px solid var(--color-border)}
+table.data td{padding:var(--space-8);border-block-end:1px solid var(--color-border);min-height:44px}
+table.data .end{text-align:end}
+.toast{position:fixed;z-index:60;inset-inline:var(--space-16);bottom:calc(var(--tabbar-h) + var(--space-16));margin-inline:auto;max-width:480px;display:flex;align-items:center;gap:var(--space-12);padding:var(--space-8) var(--space-8) var(--space-8) var(--space-16);border-radius:var(--radius-button);background:var(--color-text);color:var(--color-background);box-shadow:var(--elevation-popover)}
+.toast:empty,.toast[hidden]{display:none}
+.toast .btn.text{color:var(--color-background);text-decoration:underline}
+.toast .btn.text:hover{background:transparent}
+@media (min-width:900px){.toast{bottom:var(--space-24)}}
+dialog{border:1px solid var(--color-border);border-radius:var(--radius-card);background:var(--color-surface);color:var(--color-text);padding:0;width:min(560px,100% - 32px);max-height:85dvh;box-shadow:var(--elevation-popover)}
+dialog::backdrop{background:color-mix(in srgb,var(--color-text) 40%,transparent)}
+dialog form{display:grid;max-height:85dvh}
+dialog .dh{display:flex;align-items:center;justify-content:space-between;gap:var(--space-8);padding:var(--space-16) var(--space-16) var(--space-8) var(--space-24)}
+dialog .db{padding:var(--space-8) var(--space-24) var(--space-16);overflow:auto;display:grid;gap:var(--space-16)}
+dialog .df{display:flex;justify-content:flex-end;gap:var(--space-8);padding:var(--space-12) var(--space-24) var(--space-16);border-block-start:1px solid var(--color-border);flex-wrap:wrap}
+dialog .df .lead{margin-inline-end:auto}
+@media (max-width:899px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:var(--radius-card) var(--radius-card) 0 0}}
+.inline-warn{font-size:var(--text-small-size);display:flex;gap:var(--space-8);align-items:center}
+.inline-warn svg{color:var(--color-warning)}
+/* ============ NEW IN TASK 271 (all from existing tokens; combobox, categoryChip and txRow look as in web/) ============ */
+.wrap{max-width:var(--content-max);margin-inline:auto;padding:var(--space-16) var(--space-16) var(--space-48)}
+@media (min-width:900px){.wrap{padding:var(--space-32)}}
+.dlgsrc{display:flex;align-items:center;gap:var(--space-16)}
+.input[readonly]{background:var(--color-surface-sunken);border-color:var(--color-border)}
+.hint{display:flex;gap:var(--space-8);align-items:flex-start;font-size:var(--text-small-size);color:var(--color-text-muted)}
+.hint svg{width:16px;height:16px;margin-block-start:3px;flex:none}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+dialog form{grid-template-columns:minmax(0,1fr)}dialog .db{grid-template-columns:minmax(0,1fr)}
+.field{min-width:0}.seg{max-width:100%}
+.row .title bdi{unicode-bidi:isolate}
+.field .lbl{font-weight:600;font-size:var(--text-small-size)}
+.raw{font-size:var(--text-small-size);color:var(--color-text-muted)}
+.ln{display:block}
+/* categoryChip (web/ui.js): coloured icon tile + name, no pill */
+.cico{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 18%,var(--color-surface));color:var(--c)}
+.cico svg.i{width:14px;height:14px}
+.catchip{display:inline-flex;align-items:center;gap:var(--space-8);font-weight:600;font-size:var(--text-small-size);color:var(--color-text)}
+.row .meta .catchip{margin-block-start:2px}
+/* combobox (web/combobox.js) */
+.cb{position:relative;display:block}
+.cb-trigger{display:flex;align-items:center;gap:var(--space-8);width:100%;min-height:44px;padding:var(--space-8) var(--space-12);text-align:start;font:inherit;cursor:pointer;background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border-strong);border-radius:var(--radius-button)}
+.cb-val{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:var(--space-8)}
+.cb-chev{width:16px;height:16px;transform:rotate(90deg);flex:none}
+.cb-trigger[aria-expanded=true] .cb-chev{transform:rotate(-90deg)}
+.cb-panel{position:fixed;z-index:70;left:var(--cb-x,0);top:var(--cb-y,0);min-width:max(280px,var(--cb-w,0px));max-width:calc(100vw - 16px);background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-border-strong);border-radius:var(--radius-button);box-shadow:var(--elevation-popover);display:flex;flex-direction:column;overflow:hidden}
+[dir=rtl] .cb-panel{left:auto;right:var(--cb-x,0)}
+.cb-search{padding:var(--space-8);border-block-end:1px solid var(--color-border)}
+.cb-list{list-style:none;margin:0;padding:var(--space-4);overflow-y:auto;max-height:280px}
+.cb-opt{position:relative;display:flex;align-items:center;gap:var(--space-8);min-height:44px;padding:var(--space-8) var(--space-12);border-radius:var(--radius-button);cursor:pointer}
+.cb-opt.hl{background:var(--color-primary-tint)}
+.cb-opt[aria-selected=true]{font-weight:600}
+.cb-opt .sub{font-weight:400;color:var(--color-text-muted);font-size:var(--text-small-size)}
+.cb-check{margin-inline-start:auto;width:16px;height:16px;visibility:hidden;color:var(--color-primary);flex:none}
+.cb-opt[aria-selected=true] .cb-check{visibility:visible}
+.cb-sep{border-block-start:1px solid var(--color-border);margin:var(--space-4) 0}
+.cb-sheet-head{display:none}
+.avatar.sm{--avatar-size:24px;font-size:var(--text-caption-size)}
+@media (max-width:899.98px){
+  .cb-panel{left:0!important;right:0!important;top:auto;bottom:0;width:100%;max-width:none;min-width:0;max-height:80dvh;border-width:1px 0 0;border-radius:var(--radius-card) var(--radius-card) 0 0}
+  .cb-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:var(--space-12) var(--space-8) 0 var(--space-16);font-weight:600}
+  .cb-list{max-height:none;flex:1}
+}
+/* txRow (web/tx-row.js) inside the charges dialog */
+.lrows{padding:0 var(--space-16)}
+.lrow{display:flex;align-items:center;gap:var(--space-12);min-height:56px;padding:var(--space-8) 0;border-block-end:1px solid var(--color-border)}
+.lrows .lrow:last-child{border-block-end:0}
+.lrow .t{flex:1;min-width:0}.lrow .t b{display:block;font-weight:600}.lrow .t span{display:block;font-size:var(--text-small-size);color:var(--color-text-muted)}
+.ch-total{display:flex;justify-content:space-between;gap:var(--space-8);flex-wrap:wrap}
+.sub2{display:flex;align-items:center}.sub2>.row{flex:1;min-width:0}
+.list li{list-style:none}
+.demo{font-size:var(--text-small-size);color:var(--color-text-muted)}
+</style>
+</head>
+<body>
+<div class="proto" role="region" aria-label="Prototype controls (not part of the app)">
+  <b>PROTOTYPE</b>
+  <span class="grp">Language <span class="seg"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="ar" aria-pressed="false">AR</button></span></span>
+  <span class="grp">Theme <span class="seg"><button type="button" data-theme-set="light" aria-pressed="true">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button></span></span>
+  <span class="grp">Picker <span class="seg"><button type="button" data-pk="0" aria-pressed="true">Closed</button><button type="button" data-pk="1" aria-pressed="false">Open</button></span></span>
+  <span class="grp">Open
+    <button class="btn text" type="button" data-open="link:1">Link dialog (own category)</button>
+    <button class="btn text" type="button" data-open="link:2">Link dialog (same as merchant)</button>
+    <button class="btn text" type="button" data-open="link:9">Second link, same merchant</button>
+    <button class="btn text" type="button" data-open="tx:1">Transaction: one link</button>
+    <button class="btn text" type="button" data-open="tx:2">Transaction: 3 links</button>
+    <button class="btn text" type="button" data-open="tx:3">Transaction: not a subscription</button>
+    <button class="btn text" type="button" data-open="tx:4">Transaction: set by Claude</button>
+    <button class="btn text" type="button" data-open="ch:1">Charges: linked</button>
+    <button class="btn text" type="button" data-open="ch:3">Charges: price changed</button>
+    <button class="btn text" type="button" data-open="ch:8">Charges: not linked</button>
+  </span>
+</div>
+<div class="wrap"><main id="main" tabindex="-1"></main></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const P={plus:'M12 5v14M5 12h14',chev:'m9 6 6 6-6 6',x:'M18 6 6 18M6 6l12 12',alert:'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0',
+ info:'M12 16v-4M12 8h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18',check:'m5 12 5 5 9-10',film:'M4 4h16v16H4zM4 9h16M4 15h16M9 4v16M15 4v16',code:'m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14',
+ heart:'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.500-7 10-7 10z',bag:'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0',tag:'M3 12V3h9l9 9-9 9z',receipt:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+ x2:'M10 10l4 4m0-4-4 4M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18',search:'m21 21-4.3-4.3M10.500 18a7.500 7.500 0 1 1 0-15 7.500 7.500 0 0 1 0 15',spark:'M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800z',
+ warn:'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0',pause:'M10 4H6v16h4zM18 4h-4v16h4z'};
+const ico=(n,cls='')=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const q=new URLSearchParams(location.search);
+let LANG=q.get('lang')==='ar'?'ar':'en', PK=q.get('picker')==='1'?1:0;
+
+/* ---------- strings (EN and AR) ---------- */
+const TXT={en:{
+ title:'Subscriptions',add:'Add subscription',all:'All',needs:'Needs a look',latest:'Latest bank SMS: today, 09:14',
+ attn:n=>`${n} subscriptions need a look: a charge failed, a plan looks stopped, a price differs, or a charge is not linked.`,
+ chip:{fail:'Failing',stop:'Probably stopped',diff:'Price differs from plan',none:'No charge seen yet',unl:'Not linked to a subscription'},
+ cyc:{Monthly:'Monthly',Yearly:'Yearly'},about:a=>`about ${a}`,
+ renews:(d,dt)=>`Renews in ${d} ${d===1?'day':'days'} · ${dt}`,renewsOn:dt=>`Renews ${dt}`,wait:'Waiting for the first charge',nosince:dt=>`No charge since ${dt}`,
+ lastLinked:(a,dt)=>`Last linked charge ${a} · ${dt}`,lastC:(a,dt)=>`Last charge ${a} · ${dt}`,declined:dt=>`Last charge declined on ${dt}`,
+ openRow:n=>`Edit ${n}`,linkRow:n=>`Link ${n} to a subscription`,chg:n=>`Show charges of ${n}`,
+ cat:'Category',catHelp:'Its charges count under this category everywhere.',same:c=>`Same as merchant (${c})`,uncat:'Uncategorised',
+ dEdit:'Edit subscription',dAdd:'Add subscription',close:'Close',cancel:'Cancel',save:'Save',remove:'Remove link',showing:'Showing:',s_link:'App logo from the link',s_letter:'First letter (no logo yet)',
+ name:'Name',plan:'Plan (optional)',price:'Price',currency:'Currency',cycle:'Billing cycle',
+ rest:'Next renewal, app website and note are unchanged from the approved link dialog and are not redrawn here.',
+ hintOne:m=>`Every charge from ${m} is linked to this subscription, at any price. Open a charge to mark one that is not.`,
+ warnT:m=>`${m} already has a subscription`,warnB:'With two, charges are no longer linked automatically. Open each charge and pick its subscription. Charges you set by hand stay as they are.',
+ rmHelp:'Charges linked to it go back to Automatic. Ones you set by hand lose that link; Undo restores them.',
+ txT:'Charge details',txFacts:'Bank charge',date:'Date',amount:'Amount',note:'Note',noteIn:'Optional',
+ sub:'Subscription',subHelp:'Automatic links a charge to the only subscription of its merchant.',auto:x=>`Automatic (${x})`,none:'None',notSub:'Not a subscription',
+ byClaude:'Set by Claude. Choose a subscription or Automatic to change it.',autoCat:'Automatic',
+ search:'Search subscriptions',searchC:'Search categories',options:n=>`${n} options`,choose:'Choose',
+ chT:n=>`Charges of ${n}`,total:'Total paid',nch:n=>`${n} charges`,
+ chHint:'These are the charges linked to this subscription, at any price. To link or unlink one, open it.',
+ shared:a=>`This bill is shared with other apps, so only charges of ${a} are listed. After a price change, older charges at the old price are not shown. Link each charge to its subscription to see them here.`,
+ saved:'Saved'
+},ar:{
+ title:'الاشتراكات',add:'إضافة اشتراك',all:'الكل',needs:'يحتاج نظرة',latest:'آخر رسالة بنكية: اليوم، 09:14',
+ attn:n=>`${n} اشتراكات تحتاج نظرة: خصم فشل، أو خطة تبدو متوقفة، أو سعر مختلف، أو خصم غير مرتبط.`,
+ chip:{fail:'الخصم يفشل',stop:'يبدو متوقفًا',diff:'السعر يختلف عن الخطة',none:'لم يُرصد خصم بعد',unl:'غير مرتبط باشتراك'},
+ cyc:{Monthly:'شهري',Yearly:'سنوي'},about:a=>`حوالي ${a}`,
+ renews:(d,dt)=>`يتجدد بعد ${d} ${d===1?'يوم':d===2?'يومين':'أيام'} · ${dt}`,renewsOn:dt=>`يتجدد ${dt}`,wait:'في انتظار أول خصم',nosince:dt=>`لا خصم منذ ${dt}`,
+ lastLinked:(a,dt)=>`آخر خصم مرتبط ${a} · ${dt}`,lastC:(a,dt)=>`آخر خصم ${a} · ${dt}`,declined:dt=>`رُفض آخر خصم في ${dt}`,
+ openRow:n=>`تعديل ${n}`,linkRow:n=>`ربط ${n} باشتراك`,chg:n=>`عرض خصومات ${n}`,
+ cat:'التصنيف',catHelp:'تُحسب خصومات هذا الاشتراك تحت هذا التصنيف في كل مكان.',same:c=>`نفس تصنيف التاجر (${c})`,uncat:'بدون تصنيف',
+ dEdit:'تعديل الاشتراك',dAdd:'إضافة اشتراك',close:'إغلاق',cancel:'إلغاء',save:'حفظ',remove:'إزالة الرابط',showing:'المعروض:',s_link:'شعار التطبيق من الرابط',s_letter:'الحرف الأول (لا شعار بعد)',
+ name:'الاسم',plan:'الخطة (اختياري)',price:'السعر',currency:'العملة',cycle:'دورة الفوترة',
+ rest:'التجديد القادم وموقع التطبيق والملاحظة كما في نافذة الربط المعتمدة ولا تُعاد رسمها هنا.',
+ hintOne:m=>`كل خصم من ${m} مرتبط بهذا الاشتراك مهما كان السعر. افتح الخصم لتستثني ما ليس منه.`,
+ warnT:m=>`لدى ${m} اشتراك بالفعل`,warnB:'مع اشتراكين لا تُربط الخصومات تلقائيًا. افتح كل خصم واختر اشتراكه. الخصومات التي ربطتها بيدك تبقى كما هي.',
+ rmHelp:'الخصومات المرتبطة به ترجع إلى تلقائي. التي ربطتها بيدك تفقد هذا الربط، والتراجع يعيدها.',
+ txT:'تفاصيل الخصم',txFacts:'خصم البنك',date:'التاريخ',amount:'المبلغ',note:'ملاحظة',noteIn:'اختياري',
+ sub:'الاشتراك',subHelp:'التلقائي يربط الخصم باشتراك التاجر الوحيد.',auto:x=>`تلقائي (${x})`,none:'لا شيء',notSub:'ليس اشتراكًا',
+ byClaude:'حدّده Claude. اختر اشتراكًا أو تلقائي لتغييره.',autoCat:'تلقائي',
+ search:'بحث في الاشتراكات',searchC:'بحث في التصنيفات',options:n=>`${n} خيارات`,choose:'اختر',
+ chT:n=>`خصومات ${n}`,total:'إجمالي المدفوع',nch:n=>`${n} خصومات`,
+ chHint:'هذه هي الخصومات المرتبطة بهذا الاشتراك مهما كان السعر. لربط خصم أو فكّه افتحه.',
+ shared:a=>`هذه الفاتورة مشتركة مع تطبيقات أخرى، لذلك تظهر خصومات ${a} فقط. بعد تغيّر السعر لا تظهر الخصومات القديمة بالسعر القديم. اربط كل خصم باشتراكه لتراه هنا.`,
+ saved:'تم الحفظ'
+}};
+const T=()=>TXT[LANG];
+const AR=LANG=>LANG==='ar';
+const num=(n,cur)=>`<span class="amt" dir="ltr">${cur==='EGP'?'':''}${n.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})} <span class="cur">${cur}</span></span>`;
+const plain=(n,cur)=>`${n.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})} ${cur}`;
+const D=(en,ar)=>LANG==='ar'?ar:en;
+
+/* ---------- made-up data ---------- */
+const CATS=[{id:'ent',en:'Entertainment',ar:'ترفيه',c:'--pal-4',i:'film'},{id:'sw',en:'Software',ar:'برمجيات',c:'--pal-10',i:'code'},
+ {id:'health',en:'Health',ar:'صحة',c:'--pal-8',i:'heart'},{id:'shop',en:'Shopping',ar:'تسوق',c:'--pal-9',i:'bag'},{id:'unc',en:'Uncategorised',ar:'بدون تصنيف',c:'--color-chart-gray',i:'tag'}];
+const cat=id=>CATS.find(c=>c.id===id)||CATS[4];
+const catName=c=>D(c.en,c.ar);
+const logo=(a,b)=>`data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${a}"/><circle cx="20" cy="20" r="9" fill="${b}"/></svg>`)}`;
+// links: category null = same as merchant. mcat = the merchant's category. merchant 'Tunely' etc.
+const L=[
+ {id:1,n:'Tunely Music',na:'تيونلي ميوزك',plan:'Family',pa:'عائلي',cyc:'Monthly',amt:89,cur:'EGP',cat:'ent',m:'Tunely',mcat:'ent',logo:logo('#6250d6','#fff')},
+ {id:2,n:'CloudBox',na:'كلاود بوكس',plan:'200 GB',pa:'200 جيجابايت',cyc:'Monthly',amt:2.99,cur:'USD',cat:null,m:'CloudBox',mcat:'sw',logo:logo('#0b7fa0','#fff')},
+ {id:3,n:'Pixel Studio',na:'بيكسل ستوديو',plan:'Pro',pa:'احترافي',cyc:'Monthly',amt:145,cur:'EGP',cat:'sw',m:'Pixel',mcat:'sw'},
+ {id:4,n:'Lumen Notes',na:'لومن نوتس',plan:'Plus',pa:'بلس',cyc:'Yearly',amt:600,cur:'EGP',cat:'sw',m:'(App Store)',mcat:'unc'},
+ {id:5,n:'Fitly Gym',na:'فيتلي جيم',plan:'Gold',pa:'ذهبي',cyc:'Yearly',amt:1200,cur:'EGP',cat:'health',m:'Fitly',mcat:'health'},
+ {id:6,n:'Streamly',na:'ستريملي',plan:'Standard',pa:'قياسي',cyc:'Monthly',amt:129,cur:'EGP',cat:'ent',m:'Streamly',mcat:'ent'},
+ {id:7,n:'Photo Vault',na:'فوتو فولت',plan:'50 GB',pa:'50 جيجابايت',cyc:'Monthly',amt:49,cur:'EGP',cat:null,m:'STOREPAY*APPS',mcat:'unc'},
+ {id:10,n:'Orbit VPN',na:'أوربت في بي إن',plan:'Annual',pa:'سنوية',cyc:'Yearly',amt:900,cur:'EGP',cat:'sw',m:'STOREPAY*APPS',mcat:'unc'}];
+const nm=l=>D(l.n,l.na);
+const av=(l,sz='')=>`<span class="avatar ${sz}" aria-hidden="true">${l.logo?`<img alt="" src="${l.logo}">`:esc([...nm(l)][0])}</span>`;
+const catChip=id=>{const c=cat(id);return `<span class="catchip"><span class="cico" style="--c:var(${c.c})">${ico(c.i)}</span><span>${esc(catName(c))}</span></span>`};
+const effCat=l=>l.cat||l.mcat;
+
+// rows: state decides chip and lines (chip order Failing > Probably stopped > Price differs > No charge > Not linked)
+const ROWS=[
+ {l:1,st:'ok',next:[2,'3 Dec']},
+ {l:2,st:'ok',next:[9,'10 Dec']},
+ {l:6,st:'fail',dt:'28 Nov'},
+ {l:5,st:'stop',dt:'12 Aug 2026'},
+ {l:3,st:'diff',last:179,next:[21,'22 Dec']},
+ {l:4,st:'none',on:'15 Jan'},
+ {l:7,st:'ok-nodet',last:49,dt:'12 Nov'},
+ {l:0,st:'unl',raw:'STOREPAY*APPS',amt:59.99,cyc:'Monthly',next:[12,'13 Dec']}];
+
+const chipOf=(k)=>{const ic={fail:['err','x2'],stop:['warn','warn'],diff:['warn','warn'],none:['info','info'],unl:['info','info']}[k];return `<span class="chip ${ic[0]}">${ico(ic[1])}<span>${T().chip[k]}</span></span>`};
+function rowHtml(r,i){
+  const t=T(), l=L.find(x=>x.id===r.l);
+  const name=l?nm(l):r.raw, amt=l?l.amt:r.amt, cur=l?l.cur:'EGP', cyc=l?l.cyc:r.cyc;
+  const about=cur==='USD'?` · ${t.about(plain(amt*48.5,'EGP'))}`:'';
+  const m1=`${l?`${D(l.plan,l.pa)} · `:''}${t.cyc[cyc]}${about}`;
+  const m2={ok:()=>t.renews(r.next?.[0],r.next?.[1]),fail:()=>t.declined(r.dt),stop:()=>t.nosince(r.dt),diff:()=>`${t.lastLinked(plain(r.last,'EGP'),'20 Nov')} · ${t.renewsOn(r.next[1])}`,
+   none:()=>`${t.wait} · ${t.renewsOn(r.on)}`,'ok-nodet':()=>t.lastC(plain(r.last,'EGP'),r.dt),unl:()=>t.renews(r.next[0],r.next[1])}[r.st]();
+  const chip={fail:'fail',stop:'stop',diff:'diff',none:'none',unl:'unl'}[r.st];
+  return `<li><div class="sub2"><button class="row" type="button" data-row="${i}" aria-label="${esc(l?t.openRow(name):t.linkRow(name))}">
+   ${l?av(l):`<span class="avatar" aria-hidden="true">${esc(name[0])}</span>`}
+   <span class="main"><span class="title"><bdi>${esc(name)}</bdi></span><span class="meta"><span class="ln">${esc(m1)}</span>${l?`<span class="ln">${catChip(effCat(l))}</span>`:''}<span class="ln">${esc(m2)}</span></span></span>
+   <span class="end">${num(amt,cur)}${chip?chipOf(chip):''}</span><span class="chev">${ico('chev','flip')}</span></button>
+   <button class="btn icon" type="button" data-ch="${l?l.id:8}" aria-label="${esc(t.chg(name))}" title="${esc(t.chg(name))}">${ico('receipt')}</button></div></li>`;
+}
+let FILTER='all';
+function render(){
+  const t=T(), need=ROWS.filter(r=>['fail','stop','diff','unl'].includes(r.st)), list=FILTER==='all'?ROWS:need;
+  document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
+  $('#main').innerHTML=`<div class="pagehead"><div><h1>${t.title}</h1><div class="sub"><span class="updated">${t.latest}</span></div></div><button class="btn" type="button" data-add>${ico('plus')} ${t.add}</button></div>
+  <div class="stack"><div class="notice warn" role="status">${ico('warn')}<div class="body"><span>${t.attn(need.length)}</span></div></div>
+  <span class="seg" role="group"><button type="button" data-f="all" aria-pressed="${FILTER==='all'}">${t.all}<span class="count">${ROWS.length}</span></button><button type="button" data-f="need" aria-pressed="${FILTER==='need'}">${t.needs}<span class="count">${need.length}</span></button></span>
+  <div class="card"><ul class="list pad">${list.map(r=>rowHtml(r,ROWS.indexOf(r))).join('')}</ul></div></div>`;
+}
+
+/* ---------- dialog shell ---------- */
+const dlg=$('#dlg');
+function shell(title,body,foot){
+  dlg.innerHTML=`<form method="dialog" novalidate><div class="dh"><h2>${esc(title)}</h2><button class="btn icon" type="button" data-close aria-label="${T().close}">${ico('x')}</button></div><div class="db">${body}</div><div class="df">${foot}</div></form>`;
+  if(!dlg.open)dlg.showModal();
+  dlg.querySelector('[data-close]').onclick=()=>dlg.close();
+}
+const field=(label,inner,help='')=>`<div class="field"><span class="lbl">${label}</span>${inner}${help?`<span class="help">${help}</span>`:''}</div>`;
+const input=(v,extra='')=>`<input class="input" type="text" value="${esc(v)}" ${extra}>`;
+const noteBox=(kind,title,body)=>`<div class="notice ${kind}" role="status">${ico(kind==='warn'?'warn':'info')}<div class="body"><b>${title}</b><span>${body}</span></div></div>`;
+
+/* ---------- combobox (looks like web/combobox.js; chip:true shows no visible label) ---------- */
+let cbN=0;
+function combo({label,options,value,searchMin=7,searchLabel,onChange,visibleLabel=false}){
+  const id='cb'+(++cbN), t=T(), searchable=options.filter(o=>!o.sep).length>searchMin;
+  const wrap=document.createElement('div');wrap.className='cb';
+  let cur=value;
+  const lead=o=>o.logoL?av(o.logoL,'sm'):o.cat?`<span class="cico" style="--c:var(${cat(o.cat).c})">${ico(cat(o.cat).i)}</span>`:o.icon?`<span class="cico" style="--c:var(--color-text-muted)">${ico(o.icon)}</span>`:'';
+  const paint=()=>{const o=options.find(x=>x.value===cur);wrap.querySelector('.cb-val').innerHTML=`${lead(o)}<span>${esc(o.label)}</span>`};
+  wrap.innerHTML=`<button type="button" class="cb-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(label)}"><span class="cb-val"></span>${ico('chev','cb-chev')}</button>`;
+  const trig=wrap.firstChild;paint();
+  let panel=null;
+  const close=()=>{panel?.remove();panel=null;trig.setAttribute('aria-expanded','false');document.removeEventListener('keydown',key,true)};
+  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();trig.focus()}};
+  const open=()=>{
+    const r=trig.getBoundingClientRect();
+    panel=document.createElement('div');panel.className='cb-panel';panel.id=id;
+    panel.style.setProperty('--cb-w',r.width+'px');panel.style.setProperty('--cb-y',(r.bottom+4)+'px');panel.style.setProperty('--cb-x',(LANG==='ar'?Math.max(8,innerWidth-r.right):Math.max(8,Math.min(r.left,innerWidth-296)))+'px');
+    panel.innerHTML=`<div class="cb-sheet-head"><span>${esc(label)}</span><button type="button" class="btn icon" data-x aria-label="${t.close}">${ico('x')}</button></div>
+     ${searchable?`<div class="cb-search"><input class="input" type="search" placeholder="${esc(searchLabel)}" aria-label="${esc(searchLabel)}"></div>`:''}<ul class="cb-list" role="listbox" aria-label="${esc(label)}"></ul>`;
+    const ul=panel.querySelector('ul');
+    const fill=f=>{ul.innerHTML=options.filter(o=>o.sep||!f||o.label.toLowerCase().includes(f.toLowerCase())).map((o,i)=>o.sep?`<li class="cb-sep" role="separator"></li>`:
+      `<li class="cb-opt${o.value===cur?' hl':''}" role="option" tabindex="-1" aria-selected="${o.value===cur}" data-v="${esc(o.value)}">${lead(o)}<span><bdi>${esc(o.label)}</bdi>${o.sub?` <span class="sub">${esc(o.sub)}</span>`:''}</span>${ico('check','cb-check')}</li>`).join('')};
+    fill('');
+    ul.onclick=e=>{const li=e.target.closest('[data-v]');if(!li)return;cur=li.dataset.v;paint();onChange?.(cur);close();trig.focus()};
+    panel.querySelector('[data-x]').onclick=close;
+    panel.querySelector('input')?.addEventListener('input',e=>fill(e.target.value));
+    dlg.appendChild(panel);trig.setAttribute('aria-expanded','true');document.addEventListener('keydown',key,true);
+  };
+  trig.onclick=()=>panel?close():open();
+  wrap.openPanel=open;
+  return wrap;
+}
+
+/* ---------- link dialog (with the category picker) ---------- */
+function linkDialog(v){
+  const t=T(), second=v===9, l=second?{id:99,n:'',na:'',plan:'',pa:'',cyc:'Monthly',amt:'',cur:'EGP',cat:null,m:'STOREPAY*APPS',mcat:'unc'}:L.find(x=>x.id===v);
+  const merch=l.m, own=l.cat;
+  const cats=[{value:'',label:t.same(catName(cat(l.mcat))),cat:l.mcat},{sep:1},...CATS.filter(c=>c.id!=='unc').map(c=>({value:c.id,label:catName(c),cat:c.id}))];
+  const prev=`<div class="dlgsrc">${av(l,'lg')}<p class="muted">${t.showing} ${second?t.s_letter:l.logo?t.s_link:t.s_letter}</p></div>`;
+  const note=second?noteBox('warn',t.warnT(merch),t.warnB):(l.id===1||l.id===2?`<p class="hint">${ico('info')}<span>${t.hintOne(merch)}</span></p>`:'');
+  shell(second?t.dAdd:t.dEdit,`${prev}${note}${field(t.name,input(second?'':nm(l),'dir="auto"'))}${field(t.plan,input(second?'':D(l.plan,l.pa),'dir="auto"'))}
+   <div class="field"><span class="lbl">${t.cat}</span><div id="catHost"></div><span class="help">${t.catHelp}</span></div>
+   ${field(t.price,input(second?'':String(l.amt),'dir="ltr" inputmode="decimal"'))}${field(t.currency,`<p class="raw" dir="ltr">${l.cur}</p>`)}
+   <div class="field"><span class="lbl">${t.cycle}</span><span class="seg" role="group"><button type="button" aria-pressed="${l.cyc==='Monthly'}">${D('Monthly','شهري')}</button><button type="button" aria-pressed="${l.cyc==='Yearly'}">${D('Yearly','سنوي')}</button></span></div>
+   <p class="hint">${ico('info')}<span>${t.rest}</span></p>${second?'':`<p class="hint">${ico('info')}<span>${t.rmHelp}</span></p>`}`,
+   `${second?'':`<button class="btn text lead" type="button">${t.remove}</button>`}<button class="btn" type="button" data-close2>${t.cancel}</button><button class="btn primary" type="button" data-save>${t.save}</button>`);
+  const cb=combo({label:t.cat,options:cats,value:own||'',searchMin:7,searchLabel:t.searchC});
+  $('#catHost').appendChild(cb);
+  dlg.querySelector('[data-close2]').onclick=()=>dlg.close();
+  dlg.querySelector('[data-save]').onclick=()=>{dlg.close();toast(t.saved)};
+  if(PK)cb.openPanel();
+}
+
+/* ---------- transaction dialog (Subscription field under Category) ---------- */
+const TX={1:{m:'Tunely Music',ml:1,amt:89,date:'14 Nov 2026',cur:'EGP',src:'auto',val:'',auto:1},
+ 2:{m:'STOREPAY*APPS',ml:0,amt:900,date:'9 Nov 2026',cur:'EGP',src:'auto',val:'',auto:0},
+ 3:{m:'Bazaar Online',ml:0,amt:1450,date:'2 Nov 2026',cur:'EGP',src:'manual',val:'none',auto:2,autoName:'Bazaar Prime'},
+ 4:{m:'STOREPAY*APPS',ml:0,amt:49,date:'12 Nov 2026',cur:'EGP',src:'claude',val:'7',auto:0}};
+function txDialog(k){
+  const t=T(), x=TX[k], autoL=x.auto===1?nm(L[0]):x.auto===2?x.autoName:t.none;
+  const links=L.filter(l=>l.id!==99);
+  const opts=[{value:'',label:t.auto(autoL),icon:'spark'},{value:'none',label:t.notSub,icon:'x2'},{sep:1},...links.map(l=>({value:String(l.id),label:nm(l),sub:D(l.plan,l.pa),logoL:l}))];
+  shell(t.txT,`<p class="raw">${t.txFacts}: <bdi dir="ltr">${esc(x.m)}</bdi> · ${t.date}: ${x.date} · ${t.amount}: ${plain(x.amt,x.cur)}</p>
+   <div class="field"><span class="lbl">${t.cat}</span><div id="cHost"></div></div>
+   <div class="field"><span class="lbl">${t.sub}</span><div id="sHost"></div><span class="help">${t.subHelp}</span>${x.src==='claude'?`<p class="hint" id="byc">${ico('spark')}<span>${t.byClaude}</span></p>`:''}</div>
+   ${field(t.note,`<textarea class="input" rows="2" placeholder="${t.noteIn}"></textarea>`)}`,
+   `<button class="btn" type="button" data-close2>${t.cancel}</button><button class="btn primary" type="button" data-save>${t.save}</button>`);
+  $('#cHost').appendChild(combo({label:t.cat,options:[{value:'',label:t.autoCat,icon:'spark'},{sep:1},...CATS.filter(c=>c.id!=='unc').map(c=>({value:c.id,label:catName(c),cat:c.id}))],value:'',searchMin:7,searchLabel:t.searchC}));
+  const cb=combo({label:t.sub,options:opts,value:x.val,searchMin:7,searchLabel:t.search,onChange:()=>$('#byc')?.remove()});
+  $('#sHost').appendChild(cb);
+  dlg.querySelector('[data-close2]').onclick=()=>dlg.close();
+  dlg.querySelector('[data-save]').onclick=()=>{dlg.close();toast(t.saved)};
+  if(PK)cb.openPanel();
+}
+
+/* ---------- charges dialog (txRow list) ---------- */
+const CH={1:{rows:[['14 Nov',89],['14 Oct',89],['14 Sep',89],['14 Aug',89]]},
+ 3:{rows:[['20 Nov',179],['20 Oct',179],['20 Sep',145],['20 Aug',145]]},
+ 8:{shared:59.99,rows:[['13 Nov',59.99],['13 Oct',59.99],['13 Sep',59.99]]}};
+function chDialog(k){
+  const t=T(), c=CH[k], l=k===8?null:L.find(x=>x.id===k), name=l?nm(l):'STOREPAY*APPS', sum=c.rows.reduce((a,r)=>a+r[1],0);
+  const body=`${c.shared?noteBox('info','',t.shared(plain(c.shared,'EGP'))):''}
+   <div class="ch-total"><span><b>${t.total}</b> ${num(sum,'EGP')}</span><span class="muted">${t.nch(c.rows.length)}</span></div>
+   <div class="card lrows">${c.rows.map(r=>`<button class="lrow row" type="button" style="border-radius:0">${l?av(l):`<span class="avatar" aria-hidden="true">S</span>`}<span class="t"><b><bdi>${esc(name)}</bdi></b><span>${r[0]} 2026</span></span>${num(r[1],'EGP')}${ico('chev','flip')}</button>`).join('')}</div>
+   ${l?`<p class="hint">${ico('info')}<span>${t.chHint}</span></p>`:''}`;
+  shell(t.chT(name),body,`<button class="btn primary" type="button" data-close2>${t.close}</button>`);
+  dlg.querySelector('[data-close2]').onclick=()=>dlg.close();
+}
+
+function toast(m){const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2400)}
+function openSpec(s){const [a,b]=s.split(':'),v=Number(b);dlg.open&&dlg.close();({link:linkDialog,tx:txDialog,ch:chDialog}[a])(v)}
+
+/* ---------- wiring ---------- */
+function syncBar(){
+  document.documentElement.dataset.theme=THEME;
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===LANG));
+  document.querySelectorAll('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeSet===THEME));
+  document.querySelectorAll('[data-pk]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.pk)===PK));
+}
+let THEME=q.get('theme')==='dark'?'dark':'light', LAST=null;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.lang){LANG=b.dataset.lang;syncBar();render();if(LAST&&dlg.open)openSpec(LAST)}
+  else if(b.dataset.themeSet){THEME=b.dataset.themeSet;syncBar()}
+  else if(b.dataset.pk!==undefined){PK=Number(b.dataset.pk);syncBar();if(LAST&&dlg.open)openSpec(LAST)}
+  else if(b.dataset.open){LAST=b.dataset.open;openSpec(LAST)}
+  else if(b.dataset.f){FILTER=b.dataset.f;render()}
+  else if(b.dataset.row!==undefined){const r=ROWS[b.dataset.row];LAST=!r.l?'link:9':r.l===1?'link:1':'link:2';openSpec(LAST)}
+  else if(b.dataset.ch!==undefined){const k=Number(b.dataset.ch);LAST=`ch:${CH[k]?k:1}`;openSpec(LAST)}
+  else if(b.hasAttribute('data-add')){LAST='link:9';openSpec(LAST)}
+});
+syncBar();render();
+const o=q.get('open');if(o){LAST=o;openSpec(o)}
+</script>
+</body>
+</html>

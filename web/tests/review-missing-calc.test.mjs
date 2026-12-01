@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { missing, badgeCount } from '../screens/review-missing-calc.js';
 
-const sub = (m, amount) => ({ id: `${m}-${amount}`, merchant_id: m, currency: 'EGP', amount, status: 'Active' });
+const sub = (m, amount) => ({ id: `${m}-${amount}`, merchant_id: m, currency: 'EGP', amount, status: 'Active', last_charge: '2026-11-12' });
+const tx = (linkId, m, amount) => ({ id: `t${linkId}`, merchant_id: m, currency: 'EGP', amount, kind: 'charge', occurred_at: '2026-11-12T12:00:00Z', subscription_link_id: linkId });
 const link = (id, m, amount, extra = {}) => ({ id, merchant_id: m, currency: 'EGP', amount, name: `L${id}`, app_domain: 'a.com', cycle: 'Monthly', ...extra });
 
 test('groups in order, empty groups left out, D not in badge', () => {
@@ -11,6 +12,7 @@ test('groups in order, empty groups left out, D not in badge', () => {
     subs: [sub('M1', 10), sub('M2', 20), sub('M3', 30)],
     links: [link(1, 'M1', 10, { app_domain: null }), link(2, 'M2', 25), link(3, 'Z', 5, { cycle: null })],
     ratePending: [{ occurred_at: '2026-10-03' }, { occurred_at: '2026-10-20' }],
+    linked: [tx(1, 'M1', 10), tx(2, 'M2', 20)],
   });
   assert.deepEqual(g.map(x => x.case), ['A', 'B', 'D', 'E', 'F', 'G']);
   assert.equal(g.find(x => x.case === 'B').items.length, 1); // link 1 once
@@ -19,7 +21,7 @@ test('groups in order, empty groups left out, D not in badge', () => {
 });
 
 test('nothing missing gives empty list', () => {
-  assert.deepEqual(missing({ subs: [sub('M1', 10)], links: [link(1, 'M1', 10)] }), []);
+  assert.deepEqual(missing({ subs: [sub('M1', 10)], links: [link(1, 'M1', 10)], linked: [tx(1, 'M1', 10)] }), []);
   assert.deepEqual(missing({}), []);
 });
 
@@ -30,7 +32,7 @@ test('each case alone: A review, B link w/o website, D unlinked charge, E price 
   assert.deepEqual(caseOf({ review: [{ id: 'X' }] }), ['A']);
   assert.deepEqual(caseOf({ links: [link(1, 'M1', 10, { app_domain: null })] }), ['B']);
   assert.deepEqual(caseOf({ subs: [sub('M1', 10)] }), ['D']); // charge with no link
-  assert.deepEqual(caseOf({ subs: [sub('M1', 10)], links: [link(1, 'M1', 12)] }), ['E']); // same merchant, price differs
+  assert.deepEqual(caseOf({ subs: [sub('M1', 10)], links: [link(1, 'M1', 12)], linked: [tx(1, 'M1', 10)] }), ['E']); // same merchant, price differs
   assert.deepEqual(caseOf({ links: [link(1, 'Z', 5, { cycle: null })] }), ['F']);
   assert.deepEqual(caseOf({ ratePending: [{ occurred_at: '2026-10-03' }, { occurred_at: '2026-11-01' }] }), ['G']);
   assert.deepEqual(only(missing({ ratePending: [{ occurred_at: '2026-11-09' }, { occurred_at: '2026-10-03' }, { occurred_at: '2026-10-04' }] }), 'G'),
@@ -45,7 +47,7 @@ test('B and F never list the same link twice, and B never lists a link that has 
 });
 
 test('shared (App Store) merchant: several links, each its own item, none listed twice', () => {
-  const g = missing({ subs: [sub('APPSTORE', 5)], links: [link(1, 'APPSTORE', 5, { app_domain: null }), link(2, 'APPSTORE', 9, { app_domain: null }), link(3, 'APPSTORE', 3, { app_domain: 'b.com' })] });
+  const g = missing({ subs: [sub('APPSTORE', 5)], links: [link(1, 'APPSTORE', 5, { app_domain: null }), link(2, 'APPSTORE', 9, { app_domain: null }), link(3, 'APPSTORE', 3, { app_domain: 'b.com' })], linked: [tx(1, 'APPSTORE', 5)] });
   assert.deepEqual(only(g, 'B').map(i => i.link.id), [1, 2]);
   assert.equal(only(g, 'D'), undefined); // the charge matches link 1
   assert.equal(new Set(g.flatMap(x => x.items).filter(i => i.link).map(i => `${i.link.id}`)).size >= 2, true);

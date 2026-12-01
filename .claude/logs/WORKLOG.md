@@ -2000,3 +2000,121 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: ran web/mac-sync/mcp tests, read task results and code for 257-269
 - Result: code PASS (275 web, 51 mac-sync, 51 mcp); partial: rls_check/views_check and browser checks pending owner; 267 task file not closed; test_no_delete_or_raw_tools pre-existing fail
 - Next: owner live checks listed in 270 Result
+
+## 2026-12-01 23:27 — planner — subscription category (271-280)
+- Did: planned subscription_links.category_id feature: design 271, migration 272, review 273, apply 274, MCP 275, web rows 276, link dialog 277, tests 278, review 279, verify 280.
+- Result: task files written; open decisions D1-D4 for the owner (precedence, Subscriptions-screen-only scope, empty choice = follow merchant, MCP field).
+- Next: owner answers D1-D4; then 271 and 272 in parallel.
+
+## 2026-12-01 23:37 — planner — subscription category revised (271-280)
+- Did: D2 changed: subscription category now drives all spending via v_transactions (link lookup on merchant+currency+amount, override and kind defaults still win). 272 now migration 028_subscription_category.sql (column, grants, v_transactions rewrite), 272/273/274 raised to complex.
+- Result: D1, D3, D4 recorded as decided; new open D5 (view match vs stored link; price-change limit) and D6 (Review inbox unchanged).
+- Next: owner answers D5, D6; then 271 and 272 in parallel.
+
+## 2026-12-01 23:48 — planner — subscription category re-plan: stored links (271-285)
+- Did: owner rejected amount matching. Re-planned around transactions.subscription_link_id + subscription_link_source (auto/manual/claude, merchants.category_source pattern), rule fn + triggers (no ingest() change), backfill, merge keeps links (029), v_transactions via stored link (030), Subscriptions screen matchLinks on stored links, hand assignment in transaction dialog, MCP set_transaction_subscription.
+- Result: tasks 271-285 (272/273/274/281/282 complex). D1-D6 decided; open D7 auto rule (R1 one-link merchant vs R2 opt-in), D8 second link, D9 link delete, D10 Not a subscription, D11 claude vs manual, D12 detected-row mapping.
+- Next: owner answers D7-D12; then 271 and 272 in parallel.
+
+## 2026-12-02 00:00 — designer — 271 design subscription category
+- Did: recorded D1-D12 answers in the task; wrote docs/design/subscription-category/DESIGN.md and prototype.html.
+- Result: design done, awaiting owner approval. No new component; combobox option gains logo and sub.
+- Next: owner approves, then 276/277/283/284/285.
+
+## 2026-12-02 00:00 — main — 271
+- Did: owner approved design.
+- Result: approved line added to DESIGN.md and 271.
+- Next: wait for 272, then 281/282/275/277.
+
+## 2026-12-02 00:02 — executor — 272 migration 028 tx subscription link
+- Did: wrote 028_subscription_link_tx.sql (link category, tx link + source, sub_link_rule R1, transactions_sub_link after guard, links relink triggers incl. before-delete, backfill) and live/028_check.sql; README line.
+- Result: check_embed IDENTICAL; mac-sync and web tests green. Not applied and not executed (no local PG). Claude rows stay claude when relinked (deviation, affects 275).
+- Next: 273 review, then 274 apply after owner go-ahead.
+
+## 2026-12-02 00:03 — executor — 275 mcp link category
+- Did: category_id on set_subscription_link; new set_transaction_subscription (always source claude, DB refusal -> clear error)
+- Result: 51 mcp tests OK; TX_COLS left unchanged until 282 adds view columns
+- Next: add the two columns to TX_COLS after 282 applied; 278 tests
+
+## 2026-12-02 00:03 — executor — 277 link dialog category
+- Did: combobox logo/sub option, categoryOptions helper in data.js (merchants, tx detail use it), category combobox in link dialog
+- Result: 275 web tests pass; needs migration 028 applied to save
+- Next: 285 can use combobox logo/sub
+
+## 2026-12-02 00:04 — executor — 282 migration 030 v_transactions sub category
+- Did: wrote 030 (v_transactions: link category after kind case, before merchant; link columns appended) and 030_check.sql; README line.
+- Result: body diff vs 027 minimal; check_embed IDENTICAL; not applied, not executed.
+- Next: 274 applies 028-030 then runs the checks; confirm 029 does not redefine v_transactions.
+
+## 2026-12-02 00:04 — executor — 277 follow-up
+- Did: D7 hint, D8 notice, Remove hint in link dialog; .avatar.sm rule. Undo-after-Remove skipped (needs DB).
+
+## 2026-12-02 00:06 — executor — 276 web sub-links-calc from stored links
+- Did: rewrote matchLinks(subs, links, linkedTx) to use stored tx links (D12), added subCategory (D1), updated sub-links-calc tests.
+- Result: 271 pass, 4 fail in review-missing-calc tests because callers (review-missing-calc, overview-calc, subscriptions) still pass no linkedTx.
+- Next: wire callers + fix review-missing fixtures (283 or follow-up).
+
+## 2026-12-02 00:06 — executor — 285 web tx subscription field
+- Did: subscription combobox in transaction-detail.js, save writes auto/manual per 028 contract
+- Result: done; web tests 271 pass, 4 review-missing fails not mine
+- Next: tester/reviewer; apply 028/030 first
+
+## 2026-12-02 00:06 — executor — 281 migration 029 merge keeps sub links
+- Did: wrote 029_merge_keeps_sub_links.sql (merge_merchants repoints manual/claude rows from dropped links to the winner with app.sub_relinking on) and live check 029_check.sql (embeds 028+029, 024 assertions + link cases); README line.
+- Result: check_embed IDENTICAL for 028 and 029; not applied, check not run (no local Postgres).
+- Next: review 273 covers 029; 274 applies 028-030 and runs 029_check.
+
+## 2026-12-02 00:06 — executor — 284 web charges by link
+- Did: charges dialog takes linkId and lists linked charges at any price; linked rows show chHint instead of shared notice; unlinked keep merchant filter + extended notice; EN/AR copy from prototype; falsy children filtered in replaceChildren.
+- Result: subscription-charges and screens-smoke tests pass; full suite fails only in review-missing-calc and sub-links-calc (other agents, in progress).
+- Next: callers pass linkId (screen tasks 283/285); apply migration 030 before live use.
+
+## 2026-12-02 00:08 — executor — 283 subscriptions screen on stored links
+- Did: linkedCharges() loader; matchLinks callers (subscriptions, overview, review-missing) pass linked tx; category chip + linkId on rows; fixtures fixed.
+- Result: node --test web/tests/ 276 pass, 0 fail. Needs migration 030 applied.
+- Next: apply 030, browser check.
+
+## 2026-12-02 00:11 — reviewer — 273 review migrations 028-030
+- Did: read-only review of 028/029/030 and their live checks (grants, definer, ingest path, trigger order, manual/claude rules, merge, view, embeds)
+- Result: Approved, 0 critical, 0 major, 3 minor (D11 cooperative note, 028_check bank_values/manual-kind asserts, 030 v_monthly_totals assert). The 272 claude deviation is accepted. Embeds IDENTICAL. The SQL has not been executed yet.
+- Next: 274 applies 028→029→030 and runs the checks; the minors are optional for 272/282
+
+## 2026-12-02 00:12 — tester — 278 subscription category tests
+- Did: dialog save payloads, charges linkId, combobox logo/sub (screens-smoke); MCP category_id and set_transaction_subscription tests
+- Result: web 283 pass 0 fail; mcp 58 OK; no code bugs
+- Next: review 279
+
+## 2026-12-02 00:12 — executor — 272 review-273 fixes
+- Did: 028 header note (claude refusal not a security boundary); 028_check bank_values + manual kind-change cases; re-synced 028 embeds in 028_check and 029_check.
+- Result: check_embed IDENTICAL on both. Not applied live.
+- Next: 274 apply after owner go-ahead.
+
+## 2026-12-02 00:13 — reviewer — 279 review subscription category
+- Did: read-only review of 275,276,277,283,284,285,278
+- Result: 0 critical, 1 major (D8 notice uses row.shared), 3 minor (linkedCharges limit/order, select * logos, MCP merchant check)
+- Next: executor fixes major
+
+## 2026-12-02 00:14 — executor — review 279 fixes
+- Did: D8/D7 use merchant link count; linkedCharges ordered + cap comment; narrow subscription_links select; new smoke test.
+- Result: node --test web/tests/ 284 pass, 0 fail.
+- Next: re-review.
+
+## 2026-12-02 00:43 — executor — 275 open item (TX_COLS link columns)
+- Did: added subscription_link_id and subscription_link_source to TX_COLS in mcp-server/server.py; task 275 Result updated, open item closed.
+- Result: python3 -I -m unittest discover mcp-server/tests OK, 58 tests.
+- Next: tester/verifier for 275 if not yet run; 278 covers new tests.
+
+## 2026-12-02 00:49 — executor — 274 apply migrations 028-030 (records)
+- Did: main session applied 028, 029, 030 live; this entry closes the task file and ARCHITECTURE.md (schema row, data model, precedence, triggers, security/D11, two decisions).
+- Result: 028/029/030 live checks PASS (74/53/10), counts and view md5s identical, 38 rows auto-linked. rls_check.sql and views_check.sql not run (too big for execute_sql); owner runs them.
+- Next: owner runs rls_check/views_check; 280 verifies; post-sync auto-link count and advisors still unrecorded.
+
+## 2026-12-02 00:51 — verifier — 280 verify subscription category
+- Did: ran node/mcp/mac-sync tests; checked criteria of 271-285 against Results and code.
+- Result: no FAIL. node 284 pass, mcp 58 OK, mac-sync OK. PENDING: 279 Result/re-review not recorded, rls/views checks, browser, post-sync auto-link.
+- Next: owner runs rls_check/views_check; reviewer closes 279; then commit.
+
+## 2026-12-02 00:51 — reviewer — 279 re-review
+- Did: re-reviewed fixes for D8 linkCount, linkedCharges order, select columns, smoke test
+- Result: all findings closed, MCP minor no-change; approved
+- Next: verifier 280

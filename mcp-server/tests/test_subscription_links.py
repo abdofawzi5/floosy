@@ -79,5 +79,56 @@ class Links(unittest.TestCase):
             d.assert_not_called()
 
 
+    def test_category_id(self):
+        with mock.patch.object(supa, 'get', return_value=[]), mock.patch.object(supa, 'post', return_value=[{'id': 1}]) as p:
+            self.assertFalse(call('set_subscription_link', {**NEW, 'category_id': 'music'})[0])
+        self.assertEqual(p.call_args[0][1]['category_id'], 'music')
+        with mock.patch.object(supa, 'patch', return_value=[{'id': 3}]) as p:
+            self.assertFalse(call('set_subscription_link', {'id': 3, 'category_id': None})[0])
+        self.assertEqual(p.call_args[0][1], {'category_id': None})
+
+    def test_category_id_rejected_before_request(self):
+        with mock.patch.object(supa, 'get') as g, mock.patch.object(supa, 'post') as po, mock.patch.object(supa, 'patch') as pa:
+            for bad in (5, True, 'bad/slug!', '', 'x' * 200, ['a']):
+                self.assertTrue(call('set_subscription_link', {**NEW, 'category_id': bad})[0], bad)
+            g.assert_not_called(); po.assert_not_called(); pa.assert_not_called()
+
+
+class TxSubscription(unittest.TestCase):
+    def test_sends_only_two_fields_with_claude(self):
+        with mock.patch.object(supa, 'patch', return_value=[{'id': 't1'}]) as p:
+            self.assertFalse(call('set_transaction_subscription', {'transaction_id': 't1', 'link_id': 7})[0])
+            self.assertFalse(call('set_transaction_subscription', {'transaction_id': 't1', 'link_id': None})[0])
+        self.assertEqual(p.call_args_list[0][0], ('transactions', {'subscription_link_id': 7, 'subscription_link_source': 'claude'}, {'id': 'eq.t1'}))
+        self.assertEqual(p.call_args_list[1][0][1], {'subscription_link_id': None, 'subscription_link_source': 'claude'})
+
+    def test_bad_input_rejected_before_request(self):
+        bad = [{'transaction_id': 't1'}, {'link_id': 1}, {'transaction_id': 't1', 'link_id': 0}, {'transaction_id': 't1', 'link_id': 'x'},
+               {'transaction_id': 't1', 'link_id': True}, {'transaction_id': 't1', 'link_id': 2 ** 53 + 1},
+               {'transaction_id': 'Bad Id!', 'link_id': 1}, {'transaction_id': 't1', 'link_id': 1, 'subscription_link_source': 'manual'}]
+        with mock.patch.object(supa, 'patch') as pa:
+            for a in bad:
+                self.assertTrue(call('set_transaction_subscription', a)[0], a)
+            pa.assert_not_called()
+
+    def test_db_refusal_is_clear_error(self):
+        err = supa.SupaError('subscription was set by hand', 400)
+        with mock.patch.object(supa, 'patch', side_effect=err):
+            is_err, text = call('set_transaction_subscription', {'transaction_id': 't1', 'link_id': 2})
+        self.assertTrue(is_err)
+        self.assertIn('Refused', text)
+        self.assertIn('owner', text)
+
+    def test_other_db_error_surfaces_and_missing_row(self):
+        with mock.patch.object(supa, 'patch', side_effect=supa.SupaError('boom', 500)):
+            is_err, text = call('set_transaction_subscription', {'transaction_id': 't1', 'link_id': 2})
+        self.assertTrue(is_err); self.assertIn('boom', text)
+        with mock.patch.object(supa, 'patch', return_value=[]):
+            self.assertTrue(call('set_transaction_subscription', {'transaction_id': 't1', 'link_id': 2})[0])
+
+    def test_description_asks_user(self):
+        self.assertIn('ask the user before calling', server.TOOLS['set_transaction_subscription'][1])
+
+
 if __name__ == '__main__':
     unittest.main()

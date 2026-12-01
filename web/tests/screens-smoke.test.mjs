@@ -961,3 +961,115 @@ test('settings tags: counts accounts per tag (singular and plural)', async () =>
     assert.ok(box.textContent.includes('2 accounts') && box.textContent.includes('1 account'), box.textContent);
   });
 });
+
+// ---- 278: what the link dialog and the transaction dialog save (made-up data) ----
+const cbByLabel = (d, label) => [...d.walk()].find(e => e.classList.contains('cb') && e.querySelector('.cb-label')?.textContent === label);
+const fix = (d, tag) => d.querySelectorAll(tag).forEach(e => { if (typeof e.value !== 'string') e.value = e.value == null ? '' : String(e.value); }); // the El stub has no value default
+const pickIn = async (cb, text) => { press(cb.querySelector('.cb-trigger')); const o = [...cb.walk()].find(e => e.classList.contains('cb-opt') && e.textContent.includes(text)); assert.ok(o, `option ${text}`); press(o); await tick(); };
+const withToast = d => { const t = new El('div'); t.id = 'toast'; body.append(t); return d; };
+const writer = (table, wrote, res = { data: [{ id: 7 }], error: null }) =>
+  new Proxy(realFrom(table), { get: (q, k) => (k === 'update' || k === 'insert' ? v => (wrote.push([k, v]), chain(res)) : q[k]) });
+
+test('link dialog: category_id is the picked category; null for "Same as merchant"; insert and update', async () => {
+  const wrote = [];
+  const row = { merchant_id: 'SHOP X', currency: 'EGP', amount: 50 };
+  await (await import('../data.js')).load(); // the dialog reads categories and merchants from the lookup cache
+  await stubbed(t => (t === 'subscription_links' ? writer(t, wrote, { data: null, error: null }) : undefined), async () => {
+    const lk = await import('../dialogs/subscription-link.js');
+    let d = withToast(mkDlg()); lk.open({ row }); await tick(); fix(d, 'input');
+    press(d.querySelector('form'), 'submit'); await tick();
+    assert.equal(wrote.length, 1); assert.equal(wrote[0][0], 'insert'); assert.equal(wrote[0][1].category_id, null, 'empty choice saves null');
+    assert.equal(wrote[0][1].merchant_id, 'SHOP X');
+    wrote.length = 0; d = withToast(mkDlg()); lk.open({ row }); await tick(); fix(d, 'input');
+    await pickIn(cbByLabel(d, 'Category'), 'Food');
+    press(d.querySelector('form'), 'submit'); await tick();
+    assert.equal(wrote[0][1].category_id, 'food');
+    wrote.length = 0; d = withToast(mkDlg()); lk.open({ row: { ...row, link: { id: 3, name: 'Demo', amount: 50, currency: 'EGP', category_id: 'food', merchant_id: 'SHOP X' } } }); await tick(); fix(d, 'input'); fix(d, 'textarea');
+    assert.equal(cbByLabel(d, 'Category').value, 'food', 'existing category preselected');
+    await pickIn(cbByLabel(d, 'Category'), 'Same as');
+    press(d.querySelector('form'), 'submit'); await tick();
+    assert.equal(wrote[0][0], 'update'); assert.equal(wrote[0][1].category_id, null);
+  });
+});
+
+test('link dialog: D8 notice when adding to a merchant with >= 1 link; D7 hint only at exactly 1', async () => {
+  const row = { merchant_id: 'SHOP X', currency: 'EGP', amount: 50 }, lk = await import('../dialogs/subscription-link.js');
+  await (await import('../data.js')).load();
+  const txt = n => (n.textContent ?? '') + (n.children || []).map(txt).join('');
+  const seen = (r, linkCount) => { const d = mkDlg(); lk.open({ row: r, linkCount }); return txt(d); };
+  assert.ok(!seen(row, 0).includes('already has a subscription'), '0 links: no notice');
+  assert.ok(seen(row, 1).includes('already has a subscription'), '1 link: notice');
+  assert.ok(seen(row, 2).includes('already has a subscription'), '2 links: notice');
+  const linked = { ...row, link: { id: 3, name: 'Demo', amount: 50, currency: 'EGP', merchant_id: 'SHOP X' } };
+  assert.ok(seen(linked, 1).includes('Every charge from'), 'D7 hint at 1');
+  assert.ok(!seen(linked, 2).includes('Every charge from'), 'no D7 hint at 2');
+  assert.ok(!seen(null, 0).includes('already has a subscription'), 'add with no charge: no notice');
+});
+
+const TXROW = (o = {}) => ({ id: 7, source: 'sms', kind: 'charge', occurred_at: '2026-11-03T10:00:00Z', amount: 50, currency: 'EGP', amount_egp: 50, merchant_id: 'SHOP X', account_id: 'a1', category_id: 'food', tag_ids: [], inherited_tag_ids: [], edited: false, bank_values: null, hidden: false, description: null, subscription_link_id: null, subscription_link_source: 'auto', ...o });
+async function txSave(row, pick) {
+  const wrote = [], links = [{ id: 11, name: 'Demo Music', plan: null, logo_data: null }, { id: 12, name: 'Demo Video', plan: null, logo_data: null }];
+  let out;
+  await withRows({ v_transactions: [row], tags: [], account_tags: [], category_tags: [] }, async () => {
+    const d = withToast(mkDlg());
+    await stubbed(t => (t === 'v_transactions' ? chain({ data: row, error: null }) : t === 'subscription_links' ? chain({ data: links, error: null })
+      : t === 'transactions' ? writer(t, wrote) : undefined), async () => {
+      (await import('../dialogs/transaction-detail.js')).open(7); await tick(60);
+      fix(d, 'input'); fix(d, 'textarea');
+      if (pick) await pickIn(cbByLabel(d, 'Subscription'), pick);
+      press(d.querySelector('form'), 'submit'); await tick(60);
+    });
+    out = { wrote, d };
+  });
+  return out;
+}
+
+test('transaction dialog: untouched subscription sends nothing about it', async () => {
+  const { wrote } = await txSave(TXROW());
+  assert.ok(wrote.every(w => !('subscription_link_source' in w[1]) && !('subscription_link_id' in w[1])), JSON.stringify(wrote));
+});
+
+test('transaction dialog: Automatic sends only source auto', async () => {
+  const { wrote } = await txSave(TXROW({ subscription_link_id: 11, subscription_link_source: 'manual' }), 'Automatic');
+  const v = wrote.map(w => w[1]).find(v => 'subscription_link_source' in v);
+  assert.deepEqual([v.subscription_link_source, 'subscription_link_id' in v], ['auto', false]);
+});
+
+test('transaction dialog: Not a subscription sends manual and null id', async () => {
+  const { wrote } = await txSave(TXROW(), 'Not a subscription');
+  const v = wrote.map(w => w[1]).find(v => 'subscription_link_source' in v);
+  assert.deepEqual([v.subscription_link_source, v.subscription_link_id], ['manual', null]);
+});
+
+test('transaction dialog: picking a link sends manual and its id', async () => {
+  const { wrote } = await txSave(TXROW(), 'Demo Video');
+  const v = wrote.map(w => w[1]).find(v => 'subscription_link_source' in v);
+  assert.equal(v.subscription_link_source, 'manual'); assert.equal(Number(v.subscription_link_id), 12);
+});
+
+test('charges dialog with linkId filters by link, not by merchant, currency or amount', async () => {
+  const calls = [], orig = db.from;
+  db.from = table => { const q = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => Promise.resolve({ data: [], error: null, count: 0 }).then(ok, bad) : (...a) => { if (table === 'v_transactions') calls.push([k, ...a]); return q; } }); return q; };
+  try {
+    const { open } = await import('../dialogs/subscription-charges.js');
+    mkDlg(); open({ linkId: 9, merchantId: 'SHOP X', currency: 'EGP', amount: 77, shared: true, name: 'Shop' });
+    await new Promise(r => setTimeout(r, 50));
+    assert.ok(calls.some(c => c[0] === 'eq' && c[1] === 'subscription_link_id' && c[2] === 9));
+    assert.ok(!calls.some(c => c[0] === 'eq' && ['merchant_id', 'currency', 'amount'].includes(c[1])), JSON.stringify(calls));
+    calls.length = 0; mkDlg(); open({ merchantId: 'SHOP X', currency: 'EGP', amount: 77, shared: false, name: 'Shop' });
+    await new Promise(r => setTimeout(r, 50));
+    assert.ok(!calls.some(c => c[1] === 'subscription_link_id'), 'no linkId: no link filter');
+  } finally { db.from = orig; }
+});
+
+test('combobox option logo draws an avatar (even null) and sub draws muted text', async () => {
+  const { combobox } = await import('../combobox.js');
+  const cb = combobox({ label: 'Link', value: 'a', searchMin: 0, options: [
+    { value: 'a', label: 'Demo Music', logo: 'data:image/png;base64,AAAA', sub: 'Family' }, { value: 'b', label: 'Demo Video', logo: null }, { value: 'c', label: 'Plain' }] });
+  press(cb.querySelector('.cb-trigger'));
+  const [a, b, c] = [...cb.walk()].filter(e => e.classList.contains('cb-opt'));
+  const has = (n, cls) => [...n.walk()].some(x => x.classList.contains(cls));
+  assert.ok(has(a, 'avatar') && has(b, 'avatar'), 'logo key (even null) draws an avatar');
+  assert.ok(!has(c, 'avatar'), 'no logo key: no avatar');
+  assert.ok(a.textContent.includes('Family') && has(a, 'muted')); assert.ok(!has(b, 'muted'));
+});

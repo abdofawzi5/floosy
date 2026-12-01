@@ -56,6 +56,10 @@ export const pickable = (list, keepId) => list.filter(i => !i.disabled || i.id =
 export const userCategories = () =>
   (cache?.categories ?? []).filter(c => (c.type === 'expense' || c.type === 'installment') && c.id !== 'uncategorised');
 
+// The one category-to-combobox-option mapping. keepId stays listed even when disabled.
+export const categoryOptions = keepId =>
+  pickable(userCategories(), keepId).map(c => ({ value: c.id, label: c.name, labelAr: c.name_ar || c.name, icon: c.icon, color: c.color, colorHex: c.color_hex }));
+
 export const defaultCurrency = () => cache?.settings?.default_currency ?? 'EGP';
 export const monthRate = month => cache?.rates.find(r => r.month === month);
 
@@ -82,3 +86,8 @@ export function isOn(key) {
 }
 // True once migration 012 is live (settings has the column).
 export const flagsAvailable = () => !!cache?.settings && 'features' in cache.settings;
+
+// The charge transactions that carry a subscription link (what matchLinks needs as its 3rd argument).
+// shortcut: PostgREST caps rows (default 1000); newest are kept, so last charge is right, but a link whose only charges are older than the cap reads as "no charge". Upgrade to a per-link newest-charge view if that happens.
+export const linkedCharges = () => db.from('v_transactions').select('id, merchant_id, occurred_at, currency, amount, kind, subscription_link_id')
+  .eq('kind', 'charge').not('subscription_link_id', 'is', null).order('occurred_at', { ascending: false }).limit(5000);

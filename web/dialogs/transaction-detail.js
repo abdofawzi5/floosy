@@ -11,7 +11,7 @@ import { SPEND_KINDS } from '../rating.js';
 import { cairoDay } from '../screens/checkin-calc.js';
 import { fmtRange } from '../screens/tag-range-calc.js';
 import { cairoToday } from '../format.js';
-import { load, category, tag, isOn, pickable, userCategories, rowLabel, accountName } from '../data.js';
+import { load, category, tag, isOn, categoryOptions, rowLabel, accountName } from '../data.js';
 
 const T = {
   en: { title: 'Transaction', cat: 'Category', auto: 'Automatic', note: 'Note (optional)', save: 'Save', cancel: 'Cancel',
@@ -23,7 +23,8 @@ const T = {
     edit: 'Edit', delete: 'Delete',
     deleted: 'Deleted. Cash expense {a}.', fail_del: 'Couldn’t delete. Nothing was changed. Try again.',
     worth: 'Worth it?', worth_yes: 'Worth it', worth_no: 'Not worth it', worth_help: 'Only you see this. It never changes totals.', worth_saved: 'Saved', worth_fail: 'Couldn’t save the rating. Try again.',
-    sugg: 'This purchase falls within “{n}” ({r}).', add: 'Add “{n}”', outside: 'Outside its dates ({r})' },
+    sugg: 'This purchase falls within “{n}” ({r}).', add: 'Add “{n}”', outside: 'Outside its dates ({r})',
+    sub: 'Subscription', sub_auto: 'Automatic ({v})', sub_none: 'None', sub_not: 'Not a subscription', sub_help: 'Automatic links a charge to the only subscription of its merchant.', sub_claude: 'Set by Claude. Choose a subscription or Automatic to change it.' },
   ar: { title: 'المعاملة', cat: 'التصنيف', auto: 'تلقائي', note: 'ملاحظة (اختياري)', save: 'حفظ', cancel: 'إلغاء',
     saved: 'تم الحفظ.', fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.', load_fail: 'تعذّر تحميل هذه المعاملة.',
     usd: 'المبلغ بالدولار', rate: 'السعر', egp: 'المبلغ بالجنيه', src: 'مصدر السعر', src_api: 'سعر إلكتروني', src_manual: 'يدوي',
@@ -33,7 +34,8 @@ const T = {
     edit: 'تعديل', delete: 'حذف',
     deleted: 'تم الحذف. مصروف نقدي {a}.', fail_del: 'تعذّر الحذف. لم يتغير شيء. حاول مرة أخرى.',
     worth: 'هل تستحق؟', worth_yes: 'تستحق', worth_no: 'لا تستحق', worth_help: 'أنت وحدك ترى هذا. لا يغيّر الإجماليات أبدًا.', worth_saved: 'تم الحفظ', worth_fail: 'تعذّر حفظ التقييم. حاول مرة أخرى.',
-    sugg: 'هذه المعاملة تقع ضمن «{n}» ({r}).', add: 'إضافة «{n}»', outside: 'خارج تواريخه ({r})' },
+    sugg: 'هذه المعاملة تقع ضمن «{n}» ({r}).', add: 'إضافة «{n}»', outside: 'خارج تواريخه ({r})',
+    sub: 'الاشتراك', sub_auto: 'تلقائي ({v})', sub_none: 'لا شيء', sub_not: 'ليست اشتراكًا', sub_help: 'التلقائي يربط الدفعة بالاشتراك الوحيد لتاجرها.', sub_claude: 'حدّده Claude. اختر اشتراكًا أو تلقائي لتغييره.' },
 };
 const tr = (k, v) => t(T, k, v);
 const dlg = () => document.getElementById('dlg');
@@ -79,12 +81,26 @@ export async function open(id) {
     const cur = row.category_override;
     cat = combobox({ label: tr('cat'), value: cur || '', searchMin: 0,
       options: [{ value: '', label: tr('auto'), labelAr: tr('auto') },
-        ...pickable(userCategories(), cur).map(c => ({ value: c.id, label: c.name, labelAr: c.name_ar || c.name, icon: c.icon, color: c.color, colorHex: c.color_hex }))] });
+        ...categoryOptions(cur)] });
     fields.push(h('div', { class: 'field' }, cat));
     fields.push(h('div', { class: 'field' }, h('label', { for: 'd-note', text: tr('note') }), null));
   }
   const note = h('textarea', { id: 'd-note', class: 'input', text: row.note ?? '' });
   if (!manual) fields[fields.length - 1].append(note);
+  // Subscription (charge, refund, declined): '' = Automatic, '-' = not a subscription, else a link id. The DB refuses 'claude' over 'manual', so a hand pick always sends 'manual'.
+  let sub = null, subStart = '';
+  if (!manual && ['charge', 'refund', 'declined'].includes(row.kind)) {
+    const { data: lk } = await db.from('subscription_links').select('id, name, plan, logo_data, merchant_id').order('name');
+    const links = lk || [], mine = links.filter(x => x.merchant_id === row.merchant_id);
+    subStart = row.subscription_link_source === 'auto' ? '' : row.subscription_link_id ?? '-';
+    let claudeNote = null;
+    sub = combobox({ label: tr('sub'), value: subStart, searchMin: 0, onChange: () => { if (claudeNote) claudeNote.hidden = true; }, options: [
+      { value: '', label: tr('sub_auto', { v: mine.length === 1 ? mine[0].name : tr('sub_none') }), labelAr: tr('sub_auto', { v: mine.length === 1 ? mine[0].name : tr('sub_none') }) },
+      { value: '-', label: tr('sub_not'), labelAr: tr('sub_not') },
+      ...links.map(x => ({ value: x.id, label: x.name, logo: x.logo_data ?? null, sub: x.plan || undefined }))] });
+    if (row.subscription_link_source === 'claude') claudeNote = h('p', { class: 'hint' }, ico('info'), h('span', { text: tr('sub_claude') }));
+    fields.push(h('div', { class: 'field' }, sub, h('p', { class: 'help', text: tr('sub_help') }), claudeNote));
+  }
 
   // USD: table, or the one "set rate" field when pending.
   let rateIn = null, rateErr = null, preview = null;
@@ -149,6 +165,10 @@ export async function open(id) {
     e.preventDefault();
     const rec = {};
     if (cat) { rec.category_override = cat.value || null; rec.note = note.value.trim() || null; }
+    if (sub && sub.value !== subStart) {
+      rec.subscription_link_source = sub.value === '' ? 'auto' : 'manual';
+      if (sub.value !== '') rec.subscription_link_id = sub.value === '-' ? null : sub.value;
+    }
     if (rateIn && rateIn.value.trim()) {
       const v = rateIn.value.trim();
       const ok = RATE.test(v) && Number(v) > 0;

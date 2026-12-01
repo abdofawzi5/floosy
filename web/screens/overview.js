@@ -4,7 +4,7 @@ import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, cairoToday, prevMonth, monthLabel } from '../format.js';
 import { stateLoading, stateEmpty, stateError, monthPicker, notice, card, listRow, pageHeader, meter, dataTable, moneyNode, chipOf, disclosure } from '../ui.js';
-import { load, defaultCurrency, monthRate, merchantName, isOn } from '../data.js';
+import { load, defaultCurrency, monthRate, merchantName, isOn, linkedCharges } from '../data.js';
 import { totals, delta, steadyForecast, renewalsToCome, left, convert, rateNotice, daysIn, dayTotals } from './overview-calc.js';
 import { paceChart, monthsBody } from './overview-charts-trend.js';
 import { whereCard, shareBody } from './overview-charts-category.js';
@@ -76,7 +76,7 @@ function forecastBody(fc, ren, M, pm1) {
   ren.pendingUsd > 0 && withAmt('p', 'fc_usd', {}, moneyNode(ren.pendingUsd, 'USD')));
 }
 
-function view({ month, row, prev, rows, days, review, summary, months, categories, subs, links, unusual = [] }) {
+function view({ month, row, prev, rows, days, review, summary, months, categories, subs, links, linked, unusual = [] }) {
   const usd = defaultCurrency() === 'USD', cur = usd ? 'USD' : 'EGP', mr = monthRate(month), rate = usd ? mr?.egp_per_usd : null;
   const m = monthLabel(month, lang());
   const mk = rateNotice(mr);
@@ -92,7 +92,7 @@ function view({ month, row, prev, rows, days, review, summary, months, categorie
   const net = left(x.salary, x.spent);
   // One forecast for the hero and the pace chart. fixed = subscriptions + installments so far.
   const pm1 = prevMonth(month), usdRate = Number(monthRate(month)?.egp_per_usd) || null;
-  const ren = isCur ? renewalsToCome(subs, links, today, `${month}-${String(dim).padStart(2, '0')}`, usdRate) : null;
+  const ren = isCur ? renewalsToCome(subs, links, today, `${month}-${String(dim).padStart(2, '0')}`, usdRate, linked) : null;
   const fc = isCur ? steadyForecast({ spent: x.spent, fixed: x.subs + x.inst, day, daysInMonth: dim, toCome: ren.egp + Math.max(0, (p?.inst ?? 0) - x.inst),
     prev: p && { spent: p.spent, fixed: p.subs + p.inst, days: daysIn(pm1) } }) : null;
 
@@ -179,18 +179,18 @@ export async function render(container, params = {}) {
       const [m3, tdy] = [prevMonth(prevMonth(prevMonth(month))), cairoToday()], closed = month !== tdy.slice(0, 7);
       // 226: extra read only when the flag is on; a failure leaves the lines out and nothing else
       const hist = isOn('unusual_spend') ? opt(db.from('v_spending').select('occurred_at,category_id,spend_amount').gte('month', m3).lte('month', month).limit(5000)) : Promise.resolve(null);
-      const [rows, review, summary, subs, links, histRows] = await Promise.all([
+      const [rows, review, summary, subs, links, linked, histRows] = await Promise.all([
         get(db.from('v_spending').select('occurred_at,spend_amount,currency,category_id').eq('month', month).limit(5000)),
         db.from('v_review').select('*', { count: 'exact', head: true }).then(r => r.count ?? 0),
         get(db.from('v_monthly_summary').select('*').eq('month', month)),
-        opt(db.from('subscriptions').select('*')), opt(db.from('subscription_links').select('*')), hist]);
+        opt(db.from('subscriptions').select('*')), opt(db.from('subscription_links').select('*')), opt(linkedCharges()), hist]);
       if (mine !== seq) return;
       const row = all.find(r => r.month === month);
       if (!row || !Number(row.tx_count)) {
         return stateEmpty(body, { title: tr('empty', { m: monthLabel(month, lang()) }), body: tr('empty_b'), icon: 'over',
           action: h('button', { class: 'btn btn-secondary', type: 'button', text: tr('add_cash'), on: { click: () => import('../dialogs/manual-transaction.js').then(d => d.open()) } }) });
       }
-      body.replaceChildren(view({ month, row, prev: all.find(r => r.month === prevMonth(month)), rows, days: dayTotals(rows, month), review, summary, subs, links,
+      body.replaceChildren(view({ month, row, prev: all.find(r => r.month === prevMonth(month)), rows, days: dayTotals(rows, month), review, summary, subs, links, linked,
         unusual: histRows ? (() => { try { return unusualLines(histRows, month, closed ? daysIn(month) : Number(tdy.slice(8)), shared.categories, closed); } catch { return []; } })() : [],
         months: all.filter(r => r.month <= month), categories: shared.categories }));
     } catch { if (mine === seq) stateError(body, { onRetry: () => draw(month) }); }

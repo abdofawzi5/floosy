@@ -21,8 +21,8 @@ const addDays = (d, k) => new Date(Date.parse(`${d}T00:00:00Z`) + k * 864e5).toI
 // Renewals due after today and on or before monthEnd (ISO days), from live subscriptions. Same sources as the Subscriptions summary
 // (a link's amount/next_renewal wins). USD uses rate (EGP per USD); with no rate it is left out and summed in pendingUsd.
 // items: [{id, linkName, amount, currency, egp}] - the screen turns id into a name. Weekly repeats inside the window.
-export function renewalsToCome(subs, links, today, monthEnd, rate) {
-  const { rows, orphans } = matchLinks(subs, links), out = { egp: 0, pendingUsd: 0, items: [] };
+export function renewalsToCome(subs, links, today, monthEnd, rate, linkedTx = []) {
+  const { rows, orphans } = matchLinks(subs, links, linkedTx), out = { egp: 0, pendingUsd: 0, items: [] };
   for (const r of [...rows, ...orphans]) {
     const p = plan(r);
     if (r.status === STOPPED || !p.next || !(p.amount > 0)) continue;

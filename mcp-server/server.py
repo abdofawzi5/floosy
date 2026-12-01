@@ -15,7 +15,7 @@ MONTH = re.compile(r'^\d{4}-(0[1-9]|1[0-2])$')
 UNSAFE = re.compile(r'[,()*%\\"\x00-\x1f]')  # PostgREST filter syntax and wildcards: rejected, never escaped
 SLUG = re.compile(r'^[\w:. -]{1,80}$')  # ids such as 'CIB:1234' or 'groceries'
 TX_COLS = ('id,occurred_at,bank,account_id,kind,currency,amount,amount_egp,merchant_id,category_id,month,'
-           'source,description,note,tag_ids,rate_pending')
+           'source,description,note,tag_ids,rate_pending,subscription_link_id,subscription_link_source')
 
 
 class ToolError(Exception):
@@ -489,7 +489,7 @@ def undo_statement_import(a):
 LINK_CYCLES = ['Weekly', 'Monthly', 'Quarterly', 'Half-yearly', 'Yearly']
 LINK_NAME = re.compile(r'^\S(?:[^\x00-\x1f\x7f]*\S)?$')  # trimmed, no control chars (021 name check)
 LINK_DOMAIN = re.compile(r'^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$')
-LINK_FIELDS = ['merchant_id', 'currency', 'amount', 'name', 'plan', 'cycle', 'next_renewal', 'app_domain', 'note']
+LINK_FIELDS = ['merchant_id', 'currency', 'amount', 'name', 'plan', 'cycle', 'next_renewal', 'app_domain', 'note', 'category_id']
 
 
 def _link_fields(a):
@@ -505,8 +505,9 @@ def _link_fields(a):
         if a['name'] is None:
             raise ToolError('name cannot be null')
         b['name'] = _str(a, 'name', LINK_NAME)
-    for k in ('plan', 'cycle', 'next_renewal', 'app_domain', 'note'):
+    for k in ('plan', 'cycle', 'next_renewal', 'app_domain', 'note', 'category_id'):
         if k in a and a[k] is None: b[k] = None
+    if _str(a, 'category_id', SLUG): b['category_id'] = a['category_id'].strip()
     if _str(a, 'plan', LINK_NAME): b['plan'] = a['plan']
     if a.get('cycle') is not None:
         if a['cycle'] not in LINK_CYCLES:
@@ -542,6 +543,22 @@ def set_subscription_link(a):
         if supa.get('subscription_links', {**key, 'select': 'id', 'limit': '1'}):
             return _one(supa.patch('subscription_links', b, key), 'Subscription link')
     return supa.post('subscription_links', b)
+
+
+def set_transaction_subscription(a):
+    """Patch only the link and source 'claude'. The DB refuses a row the owner set by hand (028)."""
+    _no_extra(a, ['transaction_id', 'link_id'])
+    tid = _need(a, 'transaction_id', lambda a, n: _str(a, n, SLUG))
+    if 'link_id' not in a:
+        raise ToolError('link_id is required (null = not a subscription)')
+    lid = _int(a, 'link_id', 1, 2**53)
+    try:
+        rows = supa.patch('transactions', {'subscription_link_id': lid, 'subscription_link_source': 'claude'}, {'id': 'eq.' + tid})
+    except supa.SupaError as e:
+        if 'by hand' in str(e):
+            raise ToolError('Refused: the owner set this transaction\'s subscription by hand; only the owner can change it in the web app') from None
+        raise
+    return _one(rows, 'Transaction')
 
 
 def delete_subscription_link(a):
@@ -637,13 +654,19 @@ TOOLS = {
         'including App Store subscriptions that have no SMS charge yet.', _obj()),
     'set_subscription_link': (set_subscription_link, 'Create or update a subscription link. Give id to update that row. Without id, a row for the same '
         'merchant_id, currency and amount is updated, else a new one is made (omit merchant_id for an App Store subscription with no SMS). '
-        'With id, give only the fields to change; without id, name, currency and amount are required. Null clears plan, cycle, next_renewal, app_domain or note.' + ASK, _obj({
+        'With id, give only the fields to change; without id, name, currency and amount are required. Null clears plan, cycle, next_renewal, app_domain, note or category_id.' + ASK, _obj({
         'id': {'type': 'integer', 'minimum': 1}, 'merchant_id': S('Existing merchant id'),
         'currency': S('3-letter code, e.g. EGP', pattern='^[A-Z]{3}$'), 'amount': {'type': 'number', 'exclusiveMinimum': 0, 'description': 'Current price'},
         'name': S('Name, 1 to 80 chars'), 'plan': {'type': ['string', 'null'], 'description': 'Plan, 1 to 80 chars'},
         'cycle': {'type': ['string', 'null'], 'enum': LINK_CYCLES + [None]}, 'next_renewal': {**DATE_S, 'type': ['string', 'null']},
         'app_domain': {'type': ['string', 'null'], 'description': 'Domain for the logo, e.g. example.com'},
-        'note': {'type': ['string', 'null'], 'maxLength': 500}})),
+        'note': {'type': ['string', 'null'], 'maxLength': 500},
+        'category_id': {'type': ['string', 'null'], 'description': 'Category id of this subscription; null clears it. A transaction linked to this '
+                        'subscription counts under this category in all spending.'}})),
+    'set_transaction_subscription': (set_transaction_subscription, 'Set which subscription link a transaction belongs to (link_id), or null for '
+        '"not a subscription". Refuses transactions whose subscription the owner set by hand. Other changes to that choice are the owner\'s, in the web app.'
+        + ASK, _obj({'transaction_id': S('Transaction id'), 'link_id': {'type': ['integer', 'null'], 'minimum': 1,
+        'description': 'Subscription link id, or null for not a subscription'}}, ['transaction_id', 'link_id'])),
     'delete_subscription_link': (delete_subscription_link, 'Delete a subscription link by id.' + ASK, _obj({
         'id': {'type': 'integer', 'minimum': 1}}, ['id'])),
 }

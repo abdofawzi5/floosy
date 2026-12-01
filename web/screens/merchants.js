@@ -5,7 +5,7 @@ import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date } from '../format.js';
 import { toast, stateLoading, stateEmpty, stateError, avatar, listRow, moneyNode, pageHeader } from '../ui.js';
-import { load, invalidate, category, name, userCategories, pickable, merchantName } from '../data.js';
+import { load, invalidate, category, name, categoryOptions, merchantName } from '../data.js';
 import { combobox } from '../combobox.js';
 import { open as openMerchant } from '../dialogs/merchant-edit.js';
 import { open as openMerge } from '../dialogs/merchant-merge.js';
@@ -33,7 +33,7 @@ const NONE = 'uncategorised'; // merchants.category_id is not null: "No category
 function categoryPick(m, onSaved) {
   const nm = nameOf(m), label = tr('cat_x', { n: nm });
   const opts = [{ value: NONE, label: tr('no_cat'), labelAr: tr('no_cat') },
-    ...pickable(userCategories(), m.category_id).map(c => ({ value: c.id, label: c.name, labelAr: c.name_ar || c.name, icon: c.icon, color: c.color, colorHex: c.color_hex }))];
+    ...categoryOptions(m.category_id)];
   const shown = () => opts.find(o => o.value === m.category_id)?.[lang() === 'ar' ? 'labelAr' : 'label'] ?? tr('no_cat');
   const cb = combobox({ label, options: opts, value: opts.some(o => o.value === m.category_id) ? m.category_id : NONE, searchMin: 7, chip: true, onChange: async v => {
     const { error } = await db.from('merchants').update({ category_id: v }).eq('id', m.id);

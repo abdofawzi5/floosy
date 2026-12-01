@@ -5,7 +5,7 @@ import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, monthLabel, cairoMonth } from '../format.js';
 import { toast, dataChanged, card, avatar, listRow, chargesButton } from '../ui.js';
-import { merchantName } from '../data.js';
+import { merchantName, linkedCharges } from '../data.js';
 import { open as openCharges } from '../dialogs/subscription-charges.js';
 import { open as ask } from '../dialogs/ask-one.js';
 import { open as openLink } from '../dialogs/subscription-link.js';
@@ -37,12 +37,12 @@ const nameOf = r => r.link?.name || merchantName(r.merchant_id ?? r.id);
 
 // One round of reads for every case. -> { review: v_review rows (case A), groups: missing() result }. Throws on any read error.
 export async function loadMissing() {
-  const [rv, sb, lk, rt, fx] = await Promise.all([db.from('v_review').select('*'), db.from('subscriptions').select('*'), db.from('subscription_links').select('*'),
-    db.from('v_transactions').select('occurred_at,rate_pending').eq('rate_pending', true), db.from('fx_rates').select('month').eq('currency', 'USD')]);
-  [rv, sb, lk, rt, fx].forEach(must);
+  const [rv, sb, lk, rt, fx, ln] = await Promise.all([db.from('v_review').select('*'), db.from('subscriptions').select('*'), db.from('subscription_links').select('*'),
+    db.from('v_transactions').select('occurred_at,rate_pending').eq('rate_pending', true), db.from('fx_rates').select('month').eq('currency', 'USD'), linkedCharges()]);
+  [rv, sb, lk, rt, fx, ln].forEach(must);
   const have = new Set(fx.data.map(x => String(x.month).slice(0, 7)));
   const ratePending = rt.data.filter(x => x.rate_pending && !have.has(cairoMonth(x.occurred_at)));
-  return { review: rv.data, groups: missing({ review: rv.data, subs: sb.data, links: lk.data, ratePending }) };
+  return { review: rv.data, groups: missing({ review: rv.data, subs: sb.data, links: lk.data, ratePending, linked: ln.data }) };
 }
 export { badgeCount };
 
@@ -99,6 +99,6 @@ export const missingCards = groups => groups.filter(g => g.case !== 'A').map(({ 
     const ask1 = listRow({ lead: avatar({ name: c.title(it) }), title: h('bdi', { text: c.title(it) }),
       meta: c.meta(it) && h('bdi', { text: c.meta(it) }), end: ico('chev', 'chev'), label: c.title(it), onClick: at(k) }), r = it.row;
     return h('li', {}, r?.merchant_id ? h('div', { class: 'sub2' }, ask1, chargesButton({ label: tr('chg_x', { n: c.title(it) }),
-      onClick: () => openCharges({ merchantId: r.merchant_id, currency: r.currency, amount: r.amount, shared: r.shared, name: c.title(it) }) })) : ask1);
+      onClick: () => openCharges({ linkId: r.link?.id, merchantId: r.merchant_id, currency: r.currency, amount: r.amount, shared: r.shared, name: c.title(it) }) })) : ask1);
   })));
 });

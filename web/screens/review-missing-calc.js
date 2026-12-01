@@ -5,11 +5,11 @@ import { matchLinks } from './sub-links-calc.js';
 import { needsLook, noCycle } from './sub-summary-calc.js';
 
 // review: v_review rows. subs: subscriptions rows. links: subscription_links rows.
-// ratePending: v_transactions rows with rate_pending (need occurred_at).
+// ratePending: v_transactions rows with rate_pending (need occurred_at). linked: linkedCharges() rows.
 // -> [{ case, items }] for non-empty groups, order A B D E F G. Items: A { review }, B { link }, D { row }, E { row, link },
 // F { row, link }, G { month: 'YYYY-MM', count }. Skipped D items are not stored, so D comes back every visit.
-export function missing({ review = [], subs = [], links = [], ratePending = [] }) {
-  const { rows, orphans } = matchLinks(subs, links);
+export function missing({ review = [], subs = [], links = [], ratePending = [], linked = [] }) {
+  const { rows, orphans } = matchLinks(subs, links, linked);
   const all = [...rows, ...orphans];
   const months = new Map();
   for (const t of ratePending) { const m = cairoMonth(t.occurred_at); months.set(m, (months.get(m) || 0) + 1); }

@@ -1,11 +1,13 @@
 // Shared searchable dropdown (063/064). One component for every <select>: call sites pass options, labels and onChange.
 // Options: label (accessible name; hidden when chip), chip: compact row trigger (no visible label).
-// Option = { value, label, labelAr?, icon?, color?, colorHex?, chip?, disabled? }. Panel is a native popover (top layer),
+// Option = { value, label, labelAr?, icon?, color?, colorHex?, logo?, sub?, chip?, disabled? }.
+// logo: data: URI or null (null draws the first letter); sub: muted text after the label. Panel is a native popover (top layer),
 // so a surrounding <dialog> cannot clip it. Desktop: popover under the field; under 900px: bottom sheet.
 import { h, ico } from './dom.js';
 import { lang, t } from './i18n.js';
 import { palVar } from './data.js';
 import { categoryIcon } from './icons.js';
+import { avatar } from './ui.js';
 
 const S = {
   en: { none: 'No matches', none2: 'Try another word.', one: '1 option', many: '{n} options', unavail: 'Unavailable',
@@ -37,6 +39,7 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
   const byValue = v => options.find(o => o.value === v);
 
   const lead = o => {
+    if (o && 'logo' in o) return avatar({ linkLogo: o.logo, name: optLabel(o) }, { size: 'sm' });
     if (!o || (o.icon == null && o.color == null && !o.colorHex)) return null;
     const el = o.icon != null ? h('span', { class: 'cico sm' }, categoryIcon(o.icon)) : h('span', { class: 'cb-dot' });
     el.style.setProperty('--c', palVar(o.color, o.colorHex));
@@ -87,7 +90,7 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
     list.replaceChildren(...items.map((o, i) => h('li', { class: 'cb-opt', id: optId(i), role: 'option',
       'aria-selected': String(o.value === cur), 'aria-disabled': o.disabled ? 'true' : null,
       on: { mousedown: e => e.preventDefault(), mousemove: () => { if (!o.disabled && hi !== i) { hi = i; paintHi(); } }, click: () => pick(o) } },
-      lead(o), h('span', { class: 'cb-ol', text: optLabel(o) }),
+      lead(o), h('span', { class: 'cb-ol', text: optLabel(o) }), o.sub && h('span', { class: 'muted', text: o.sub }),
       o.chip && h('span', { class: 'chip', text: o.chip }), o.disabled && h('span', { class: 'chip', text: tr('unavail') }),
       ico('check', 'cb-check'))));
     live.textContent = items.length === 1 ? tr('one') : tr('many', { n: items.length });

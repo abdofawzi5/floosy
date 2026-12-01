@@ -43,7 +43,7 @@ web/ (static HTML + ES modules, no build)     Mobile app (not built yet)
 | analyze | `body()` decodes `attributedBody`; `norm()` merges merchant spellings; `detect_subscriptions()` finds monthly/yearly charges | `mac-sync/analyze.py` |
 | sync | Sends only new messages (tracked by `.sync_state.json` `last_rowid`) in chunks of 1,500, then replaces the subscriptions table. Then two best-effort steps with time budgets: USD→EGP rates (keyless currency API, mirror as fallback; only date and currency leave the Mac) and logos for merchants and subscription links (only the owner-set app domain goes to the icon services, DuckDuckGo then Google; each kind is a separate best-effort step). Each sent transaction carries `fee_egp` when the SMS states a fee | `mac-sync/sync.py` |
 | rules seed | Starter category rules (substring patterns) | `mac-sync/categories.json` |
-| schema | Tables, triggers, views and RPCs. Migrations 001–027 are applied (019 `rules_update`, 020 `sms_edits_hidden`, 021 `subscription_links`, 022 `link_logos`, 023 `unusual_spend_flag`, 024 `merge_merchants`, 025 `review_recent_only`, 026 `cash_account` and 027 `account_tags` on 2026-12-01) | `supabase/migrations/` |
+| schema | Tables, triggers, views and RPCs. Migrations 001–030 are applied (019 `rules_update`, 020 `sms_edits_hidden`, 021 `subscription_links`, 022 `link_logos`, 023 `unusual_spend_flag`, 024 `merge_merchants`, 025 `review_recent_only`, 026 `cash_account`, 027 `account_tags` on 2026-12-01; 028 `subscription_link_tx`, 029 `merge_keeps_sub_links` and 030 `v_transactions_sub_category` on 2026-12-02) | `supabase/migrations/` |
 | MCP tools | Read: transactions, search, month totals, review inbox, categories, tags, rules, accounts, rates, flags. Write (owner is asked first): merchant category, rules, manual transactions, tags and tag ranges, rate, flags, worth-it, letters, statement match/import/undo, subscription links (list, set, delete; live, 021 applied) | `mcp-server/server.py`, `statement_match.py` |
 | web insights | Feature-flagged cards (check-in, worth-it, sub watch, cash check, fees, letter, USD view, trip tags); `isOn(flag)` in `web/data.js` reads the flags; `merchantName()` gives the owner's name or the id | `web/screens/*`, `web/data.js` |
 
@@ -57,7 +57,7 @@ Tables:
 - `transactions` (one per parsed SMS, same id as its `raw_sms` row);
 - `subscriptions` (rebuilt each sync).
 
-Added by migrations 004–027 (the header of each file has the detail):
+Added by migrations 004–030 (the header of each file has the detail):
 - **004** `transactions`: `source` (`sms`, `manual`, `statement`), `description`, kind `cash_expense` (hand-added cash, counts as spending); USD columns `fx_rate`, `fx_source` and generated `amount_egp` (a foreign row with no rate is pending and in no total); generated `sms_id` (the id only for SMS rows, FK to `raw_sms`). An ATM withdrawal is no longer spending (`cash_withdrawn_egp`).
 - **005** `categories` look fields (EN/AR name, icon, colour, budget, disabled; `name` stays the English name); `tags`; `transaction_tags` (hand-added); `category_tags` (a category's tag with `since`/`until`, `until` exclusive). `v_transactions` gains tag arrays (`tag_ids`, `inherited_tag_ids`).
 - **006** `settings` (one row; `default_currency`); `fx_rates` (EGP per 1 unit, per currency and month; `api` or `manual`, manual wins); view `v_month_rates` (rate per month, estimate flag).
@@ -78,17 +78,22 @@ Added by migrations 004–027 (the header of each file has the detail):
 - **024** (applied 2026-12-01) `v_merchants` (one row per merchant, including those with no visible transaction: `tx_count`, `spent_egp`, `last_seen`; `security_invoker`) and `merge_merchants(keep, merge)`: a permanent merge that moves transactions, subscriptions and subscription links onto `keep`, then deletes the merged merchants, in one transaction. `transactions_guard` allows a `merchant_id` change only while the merge runs.
 - **026** (applied 2026-12-01) Cash is a real account: `accounts` row `cash` (bank `cash`, type `cash`). Every manual `cash_expense` row carries `account_id = 'cash'`; `transactions_guard` fills it when a client sends no account. Check `transactions_cash_manual_only`: SMS and statement rows never use the cash account.
 - **027** (applied 2026-12-01) `account_tags(account_id, tag_id)`: a tag on an account shows on every old and new transaction of that account, computed in `v_transactions` (inherited, like category and range tags). `v_accounts` (one row per account, including those with no visible transaction: `tag_ids`, `tx_count`, `spent_egp`, `last_seen`; `security_invoker`). `accounts.label` is the owner's rename (check `accounts_label`: null or 1–60 characters, not blank, no control characters).
+- **028** (applied 2026-12-02) A transaction stores its subscription: `transactions.subscription_link_id` (FK `subscription_links`, indexed, null = none) and `subscription_link_source` (`auto`, `manual` from the web, `claude` from the MCP server). `subscription_links.category_id` is the subscription's category. `sub_link_rule(merchant_id, kind)` is the only home of the auto rule: a charge, refund or declined row links to its merchant's link when the merchant has exactly one link; amount and currency are never matched. Triggers: `transactions_sub_link` (insert, update; runs after `transactions_guard`) and `subscription_links_relink` (insert, merchant change, delete). The rule only ever writes `auto` rows; `app.sub_relinking` is the transaction-local flag for bulk relinks. Backfill linked 38 existing rows, all `auto`.
+- **029** (applied 2026-12-02) `merge_merchants` repoints `manual` and `claude` links from a deleted duplicate link to the kept one, source kept (028's before-delete trigger would otherwise reset them to `auto`).
+- **030** (applied 2026-12-02) `v_transactions` gains `subscription_link_id` and `subscription_link_source` (appended) and a linked row counts under its subscription's category.
 
 **A category lives on the merchant, not the transaction.** A transaction's category is worked out in this order:
 1. `category_override` on the transaction;
 2. the transaction kind (ATM → cash, transfers, salary, card repayments). A hand-added cash expense uses its own category, and ATM is no longer spending;
-3. the merchant's category;
-4. `uncategorised`.
+3. the category of the subscription the transaction is linked to (030; a link with no category falls through);
+4. the merchant's category;
+5. `uncategorised`.
 
 So categorising a merchant once re-labels its whole history and all future transactions.
 
 Triggers:
 - `merchants_categorise`: when a merchant is inserted, it gets a category from the rules. When someone edits a category by hand, it is marked `category_source = 'manual'`.
+- `transactions_sub_link` and `subscription_links_relink` (028): keep `subscription_link_id` right. See migration 028.
 - `rules_changed`: re-runs the rules on every non-manual merchant. It sets the session flag `app.reapplying` so these updates aren't mistaken for manual edits.
 
 Views for readers (`security_invoker`):
@@ -109,6 +114,7 @@ Months are in Africa/Cairo time.
 - The MCP server (`mcp-server/`) signs in as the owner with an emailed 6-digit code and calls the REST API with the publishable key plus the owner's access token, so RLS applies exactly as in the web app. A signed-in user who is not the owner sees nothing; the client does not work around that. It never uses the service-role key or the sync token. The refresh token lives in `mcp-server/session.json` (gitignored, chmod 600, written atomically, re-saved after every rotation). Tokens are never printed or logged.
 - Owner write rights (via RLS and column grants, 003 onward): category, note, rate and `worth_it` on any row; insert, update and delete of manual rows only; `fx_rate` on USD rows; categories and tags can be added and edited but never deleted; untagging is allowed; `tag_ranges` can be deleted; `account_tags` select, insert (enabled tag only) and delete (027, applied); `accounts.label` update, the rename (027; id, bank and type stay read-only); `settings`, `features`, `monthly_letters` and `subscription_links` (021, applied; every column but `id` and `updated_at`) are owner-only. `merge_merchants` (024, applied) is owner-only (`is_owner()` is its first statement) and permanent: it deletes the merged merchants. SMS rows also: kind, account, description and `hidden` (020; amount, date, currency and merchant stay frozen). Statement rows are read-only apart from the first list; `fee_egp` has no grant for anyone. Statement rows are removed only as a whole batch through `delete_statement_batch` (owner-only, never anon).
 - `transactions_guard` (trigger) enforces what column grants cannot, since grants are table-wide: frozen columns on non-manual rows, `bank_values` kept from the bank's first values on SMS edits (a client value is ignored), bank derived from the account, no future dates, no `api` rate on manual inserts.
+- Subscription links on transactions (028, applied): the owner may update `subscription_link_id` and `subscription_link_source` on any row, and set `subscription_links.category_id`. D11 (claude never overwrites a `manual` link) is **not a security boundary**: the web and the MCP server both sign in as the owner, so it only holds while each client sends its own source.
 - `add_cash_shortcut` has its own token, stored only as a SHA-256 hash in `private.config`; the sync token cannot call it and it cannot call `ingest()`. It is off unless the `cash_shortcut` flag is on, checks the token first, and has no rate limit (see `docs/shortcut-cash.md`). The token hash is not stored yet (owner step).
 - The logo step sends only the owner-set app domain (merchant or subscription link) to the icon services (DuckDuckGo, then Google). Logos are stored as small `data:` images (no SVG). The sync token's logo RPCs reach only the logo columns and the domain.
 - When the mobile app is built, add Supabase Auth and read-only `select` policies for the owner. Don't open the tables to `anon`.
@@ -122,6 +128,8 @@ Months are in Africa/Cairo time.
 - Tests: `mac-sync/tests/`, `mcp-server/tests/` (Python `unittest`) and `web/tests/` (`node --test`), all with made-up samples only.
 
 ## Decisions (newest first)
+- 2026-12-02: A linked transaction counts under its subscription's category in every view; a per-transaction override still wins.
+- 2026-12-02: A transaction stores its subscription (auto by rule, manual, claude); the rule never overwrites manual or claude rows; amount is never matched.
 - 2026-12-01: Cash is a real account (`cash`); manual cash rows carry it, the guard fills it when a client sends none.
 - 2026-12-01: Account tags are view-computed, like category and date-range tags.
 - 2026-12-01: A merchant merge is a permanent rewrite, not an alias: `merge_merchants` moves the rows onto the kept merchant and deletes the merged ones (no alias table to keep in sync). Two limits of the ingest and sync paths: a later SMS with an old bank name re-creates that merchant (`ingest()` inserts it from the descriptor), and the sync re-creates a merged-away merchant that still has a subscription, empty.
