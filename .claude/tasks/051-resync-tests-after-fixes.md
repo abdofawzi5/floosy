@@ -2,7 +2,7 @@
 
 - **Role:** tester
 - **Complexity:** complex   → model: opus (RLS tests)
-- **Status:** written, not run
+- **Status:** static checks pass (2026-12-01); live SQL not run (needs the Supabase SQL editor)
 - **Depends on:** 049, 050
 - **Can run in parallel with:** nothing in `supabase/`
 
@@ -44,3 +44,13 @@ Written, not run: no live DB call. The user pastes each file into the Supabase S
 **New checks, views_check.sql:** month 2000-06 (USD charge 10 and USD refund 2 at 50, EGP 30): summary foreign_net_egp 400, spent 430; totals foreign_egp 500 (charges only), refunds 100, identity holds; `foreign_net_egp` column exists, `foreign_egp` does not. Month 2000-07 (USD atm/xfer_out/xfer_in/salary/card_payment with no rate, EGP atm 50, EGP charge 100, USD declined 9): pending -> 5 rows rate_pending, declined not, foreign_pending_count 5, foreign_pending {USD: 105}, cash_withdrawn 50, other flow totals null, spent 100, none in v_spending. After rating the 5 at 50: none pending, count 0, foreign_pending null, flows 550/1000/1500/2000/250, spent still 100, none in v_spending.
 
 Risk: not run. Expectations `denied` (42501) rely on Postgres checking RLS WITH CHECK before CHECK/FK constraints, which is its documented order.
+
+## Test run (tester, 2026-12-01)
+- **Python unit tests** `python3 -I -m unittest discover mac-sync/tests`: Ran 41 tests, OK. No network sync run.
+- **Embeds (re-checked independently, script in scratchpad):** `execute $sqlNN$ ... $sqlNN$` bodies for 004, 005, 006, 007, 008 equal `supabase/migrations/00N_*.sql` in both `rls_check.sql` and `views_check.sql` (trailing newline ignored). Pass.
+- **Dollar quotes:** balanced in both files (lexer skips `--` comments and `'...'` strings). Pass.
+- **Transaction structure:** one `begin;` (line 18 rls, line 13 views), no `commit` word anywhere, ends with `rollback;`, final `do $$` report block present (rls line 1968, views line 1267). Pass.
+- **Check counts:** `views_check.sql` has 79 `perform pg_temp.chk(` calls, matching the 79 claimed. `rls_check.sql` has 277 `perform pg_temp.chk(` calls, not the 284 claimed. Some checks sit in `foreach` loops (e.g. line 1640 runs 3 items), so the row total may still be 284 at run time; this is not verified statically. The real count shows only in the SQL editor output.
+- **Coverage spot-check:** the 049 items (`foreign_net_egp`, pending_fx_dates api_first_day boundary, set_category_tag, manual_spending_category, name/tag checks) and the two 046 empty-token cases (`ingest` with `"token":""` at rls line 1817, `merchant_categories('')` at line 1819) are present.
+- **Not run:** `supabase/tests/rls_check.sql` and `supabase/tests/views_check.sql` need the live DB (no local Postgres here; docker not used). The user runs each file in the SQL editor; the final DO raises the report. Expected result: `RLS_CHECK REPORT: N of N PASS` (always_report on) or `views` equivalent.
+- **Test-file problems found:** none. No production bugs found. No edits made to test files.

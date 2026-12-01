@@ -50,3 +50,5 @@ Owner live checks (pending, need the real app with the owner's login):
 6. 44px touch targets and no clash between the row tap, the receipt button and the pencil.
 7. Nav badge count after a save.
 8. Case A: Assign, Make a rule, bulk select and "Ask one by one" still work.
+
+- Re-check 2026-12-01 (coordinator): orphan-link test added in 241 (`web/tests/screens-smoke.test.mjs`); `node --test web/tests/` 224 pass, 0 fail. Automated criteria now pass; owner live check still pending.

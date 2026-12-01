@@ -40,3 +40,4 @@ Not covered: orphan link has no charges button (needs a line() click path; not a
 - `node --test web/tests/`: 221 pass, 0 fail.
 
 Fixes for 243: added smoke test "orphan link row has no charges button; a normal row has one" (web/tests/screens-smoke.test.mjs). 218 pass, 0 fail.
+Tester follow-up (2026-12-01): that test now also presses any orphan charges button and asserts no v_transactions query after render (db.from recorded). 224 pass, 0 fail.
