@@ -5,6 +5,7 @@ import { load, isOn } from './data.js';
 import { applyTheme, effectiveTheme, setTheme } from './prefs.js';
 import { renderLogin } from './login.js';
 import { stateError } from './ui.js';
+import { loadMissing, badgeCount } from './screens/review-missing.js';
 
 const T = {
   en: {
@@ -110,7 +111,8 @@ function route() {
 
 async function refreshBadge() {
   if (!session) return;
-  const { count } = await db.from('v_review').select('*', { count: 'exact', head: true });
+  const count = await loadMissing().then(m => badgeCount(m.groups), () => null);
+  if (count == null) return;
   const on = await load().then(() => isOn('checkin'), () => false);
   if (((count ?? 0) !== reviewCount || on !== checkinOn) && session) { reviewCount = count ?? 0; checkinOn = on; if (current !== 'login') renderShell(); }
 }

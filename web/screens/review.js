@@ -8,9 +8,10 @@ import { combobox } from '../combobox.js';
 import { rulePattern, matches, drafts, draftFor } from './review-groups.js';
 import { load, category, name, pickable, userCategories, merchantName, merchants } from '../data.js';
 import { suggest } from './review-suggest-calc.js';
+import { loadMissing, missingCards, askFrom } from './review-missing.js';
 
 const T = {
-  en: { title: 'Review', sub: 'Sort each merchant once. Its past and future charges follow.', empty: 'All caught up', empty_b: 'Every merchant has a category.',
+  en: { title: 'Review', sub: 'Sort each merchant once. Its past and future charges follow.', empty: 'Nothing is missing', empty_b: 'Everything has a category, a website, a price and a billing cycle.',
     charges: '{n} charges', charge1: '1 charge', last_seen: 'last on {d}', example: 'Example message', assign: 'Assign', make_rule: 'Make a rule', details: 'Details',
     cat_for: 'Category for {m}', choose: 'Choose…', pick_first: 'Choose a category first.', sel_all: 'Select all', n_sel: '{n} selected', clear: 'Clear',
     pattern: 'When the merchant contains', rule_save: 'Save rule and assign', rule_help: 'Future merchants matching this get the category automatically.',
@@ -21,8 +22,8 @@ const T = {
     bad_pat: 'That pattern is not valid.', no_match: 'Does not match this merchant. Change the pattern.', and_more: '{list} and {n} more',
     other1: '1 other merchant matched the rule too.', other_n: '{n} other merchants matched the rule too.',
     saved_help: 'The rule is saved. Press the button again to assign.',
-    suggested: 'Suggested: like {m}', cat_for_sug: 'Category for {m}, suggested {c}' },
-  ar: { title: 'المراجعة', sub: 'رتّب كل تاجر مرة واحدة. تتبعه رسومه السابقة والمقبلة.', empty: 'لا شيء متبقٍ', empty_b: 'لكل تاجر تصنيف.',
+    ask: 'Ask one by one', q_cat: 'What category is {m}?', hint_cat: '{c}, {d}', use_cat: 'Use {c}', of: '{i} of {n}', suggested: 'Suggested: like {m}', cat_for_sug: 'Category for {m}, suggested {c}' },
+  ar: { title: 'المراجعة', sub: 'رتّب كل تاجر مرة واحدة. تتبعه رسومه السابقة والمقبلة.', empty: 'لا شيء ناقص', empty_b: 'لكل شيء تصنيف وموقع وسعر ودورة فوترة.',
     charges: '{n} رسوم', charge1: 'رسم واحد', last_seen: 'آخر مرة {d}', example: 'رسالة نموذجية', assign: 'تعيين', make_rule: 'إنشاء قاعدة', details: 'التفاصيل',
     cat_for: 'تصنيف {m}', choose: 'اختر…', pick_first: 'اختر تصنيفًا أولًا.', sel_all: 'تحديد الكل', n_sel: '{n} محدد', clear: 'مسح',
     pattern: 'عندما يحتوي التاجر على', rule_save: 'حفظ القاعدة والتعيين', rule_help: 'التجار المطابقون مستقبلًا يحصلون على التصنيف تلقائيًا.',
@@ -33,7 +34,7 @@ const T = {
     bad_pat: 'النمط غير صالح.', no_match: 'لا يطابق هذا التاجر. غيّر النمط.', and_more: '{list} و{n} آخرين',
     other1: 'طابق تاجر آخر القاعدة أيضًا.', other_n: 'طابق {n} من التجار الآخرين القاعدة أيضًا.',
     saved_help: 'تم حفظ القاعدة. اضغط الزر مرة أخرى للتعيين.',
-    suggested: 'مقترح: مثل {m}', cat_for_sug: 'تصنيف {m}، المقترح {c}' },
+    ask: 'اسألني واحدًا واحدًا', q_cat: 'ما تصنيف {m}؟', hint_cat: '{c}، {d}', use_cat: 'استخدم {c}', of: '{i} من {n}', suggested: 'مقترح: مثل {m}', cat_for_sug: 'تصنيف {m}، المقترح {c}' },
 };
 const tr = (k, v) => t(T, k, v);
 // Merchant count and bulk Assign label, with Arabic plural forms.
@@ -46,12 +47,11 @@ export async function render(container) {
   const body = h('div');
   container.replaceChildren(pageHeader({ title: tr('title') }), body);
   stateLoading(body, { rows: 3 });
-  let items;
+  let items, others;
   try {
     await load();
-    const { data, error } = await db.from('v_review').select('*');
-    if (error) throw error;
-    items = data;
+    const m = await loadMissing();
+    items = m.review; others = m.groups;
   } catch { return stateError(body, { onRetry: () => render(container) }); }
 
   const sel = new Set(), pick = new Map(), open = new Set();
@@ -122,6 +122,21 @@ export async function render(container) {
     return [h('p', { class: 'rv-ruleh', text: tr('make_rule') }), f.node, status, h('div', {}, save)];
   }
 
+  // Optional one-by-one walk over a snapshot of the list. Same write as the inline Assign (no rule).
+  function walk(snap, k) {
+    const r = snap[k], id = r.merchant_id, sg = suggestions.get(id);
+    const options = pickable(userCategories(), null).map(c => ({ value: c.id, label: c.name, labelAr: c.name_ar || c.name, icon: c.icon, color: c.color, colorHex: c.color_hex }));
+    const cn = sg && name(category(sg.category_id), lang());
+    return { question: tr('q_cat', { m: merchantName(id) }), control: 'category', label: tr('cat_for', { m: merchantName(id) }), options, saveLabel: tr('assign'),
+      hint: tr('hint_cat', { c: r.tx_count === 1 ? tr('charge1') : tr('charges', { n: r.tx_count }), d: tr('last_seen', { d: date(r.last_seen, lang()) }) }),
+      progress: snap.length > 1 ? tr('of', { i: k + 1, n: snap.length }) : '',
+      suggest: sg && { line: tr('suggested', { m: merchantName(sg.likeId) }), use: tr('use_cat', { c: cn }), value: sg.category_id },
+      validate: v => (v ? '' : tr('pick_first')), onSkip: () => {},
+      onSave: async v => { const { error } = await db.from('merchants').update({ category_id: v }).eq('id', id); if (error) return { error };
+        dataChanged(); toast(tr('assigned', { m: id, c: name(category(v), lang()) })); },
+      next: () => (k + 1 < snap.length ? walk(snap, k + 1) : null) };
+  }
+
   function row(r, i) {
     const id = r.merchant_id, nm = merchantName(id);
     const sg = suggestions.get(id), shown = sg && (pick.get(id) ?? sg.category_id) === sg.category_id;
@@ -158,15 +173,18 @@ export async function render(container) {
 
   // keepFocus: id of the element to refocus after a rebuild.
   function draw(keepFocus) {
-    if (!items.length) return stateEmpty(body, { title: tr('empty'), body: tr('empty_b'), icon: 'check' });
+    if (!items.length && !others.some(g => g.case !== 'A')) return stateEmpty(body, { title: tr('empty'), body: tr('empty_b'), icon: 'check' });
     triggers = [];
     suggestions = suggest(items.map(r => r.merchant_id), merchants(), (userCategories()));
+    const extra = missingCards(others);
+    if (!items.length) return body.replaceChildren(h('div', { class: 'stack' }, ...extra));
     const all = h('input', { type: 'checkbox', checked: sel.size === items.length, id: 'rv-all',
       on: { change: e => { items.forEach(r => (e.target.checked ? sel.add(r.merchant_id) : sel.delete(r.merchant_id))); draw('rv-all'); } } });
-    const list = card({}, h('div', { class: 'rv-head small' }, h('label', { class: 'rv-all' }, all, tr('sel_all')), h('span', { class: 'muted', text: mCount(items.length) })),
+    const list = card({}, h('div', { class: 'rv-head small' }, h('label', { class: 'rv-all' }, all, tr('sel_all')), h('span', { class: 'muted', text: mCount(items.length) }),
+      h('button', { class: 'btn btn-ghost', type: 'button', 'data-case': 'A', text: tr('ask'), on: { click: () => askFrom(walk([...items], 0), 'A') } })),
       h('ul', { class: 'list' }, ...items.map(row)));
     list.classList.add('rv-list');
-    body.replaceChildren(h('p', { class: 'muted rv-sub', text: tr('sub') }), sel.size ? bulkBar() : null, list);
+    body.replaceChildren(h('p', { class: 'muted rv-sub', text: tr('sub') }), sel.size ? bulkBar() : null, list, ...extra);
     if (keepFocus) body.querySelector(`#${keepFocus}`)?.focus();
   }
   draw();

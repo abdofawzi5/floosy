@@ -19,6 +19,7 @@ class Node_ { constructor(){ this.childNodes=[]; this.parentNode=null; }
   replaceChildren(...k){ for(const c of this.childNodes)c.parentNode=null; this.childNodes=[]; this.append(...k); }
   remove(){ this.parentNode?.removeChild(this); }
   after(...k){ const p=this.parentNode; if(!p) return; const i=p.childNodes.indexOf(this); const ns=k.map(c=>typeof c==='string'?new Text_(c):c); ns.forEach(c=>{c.parentNode?.removeChild(c); c.parentNode=p;}); p.childNodes.splice(i+1,0,...ns); }
+  get lastChild(){ return this.childNodes[this.childNodes.length-1] ?? null; }
   get textContent(){ return this.childNodes.map(c=>c.textContent).join(''); }
   set textContent(v){ this.replaceChildren(String(v)); }
   get isConnected(){ let n=this; while(n.parentNode) n=n.parentNode; return n===globalThis.document?.body; }
@@ -36,7 +37,8 @@ class El extends Node_ { constructor(tag){ super(); this.tagName=tag.toUpperCase
   addEventListener(t,f){ (this.ls[t]??=[]).push(f); } removeEventListener(){} dispatchEvent(e){ (this.ls[e.type]??[]).forEach(f=>f(e)); return true; }
   focus(){} showPopover(){} hidePopover(){} scrollIntoView(){} getBoundingClientRect(){ return {left:0,right:0,top:0,bottom:0,width:0,height:0}; }
   *walk(){ for(const c of this.childNodes) if(c instanceof El){ yield c; yield* c.walk(); } }
-  querySelectorAll(sel){ const cls=sel.startsWith('.')?sel.slice(1):null; return [...this.walk()].filter(e=> cls? e.classList.contains(cls) : e.tagName===sel.toUpperCase()); }
+  querySelectorAll(sel){ const at=sel.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/); if(at) return [...this.walk()].filter(e=> at[2]===undefined? at[1] in e.attrs : e.attrs[at[1]]===at[2]);
+    const cls=sel.startsWith('.')?sel.slice(1):null; return [...this.walk()].filter(e=> cls? e.classList.contains(cls) : e.tagName===sel.toUpperCase()); }
   querySelector(sel){ return this.querySelectorAll(sel)[0] ?? null; }
 }
 const body = new El('body');
@@ -183,9 +185,9 @@ test('review: ticking a row shows the bulk bar', async () => {
   cb.checked = true; cb.dispatchEvent({ type: 'change', target: cb });
   assert.ok(/1 selected/.test(box.textContent), box.textContent.slice(0, 300));
 });
-test('review: empty list shows the caught-up state', async () => {
+test('review: empty list shows the nothing-missing state', async () => {
   const saved = ROWS.v_review; ROWS.v_review = [];
-  try { const { box } = await mount('../screens/review.js'); assert.ok(box.textContent.includes('All caught up'), box.textContent); }
+  try { const { box } = await mount('../screens/review.js'); assert.ok(box.textContent.includes('Nothing is missing'), box.textContent); }
   finally { ROWS.v_review = saved; }
 });
 
@@ -298,4 +300,126 @@ test('no inline style attributes or innerHTML in UI source', () => {
     if (/\bstyle\s*:\s*['"`{]|setAttribute\(\s*['"]style['"]|\bstyle=/.test(code)) bad.push(`${f}:${i + 1} inline style`);
   });
   assert.deepEqual(bad, []);
+});
+
+test('review: a link with no website and no cycle gets its own cards; empty review alone no longer means all done', async () => {
+  await withRows({ v_review: [], subscription_links: [{ id: 1, name: 'Tunely Music', merchant_id: null, amount: 60, currency: 'EGP', cycle: null, app_domain: null }] }, async () => {
+    const { box } = await mount('../screens/review.js');
+    const t = box.textContent;
+    assert.ok(t.includes('Needs a website') && t.includes('Tunely Music'), t.slice(0, 300));
+    assert.ok(!t.includes('Nothing is missing'));
+  });
+});
+
+test('review: case A has an "Ask one by one" button', async () => {
+  const { box } = await mount('../screens/review.js');
+  assert.ok(box.textContent.includes('Ask one by one'));
+});
+
+// ---- 241: Last paid, charges dialog filters, ask-one dialog ----
+const sb = (m, extra = {}) => ({ id: m, merchant_id: m, currency: 'EGP', amount: 50, cycle: 'Monthly', status: 'Probably stopped', next_renewal: '2030-01-05', last_charge: null, ...extra });
+test('subscriptions: a stopped row shows Last paid with a date; no last_charge shows none', async () => {
+  await withRows({ subscription_links: [], merchants: [{ id: 'STOPA', display_name: 'Stopa' }, { id: 'STOPB', display_name: 'Stopb' }, { id: 'LIVEC', display_name: 'Livec' }],
+    subscriptions: [sb('STOPA', { last_charge: '2026-03-15' }), sb('STOPB'), sb('LIVEC', { status: 'Active', last_charge: '2026-11-01' })] }, async () => {
+    const { box } = await mount('../screens/subscriptions.js');
+    const lines = box.querySelectorAll('span').filter(e => e.classList.contains('ln')).map(e => e.textContent);
+    assert.equal(lines.filter(l => l.includes('Last paid')).length, 1, lines.join(' | '));
+    assert.ok(lines.some(l => l.includes('Last paid') && l.includes('2026')), lines.join(' | '));
+    assert.ok(lines.some(l => l.includes('Renews')), 'stopped row without last_charge and live row keep the renew text');
+  });
+});
+
+test('review: shared App Store link shows in Needs a website once per link', async () => {
+  await withRows({ v_review: [], subscriptions: [], v_transactions: [], subscription_links: [
+    { id: 1, name: 'Tunely Music', merchant_id: 'APPSTORE', amount: 60, currency: 'EGP', cycle: 'Monthly', app_domain: null },
+    { id: 2, name: 'Pixelio Pro', merchant_id: 'APPSTORE', amount: 90, currency: 'EGP', cycle: 'Monthly', app_domain: null }] }, async () => {
+    const { box } = await mount('../screens/review.js'); const t = box.textContent;
+    assert.equal(t.split('Tunely Music').length - 1, 1, t.slice(0, 400)); assert.equal(t.split('Pixelio Pro').length - 1, 1);
+  });
+});
+
+// A dialog host the dialogs can use: #dlg with showModal/close.
+const mkDlg = () => { const d = new El('dialog'); d.id = 'dlg'; d.open = false; d.showModal = () => { d.open = true; }; d.close = () => { d.open = false; }; body.replaceChildren(d); return d; };
+const press = (el, ev = 'click') => el.dispatchEvent({ type: ev, target: el, preventDefault() {} });
+const buttons = d => [...d.walk()].filter(e => e.tagName === 'BUTTON');
+
+test('charges dialog filter: plain merchant has no amount filter, shared merchant filters by amount', async () => {
+  const calls = [];
+  const orig = db.from;
+  db.from = table => { const q = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => Promise.resolve({ data: [], error: null, count: 0 }).then(ok, bad) : (...a) => { if (table === 'v_transactions') calls.push([k, ...a]); return q; } }); return q; };
+  try {
+    const { open } = await import('../dialogs/subscription-charges.js');
+    for (const shared of [false, true]) {
+      calls.length = 0; mkDlg(); open({ merchantId: 'SHOP X', currency: 'EGP', amount: 77, shared, name: 'Shop' });
+      await new Promise(r => setTimeout(r, 50));
+      assert.ok(calls.some(c => c[0] === 'eq' && c[1] === 'merchant_id' && c[2] === 'SHOP X'));
+      assert.ok(calls.some(c => c[0] === 'in' && c[2].includes('declined')));
+      assert.equal(calls.some(c => c[0] === 'eq' && c[1] === 'amount' && c[2] === 77), shared, `shared=${shared}`);
+    }
+  } finally { db.from = orig; }
+});
+
+test('charges dialog lists rows with dates and notes declined are not counted', async () => {
+  await withRows({ v_transactions: [
+    { id: 1, kind: 'charge', occurred_at: '2026-11-03T10:00:00Z', amount: 50, currency: 'EGP', amount_egp: 50, merchant_id: 'SHOP X', account_id: 'a1', category_id: 'food', tag_ids: [] },
+    { id: 2, kind: 'declined', occurred_at: '2026-11-04T10:00:00Z', amount: 50, currency: 'EGP', merchant_id: 'SHOP X', account_id: 'a1', tag_ids: [] }] }, async () => {
+    const d = mkDlg(); (await import('../dialogs/subscription-charges.js')).open({ merchantId: 'SHOP X', currency: 'EGP', amount: 50, shared: false, name: 'Shop' });
+    await new Promise(r => setTimeout(r, 50));
+    assert.ok(d.textContent.includes('Charges of Shop') && d.textContent.includes('1 charge') && d.textContent.includes('Declined attempts are not counted'), d.textContent.slice(0, 400));
+  });
+});
+
+test('ask-one: domain control saves a cleaned value, rejects https://, disables Save while saving, keeps dialog open on failure', async () => {
+  const { open } = await import('../dialogs/ask-one.js');
+  const d = mkDlg(); let saved = [], release, mode = 'ok';
+  open({ question: 'Website?', control: 'domain', value: '', label: 'Website',
+    onSave: v => { saved.push(v); return new Promise(res => { release = () => res(mode === 'fail' ? { error: true } : {}); }); } });
+  const input = d.querySelector('input'), form = d.querySelector('form'), save = buttons(d).find(b => b.attrs.type === 'submit');
+  assert.ok(input && form && save);
+  const type = v => { input.attrs.value = v; input.value = v; press(input, 'input'); };
+  type('https://x.com'); press(form, 'submit'); await new Promise(r => setTimeout(r, 5));
+  assert.equal(saved.length, 0); assert.ok(d.textContent.includes('Type only the website name'));
+  type('  Pixelio.COM '); press(form, 'submit'); await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(saved, ['pixelio.com']); assert.equal(save.disabled, true, 'Save disabled while saving');
+  mode = 'fail'; release(); await new Promise(r => setTimeout(r, 5));
+  assert.equal(save.disabled, false); assert.equal(d.open, true, 'failed save keeps dialog open'); assert.ok(d.textContent.includes('Could not save'));
+  press(form, 'submit'); await new Promise(r => setTimeout(r, 5)); mode = 'ok'; release(); await new Promise(r => setTimeout(r, 5));
+  assert.equal(d.open, false, 'success closes (no next)');
+});
+
+test('ask-one: empty domain is left to validate; suggest button fills the value', async () => {
+  const { open } = await import('../dialogs/ask-one.js');
+  const d = mkDlg(); const saved = [];
+  open({ question: 'Category?', control: 'category', value: '', label: 'Category', options: [{ value: 'food', label: 'Food' }, { value: 'fuel', label: 'Fuel' }],
+    suggest: { line: 'Looks like Food', use: 'Use Food', value: 'food' }, validate: v => (v ? '' : 'Pick one'), onSave: v => { saved.push(v); } });
+  const form = d.querySelector('form');
+  press(form, 'submit'); await new Promise(r => setTimeout(r, 5));
+  assert.equal(saved.length, 0); assert.ok(d.textContent.includes('Pick one'));
+  press(buttons(d).find(b => b.textContent === 'Use Food')); press(form, 'submit'); await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(saved, ['food']);
+});
+
+test('subscriptions: orphan link row has no charges button; a normal row has one', async () => {
+  await withRows({ merchants: [{ id: 'LIVEC', display_name: 'Livec' }], subscriptions: [sb('LIVEC', { status: 'Active', last_charge: '2026-11-01' })],
+    subscription_links: [{ id: 9, name: 'Orphanly', merchant_id: null, amount: 30, currency: 'EGP', cycle: 'Monthly', app_domain: null }] }, async () => {
+    const { box } = await mount('../screens/subscriptions.js');
+    const wraps = box.querySelectorAll('div').filter(e => e.classList.contains('sub2'));
+    const has = w => w.querySelectorAll('button').some(b => b.classList.contains('sub2-chg'));
+    const orphan = wraps.find(w => w.textContent.includes('Orphanly')), normal = wraps.find(w => w.textContent.includes('Livec'));
+    assert.ok(orphan && normal, wraps.map(w => w.textContent).join(' | '));
+    assert.equal(has(orphan), false); assert.equal(has(normal), true);
+  });
+});
+
+test('review: after the walk closes, focus goes to the re-rendered "Ask one by one" button of that case', async () => {
+  await withRows({ v_review: [], subscription_links: [{ id: 1, name: 'Tunely Music', merchant_id: null, amount: 60, currency: 'EGP', cycle: 'Monthly', app_domain: null }] }, async () => {
+    const { box } = await mount('../screens/review.js');
+    const d = new El('dialog'); d.id = 'dlg'; d.showModal = () => {}; d.close = () => {}; body.append(d);
+    const old = [...box.walk()].find(e => e.attrs['data-case'] === 'B'); assert.ok(old);
+    press(old);
+    old.remove(); // the screen re-rendered after a save
+    const fresh = new El('button'); fresh.attrs['data-case'] = 'B'; let focused = false; fresh.focus = () => { focused = true; }; box.append(fresh);
+    press(d, 'close'); await new Promise(r => setTimeout(r, 250));
+    assert.ok(focused);
+  });
 });

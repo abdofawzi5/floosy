@@ -476,7 +476,8 @@ html.cb-lock{overflow:hidden}
 .chev{flex:none;transition:transform var(--motion-fast) var(--ease-standard)}
 [dir="rtl"] .chev{transform:scaleX(-1)}
 @media (prefers-reduced-motion:reduce){.chev{transition:none}}
-.sub2-edit{width:44px;height:44px;flex:none}
+.sub2-edit,.sub2-chg{width:44px;height:44px;flex:none}
+.ch-total{display:flex;justify-content:space-between;gap:var(--space-8);flex-wrap:wrap;padding:var(--space-12);border-radius:var(--radius-button);background:var(--color-surface-sunken)}
 .totals{display:flex;flex-wrap:wrap;gap:4px 24px}
 .totals .big{font-size:20px;font-weight:600}
 .hint{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--color-text-muted)}

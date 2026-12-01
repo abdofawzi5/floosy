@@ -7,7 +7,7 @@ Usage:
 
 Config: config.json -> {"supabase_url": "...", "publishable_key": "...", "token": "..."}
 """
-import base64, json, os, re, sys, sqlite3, datetime, time, http.client, urllib.request, urllib.error
+import base64, json, os, re, sys, sqlite3, datetime, time, http.client, urllib.request, urllib.parse, urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -219,8 +219,10 @@ def fill_rates_safe(cfg):
         print(f'  FX rates: failed ({type(e).__name__}), will retry next sync')
 
 
-LOGO_URL = 'https://icons.duckduckgo.com/ip3/{domain}.ico'
-LOGO_MAX = 20480
+# Tried in order; the first usable image wins. Google covers domains where DuckDuckGo is empty or too big.
+LOGO_URLS = ('https://icons.duckduckgo.com/ip3/{domain}.ico',
+             'https://www.google.com/s2/favicons?domain={domain}&sz=64')
+LOGO_MAX = 20480  # the DB cap is 28,000 chars of base64 (migrations 010/022); do not raise without a migration
 DOMAIN_RE = r'([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}'  # same as merchants_app_domain_check (010)
 
 
@@ -251,14 +253,17 @@ def logo_data_uri(b):
 
 def fetch_logo(domain):
     # Privacy: only the domain leaves this Mac, over HTTPS, with a generic User-Agent (no name, email or token).
-    req = urllib.request.Request(LOGO_URL.format(domain=domain), headers={'User-Agent': 'Mozilla/5.0'})
-    try:
-        with urllib.request.urlopen(req, timeout=10) as r:
-            if r.status != 200:
-                return None
-            return logo_data_uri(r.read(LOGO_MAX + 1))
-    except (OSError, ValueError, http.client.HTTPException):
-        return None
+    for url in LOGO_URLS:
+        req = urllib.request.Request(url.format(domain=urllib.parse.quote(domain, safe='')),
+                                     headers={'User-Agent': 'Mozilla/5.0'})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                logo = logo_data_uri(r.read(LOGO_MAX + 1)) if r.status == 200 else None
+        except (OSError, ValueError, http.client.HTTPException):
+            logo = None
+        if logo:
+            return logo
+    return None
 
 
 # (todo RPC, save RPC, id key, id type, label): merchant logos (010), subscription link logos (022).

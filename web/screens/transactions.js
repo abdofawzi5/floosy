@@ -3,35 +3,32 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, dayLabel, cairoMonth, prevMonth, monthLabel } from '../format.js';
-import { chip, chipOf, monthPicker, pageHeader, listRow, moneyNode, dialogShell, dialogFooter, openDialog, stateLoading, stateEmpty, stateError } from '../ui.js';
-import { categoryIcon } from '../icons.js';
+import { chipOf, monthPicker, pageHeader, moneyNode, dialogShell, dialogFooter, openDialog, stateLoading, stateEmpty, stateError } from '../ui.js';
+import { txRow, EXPENSE } from '../tx-row.js';
 import { combobox } from '../combobox.js';
-import { load, category, tag, name, palVar, rowLabel, latestBankSms } from '../data.js';
+import { load, category, tag, name, latestBankSms } from '../data.js';
 
 const T = {
-  en: { title: 'Transactions', filters: 'Filters', done: 'Done', clear_all: 'Clear all', search_c: 'Search', uncat: 'Uncategorised', active: 'Active filters', search: 'Search merchant or note', show: 'Show', cat: 'Category', acct: 'Account', tag: 'Tag',
+  en: { title: 'Transactions', filters: 'Filters', done: 'Done', clear_all: 'Clear all', search_c: 'Search', active: 'Active filters', search: 'Search merchant or note', show: 'Show', cat: 'Category', acct: 'Account', tag: 'Tag',
     all: 'All activity', exp: 'Expenses', cash: 'Cash expenses', usd: 'Dollar charges', pend: 'Waiting for a rate', mov: 'Money moving', edited: 'Edited', hidden: 'Hidden', no_hidden: 'Nothing is hidden', no_hidden_b: 'Transactions you hide appear here, so you can unhide them.',
     all_cats: 'All categories', all_acc: 'All accounts', all_tags: 'All tags', no_tag: 'No tag', off: 'Disabled',
     n_shown: '{n} shown', tag_sum: 'Expenses shown: {a}', more: 'Load more', loading_more: 'Loading',
     empty: 'No transactions in {m}', empty_b: 'Add a transaction to get started.', add: 'Add transaction',
-    none: 'No matching transactions', none_b: 'Try different filters.', cash_paid: 'Paid in cash',
-    k_charge: 'Card charge', k_refund: 'Refund', k_declined: 'Declined', k_atm: 'Cash withdrawal', k_xfer_out: 'Transfer out',
-    k_xfer_in: 'Transfer in', k_salary: 'Salary', k_card_payment: 'Card payment', k_cash_expense: 'Cash expense', k_other: 'Transaction' },
-  ar: { title: 'المعاملات', filters: 'المرشحات', done: 'تم', clear_all: 'مسح الكل', search_c: 'بحث', uncat: 'بدون تصنيف', active: 'المرشحات النشطة', search: 'ابحث في التاجر أو الملاحظة', show: 'عرض', cat: 'التصنيف', acct: 'الحساب', tag: 'الوسم',
+    none: 'No matching transactions', none_b: 'Try different filters.',
+  },
+  ar: { title: 'المعاملات', filters: 'المرشحات', done: 'تم', clear_all: 'مسح الكل', search_c: 'بحث', active: 'المرشحات النشطة', search: 'ابحث في التاجر أو الملاحظة', show: 'عرض', cat: 'التصنيف', acct: 'الحساب', tag: 'الوسم',
     all: 'كل النشاط', exp: 'المصروفات', cash: 'مصروفات نقدية', usd: 'مشتريات بالدولار', pend: 'بانتظار السعر', mov: 'أموال منقولة', edited: 'معدّل', hidden: 'مخفية', no_hidden: 'لا شيء مخفي', no_hidden_b: 'المعاملات التي تخفيها تظهر هنا لتتمكن من إظهارها.',
     all_cats: 'كل التصنيفات', all_acc: 'كل الحسابات', all_tags: 'كل الوسوم', no_tag: 'بدون وسم', off: 'معطّل',
     n_shown: '{n} معروضة', tag_sum: 'المصروفات المعروضة: {a}', more: 'عرض المزيد', loading_more: 'جارٍ التحميل',
     empty: 'لا توجد معاملات في {m}', empty_b: 'أضف معاملة للبدء.', add: 'إضافة معاملة',
-    none: 'لا توجد معاملات مطابقة', none_b: 'جرّب مرشحات أخرى.', cash_paid: 'مدفوع نقدًا',
-    k_charge: 'عملية بالبطاقة', k_refund: 'استرداد', k_declined: 'مرفوضة', k_atm: 'سحب نقدي', k_xfer_out: 'تحويل صادر',
-    k_xfer_in: 'تحويل وارد', k_salary: 'راتب', k_card_payment: 'سداد بطاقة', k_cash_expense: 'مصروف نقدي', k_other: 'معاملة' },
+    none: 'لا توجد معاملات مطابقة', none_b: 'جرّب مرشحات أخرى.',
+  },
 };
 const tr = (k, v) => t(T, k, v);
 
 const PAGE = 100, SUM_PAGE = 1000, MONTHS_BACK = 24;
-const EXPENSE = ['charge', 'refund', 'cash_expense'], MOVING = ['atm', 'xfer_in', 'xfer_out', 'card_payment'];
+const MOVING = ['atm', 'xfer_in', 'xfer_out', 'card_payment'];
 const SHOWS = ['all', 'exp', 'cash', 'usd', 'pend', 'mov', 'edited', 'hidden'];
-const KIND_ICON = { charge: 'card', refund: 'down', declined: 'x', atm: 'cash', xfer_out: 'out', xfer_in: 'down', salary: 'down', card_payment: 'card', cash_expense: 'cash' };
 
 const blank = month => ({ month, q: '', show: 'all', cat: '', acct: '', tag: '' });
 const FILTER_KEYS = ['show', 'cat', 'acct', 'tag'];
@@ -87,36 +84,6 @@ const openDetail = id => import('../dialogs/transaction-detail.js').then(m => m.
 const openForm = id => import('../dialogs/manual-transaction.js').then(m => m.open({ id })).catch(() => {}); // hidden rows are not in v_transactions, so the detail dialog cannot load them
 const openAdd = () => import('../dialogs/manual-transaction.js').then(m => m.open()).catch(() => {});
 
-// What the amount column shows: value, currency, sign, and a class (plus = money in; dim = not counted; declined = struck through).
-function amountOf(x, spend) {
-  if (x.kind === 'declined') return { n: x.amount, cur: x.currency, cls: 'dim declined' };
-  if (x.rate_pending) return { n: x.amount, cur: x.currency, cls: 'dim' };
-  const e = Number(x.amount_egp ?? x.amount);
-  if (x.kind === 'refund' || x.kind === 'salary' || x.kind === 'xfer_in') return { n: e, cur: 'EGP', sign: true, cls: 'plus' };
-  return spend ? { n: -e, cur: 'EGP', sign: true, cls: x.hidden ? 'dim' : '' } : { n: e, cur: 'EGP', cls: 'dim' };
-}
-
-// One chip at most (declined, rate pending, hidden, not an expense, manual); tags, USD rate and "edited" live in the row dialog.
-const rowChip = (x, spend) => x.kind === 'declined' ? chip.declined() : x.rate_pending ? chip.ratePending() : x.hidden ? chip.hidden()
-  : !spend ? chip.notExpense() : x.source === 'manual' ? chip.manual() : null;
-
-function row(x, accounts) {
-  const spend = EXPENSE.includes(x.kind);
-  const cat = spend ? category(x.category_id) : null;
-  const kindName = tr(`k_${x.kind}`) === `k_${x.kind}` ? tr('k_other') : tr(`k_${x.kind}`);
-  const title = rowLabel(x) || kindName;
-  const acct = accounts.get(x.account_id);
-  const where = x.account_id ? (acct ? acct.label || acct.id : x.account_id) : x.kind === 'cash_expense' ? tr('cash_paid') : '';
-  const first = x.kind === 'declined' ? '' : spend ? (cat ? name(cat, lang()) : tr('uncat')) : kindName;
-  const meta = [first, where].filter(Boolean).join(' · ');
-  const icon = h('span', { class: 'cico tx-ic' }, spend ? categoryIcon(cat?.icon) : ico(KIND_ICON[x.kind] || 'list'));
-  if (spend) icon.style.setProperty('--c', palVar(cat?.color, cat?.color_hex));
-  const a = amountOf(x, spend), c = rowChip(x, spend);
-  const label = [title, money(a.n, a.cur, lang(), { sign: a.sign }), meta, c?.textContent].filter(Boolean).join(', ');
-  return listRow({ lead: icon, title: h('span', { class: 'merch', dir: 'auto', text: title }), meta, chip: c,
-    end: h('span', { class: `tx-a ${a.cls}`.trim() }, moneyNode(a.n, a.cur, { sign: a.sign })), label,
-    onClick: () => (x.hidden ? openForm(x.id) : openDetail(x.id)) });
-}
 
 // Option from a categories/tags row: EN and AR names (the combobox picks one and searches both); switched-off rows get a chip.
 const rowOpt = (x, extra) => ({ value: x.id, label: x.name, labelAr: x.name_ar, chip: x.disabled ? tr('off') : undefined, ...extra });
@@ -154,7 +121,7 @@ export async function render(container, params = {}) {
 
   const dayGroup = (d, items) => {
     const sum = items.reduce((a, x) => a + Number(x.spend_amount || 0), 0);
-    return [h('h2', { class: 'day' }, h('span', { text: d }), sum > 0 && moneyNode(sum, 'EGP')), h('div', { class: 'card lrows' }, ...items.map(x => row(x, accMap)))];
+    return [h('h2', { class: 'day' }, h('span', { text: d }), sum > 0 && moneyNode(sum, 'EGP')), h('div', { class: 'card lrows' }, ...items.map(x => txRow(x, { accounts: accMap, onClick: r => (r.hidden ? openForm(r.id) : openDetail(r.id)) })))];
   };
   const draw = () => {
     const kids = []; let last = null, items = [];
