@@ -1895,3 +1895,13 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: 252 test gaps closed (249 pass); owner skipped browser check.
 - Result: partial; visual checks and 247 owner items open.
 - Next: owner runs rls_check/views_check, accepts merge_merchants advisor WARN; commit.
+
+## 2026-12-01 20:50 — executor — 255 review recent only
+- Did: wrote migration 025 and views_check v_review checks; node tests 249 pass
+- Result: blocked, migration not applied (no Supabase MCP available to executor)
+- Next: main session apply 025, run views_check.sql, count v_review before/after
+
+## 2026-12-01 20:51 — main — 255 review recent only
+- Did: applied 025, ran v_review checks (rolled back)
+- Result: pass; Review 396 -> 12 merchants
+- Next: none

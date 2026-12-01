@@ -1259,6 +1259,18 @@ begin
     $q$select rate_month from v_month_rates where month = '2000-01'$q$, null);
   perform pg_temp.chk('v_month_rates has the 2000-01 row at all',
     $q$select count(*)::text from v_month_rates where month = '2000-01'$q$, '1');
+  -- v_review (025): only uncategorised merchants with a transaction in the last month
+  insert into raw_sms (id, received_at, sender, body, parsed) values
+    ('zztest-v-rv-old', now() - interval '2 months', 'ZZTEST', 'Fake SMS old', true),
+    ('zztest-v-rv-new', now() - interval '1 day', 'ZZTEST', 'Fake SMS new', true);
+  insert into merchants (id, display_name) values ('ZZTEST RV OLD', 'ZZTEST RV OLD'), ('ZZTEST RV NEW', 'ZZTEST RV NEW');
+  insert into transactions (id, occurred_at, bank, account_id, kind, currency, amount, merchant_id) values
+    ('zztest-v-rv-old', now() - interval '2 months', 'CIB', 'ZZTEST:0000', 'charge', 'EGP', 10, 'ZZTEST RV OLD'),
+    ('zztest-v-rv-new', now() - interval '1 day', 'CIB', 'ZZTEST:0000', 'charge', 'EGP', 10, 'ZZTEST RV NEW');
+  perform pg_temp.chk('v_review: merchant last seen 2 months ago is not listed',
+    $q$select count(*)::text from v_review where merchant_id = 'ZZTEST RV OLD'$q$, '0');
+  perform pg_temp.chk('v_review: merchant seen yesterday is listed',
+    $q$select count(*)::text from v_review where merchant_id = 'ZZTEST RV NEW'$q$, '1');
 end $$;
 
 -- ---------- 5. report ----------
