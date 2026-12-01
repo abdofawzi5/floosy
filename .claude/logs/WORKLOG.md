@@ -1666,3 +1666,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: owner confirmed smart-data live check ("All good").
 - Result: 230 done; smart-data 224-230 complete.
 - Next: backlog (duplicates, Arabic generic words in suggest keys, paginate unusual history read).
+
+## 2026-12-01 12:19 — executor — 231-favicon-and-tab-titles
+- Did: favicon.svg + PNG fallbacks, icon links, shared setTitle in i18n.js used by app.js and login.js
+- Result: 202 web tests pass
+- Next: none

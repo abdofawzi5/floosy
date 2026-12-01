@@ -1,6 +1,6 @@
 import { db, onAuth, signOut } from './api.js';
 import { h, ico, logo } from './dom.js';
-import { t, lang, setLang } from './i18n.js';
+import { t, lang, setLang, setTitle } from './i18n.js';
 import { load, isOn } from './data.js';
 import { applyTheme, effectiveTheme, setTheme } from './prefs.js';
 import { renderLogin } from './login.js';
@@ -103,7 +103,7 @@ function route() {
   current = name;
   if (login) return renderLogin($('login-root'), tools);
   renderShell();
-  document.title = `floosy · ${tr(NAV[name][1])}`;
+  setTitle(tr(NAV[name][1]));
   renderScreen(name, params);
   if (changed) $('main').focus({ preventScroll: true });
 }
