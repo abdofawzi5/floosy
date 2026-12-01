@@ -1666,3 +1666,93 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: owner confirmed smart-data live check ("All good").
 - Result: 230 done; smart-data 224-230 complete.
 - Next: backlog (duplicates, Arabic generic words in suggest keys, paginate unusual history read).
+
+## 2026-12-01 16:05 — planner — 231-243 logos fallback, subscription charges, last paid, Review what-is-missing
+- Did: Planned 13 tasks. 231-233 sync logo fallback (Google s2 after DuckDuckGo; LOGO_MAX kept at 20480 because DB caps logo_data at 28000 chars in 010/022), one-off logo_checked_at reset via execute_sql (owner approval), verify. 234 designer for requests 2-4 (cases A-G listed). 235-240 build, 241 test, 242 review, 243 verify.
+- Result: Task files in .claude/tasks/231-243.
+- Next: Run 231 and 234 in parallel; owner approves 234 before 235-240.
+
+## 2026-12-01 16:06 — executor — 231 sync logo fallback
+- Did: fetch_logo tries DuckDuckGo then Google favicon (LOGO_URLS); tests; ARCHITECTURE notes. LOGO_MAX kept.
+- Result: unit tests, test_logos, dry-run pass.
+- Next: 232 logo retry reset.
+
+## 2026-12-01 16:08 — manager — 232 logo miss reset
+- Did: reset logo_checked_at on 4 subscription_links (owner approved; merchants had 0).
+- Result: done.
+- Next: owner runs sync; 233 verifies counts.
+
+## 2026-12-01 16:11 — designer — 234 design subs charges, last paid, Review missing
+- Did: DESIGN.md + clickable prototype (charges icon+dialog, Last paid on stopped rows, Review grouped by case A,B,D,E,F,G, one shared ask-one dialog). Cut case C.
+- Result: awaiting owner approval; 6 owner questions listed atop DESIGN.md.
+- Next: owner approves; then adjust 235-240 (drop 240 case G if cut).
+
+## 2026-12-01 16:16 — executor — 235 shared tx row
+- Did: moved row/amountOf/rowChip/kind icons+labels from screens/transactions.js to new web/tx-row.js (txRow(x,{accounts,onClick}), EXPENSE).
+- Result: node --test web/tests/ 202 pass.
+- Next: 237 uses txRow.
+
+## 2026-12-01 16:16 — executor — 238 review-missing-calc
+- Did: pure review-missing-calc.js (+badgeCount) and test
+- Result: node tests green
+- Next: 240 screen uses missing()/badgeCount
+
+## 2026-12-01 16:16 — executor — 239 ask-one dialog
+- Did: web/dialogs/ask-one.js shared dialog + checkDomain test
+- Result: node --test web/tests/ 205 pass
+- Next: 240 wires cases; suggestion line for A not built
+
+## 2026-12-01 16:17 — executor — 236 subs last paid
+- Did: subscriptions.js line(): Probably stopped rows show "Last paid {date}" (EN/AR) from last_charge, renew text kept when no last_charge.
+- Result: node --test web/tests/ 205 pass; node --check ok. Not committed.
+- Next: reviewer/tester on 236 with 237-239 batch.
+
+## 2026-12-01 16:18 — executor — 237 subs charges dialog
+- Did: charges dialog + receipt button on Subscriptions; txRow gets showDate and plain-row mode.
+- Result: node tests 205 pass; no browser check.
+- Next: tester/reviewer.
+
+## 2026-12-01 16:18 — executor — 240 review missing screen
+- Did: review-missing.js (loadMissing, cards B D E F G, ask-one configs), review.js and app.js badge wired.
+- Result: 206 tests pass; A dialog walk skipped; not browser-checked.
+- Next: review, verify.
+
+## 2026-12-01 16:19 — executor — 240 follow-up case A walk
+- Did: A "Ask one by one" button and walk in review.js; ask-one `suggest` option.
+- Result: 207 tests pass; not browser-checked.
+- Next: review, verify.
+
+## 2026-12-01 16:21 — tester — 241
+- Did: tests for 235–240 in calc, smoke tests
+- Result: 217 pass, 0 fail; no browser run
+- Next: reviewer 242
+
+## 2026-12-01 16:21 — reviewer — 242 review subs/review-missing
+- Did: read-only review of 231, 235-241 diff
+- Result: 0 critical, 2 should-fix (UTC month in review-missing, total-paid label), 3 nits
+- Next: executor fixes should-fix items
+
+## 2026-12-01 16:22 — executor — 238 fixes for 242
+- Did: cairoMonth in review-missing-calc.js and review-missing.js; test; comment removed
+- Result: node tests run
+- Next: re-review
+
+## 2026-12-01 16:25 — executor — 237 fixes for 242
+- Did: total label says "latest n" when charges are cut off; test added.
+- Result: node tests pass.
+- Next: re-verify.
+
+## 2026-12-01 16:28 — verifier — 243 verify subs review-missing
+- Did: checked 235-240 criteria and 242 fixes in 237/238 against code, DESIGN.md and tests; ran node tests (221 pass) and python unittest (41 OK); verdicts appended to tasks 235-243.
+- Result: NOT DONE. Code criteria pass except 240 focus-return (suspected, dataChanged re-render) and 241 orphan-link test missing (FAIL). Owner live checks pending (8 listed in 243 Result).
+- Next: fix 241 orphan test and confirm 240 focus return; owner runs live checks; then re-verify 243.
+
+## 2026-12-01 16:29 — tester — 241 fixes for 243
+- Did: orphan-link charges-button smoke test
+- Result: 218 pass, 0 fail
+- Next: re-verify 243
+
+## 2026-12-01 16:30 — executor — Fixes for 243 (240 focus after walk)
+- Did: askFrom() refocuses the re-rendered data-case button after the walk closes.
+- Result: tests pass, one smoke test added.
+- Next: re-verify.

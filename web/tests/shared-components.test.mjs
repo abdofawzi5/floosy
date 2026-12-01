@@ -112,3 +112,10 @@ test('segmented shows a count; listRow with onClick is a button named by label',
   const r = ui.listRow({ title: 'Shop', end: '10', onClick: () => {}, label: 'Shop, EGP 10' });
   assert.equal(r.tagName, 'button'); assert.equal(r.attrs['aria-label'], 'Shop, EGP 10');
 });
+
+test('ask-one checkDomain trims, lowercases and rejects bad values', async () => {
+  const { checkDomain } = await import('../dialogs/ask-one.js');
+  assert.equal(checkDomain('  Example.COM ').value, 'example.com');
+  assert.equal(checkDomain('').value, '');
+  for (const bad of ['https://example.com', 'a b.com', 'example', 'x.com/path', `${'a'.repeat(250)}.com`]) assert.ok(checkDomain(bad).error, bad);
+});

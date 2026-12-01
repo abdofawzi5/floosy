@@ -6,6 +6,7 @@ import { money, date, cairoToday } from '../format.js';
 import { bidi, toast, stateLoading, stateEmpty, stateError, avatar, chipOf, listRow, moneyNode, pageHeader, card, notice, segmented, dataTable } from '../ui.js';
 import { load, merchantName, isOn, latestBankSms, monthRate } from '../data.js';
 import { open as openMerchant } from '../dialogs/merchant-edit.js';
+import { open as openCharges } from '../dialogs/subscription-charges.js';
 import { open as openLink } from '../dialogs/subscription-link.js';
 import { matchLinks } from './sub-links-calc.js';
 import { mountWatch } from './sub-watch.js';
@@ -20,8 +21,8 @@ const T = {
     stopped: 'Probably stopped', failing: 'Failing (declined)', none_look: 'Nothing needs a look.', empty: 'No subscriptions found',
     empty_b: 'Repeating charges are found automatically after a sync.', month: '/ month', year: '/ year',
     in_days: 'in {n} days', tomorrow: 'tomorrow', today: 'today', none_all: 'No subscriptions.', edit_x: 'Edit {n}', ren_x: 'Rename {n}',
-    edit_t: 'Rename merchant', now_look: 'Showing the {n} that need a look', now_all: 'Showing all subscriptions', left_cyc: 'Left out, no billing cycle yet: ', saved: 'Saved', add: 'Add subscription', link_x: 'Link {n} to an app', renews: 'Renews {d}', wait: 'Waiting for the first charge',
-    lastc: 'Last charge {a}', c_none: 'No charge seen yet', c_diff: 'Price differs from plan', c_unl: 'Not linked to an app',
+    edit_t: 'Rename merchant', chg_x: 'Show charges of {n}', now_look: 'Showing the {n} that need a look', now_all: 'Showing all subscriptions', left_cyc: 'Left out, no billing cycle yet: ', saved: 'Saved', add: 'Add subscription', link_x: 'Link {n} to an app', renews: 'Renews {d}', wait: 'Waiting for the first charge',
+    lastc: 'Last charge {a}', lastp: 'Last paid {d}', c_none: 'No charge seen yet', c_diff: 'Price differs from plan', c_unl: 'Not linked to an app',
     Weekly: 'Weekly', Monthly: 'Monthly', Quarterly: 'Quarterly', 'Half-yearly': 'Half-yearly', Yearly: 'Yearly' },
   ar: { title: 'الاشتراكات', pay: 'ما تدفعه', cur: 'العملة', mcost: 'التكلفة الشهرية', ycost: 'التكلفة السنوية', usd_egp: 'الدولار بالجنيه', about: 'حوالي {a}',
     bill_a: 'تُدفع سنويًا: ', bill_b: '. التكلفة الشهرية تحسب 1/12 من سعرها السنوي، والتكلفة السنوية تحسبها مرة واحدة.',
@@ -31,8 +32,8 @@ const T = {
     stopped: 'يبدو أنه متوقف', failing: 'فشل (مرفوض)', none_look: 'لا شيء يحتاج نظرة.', empty: 'لا توجد اشتراكات',
     empty_b: 'تُكتشف الرسوم المتكررة تلقائيًا بعد المزامنة.', month: '/ شهريًا', year: '/ سنويًا',
     in_days: 'بعد {n} يومًا', tomorrow: 'غدًا', today: 'اليوم', none_all: 'لا توجد اشتراكات.', edit_x: 'تعديل {n}', ren_x: 'إعادة تسمية {n}',
-    edit_t: 'إعادة تسمية التاجر', now_look: 'عرض {n} تحتاج نظرة', now_all: 'عرض كل الاشتراكات', left_cyc: 'غير محسوبة لعدم تحديد دورة الفوترة: ', saved: 'تم الحفظ', add: 'إضافة اشتراك', link_x: 'ربط {n} بتطبيق', renews: 'يتجدد {d}', wait: 'بانتظار أول خصم',
-    lastc: 'آخر خصم {a}', c_none: 'لم تُرصد أي عملية خصم بعد', c_diff: 'السعر يختلف عن الخطة', c_unl: 'غير مرتبط بتطبيق',
+    edit_t: 'إعادة تسمية التاجر', chg_x: 'عرض خصومات {n}', now_look: 'عرض {n} تحتاج نظرة', now_all: 'عرض كل الاشتراكات', left_cyc: 'غير محسوبة لعدم تحديد دورة الفوترة: ', saved: 'تم الحفظ', add: 'إضافة اشتراك', link_x: 'ربط {n} بتطبيق', renews: 'يتجدد {d}', wait: 'بانتظار أول خصم',
+    lastc: 'آخر خصم {a}', lastp: 'آخر دفعة {d}', c_none: 'لم تُرصد أي عملية خصم بعد', c_diff: 'السعر يختلف عن الخطة', c_unl: 'غير مرتبط بتطبيق',
     Weekly: 'أسبوعي', Monthly: 'شهري', Quarterly: 'ربع سنوي', 'Half-yearly': 'نصف سنوي', Yearly: 'سنوي' },
 };
 const tr = (k, v) => t(T, k, v);
@@ -48,7 +49,10 @@ let usdRate = null; // EGP per 1 USD for the "about" figures, set per render
 function line(r, chipEl) {
   const mid = r.merchant_id ?? r.id, L = r.link, m = meta.get(mid) || {}, name = L?.name || merchantName(mid);
   const { amount: price, cycle, next } = plan(r);
-  const renews = next && tr('renews', { d: renewText(next, cairoToday()) });
+  // A stopped plan has no real renewal, so it shows the last payment instead (no date: keep the renew text).
+  const renews = r.status === STOPPED && r.last_charge
+    ? tr('lastp', { d: date(r.last_charge, lang(), { day: 'numeric', month: 'short', year: 'numeric' }) })
+    : next && tr('renews', { d: renewText(next, cairoToday()) });
   const about = r.currency === 'USD' && aboutEgp(price, usdRate) != null && tr('about', { a: money(aboutEgp(price, usdRate), 'EGP', lang()) });
   const l2 = r.orphan ? [tr('wait'), renews] : r.differs ? [tr('lastc', { a: money(r.amount, r.currency, lang()) }), renews] : [renews];
   const own = r.orphan ? chipOf('info', 'info', tr('c_none')) : r.differs ? chipOf('warn', 'warn', tr('c_diff')) : null;
@@ -66,7 +70,9 @@ function line(r, chipEl) {
   });
   const edit = !r.orphan && mid && h('button', { class: 'icon-btn sub2-edit', type: 'button', 'aria-label': tr('ren_x', { n: merchantName(mid) }),
     on: { click: () => openMerchant(mid, { domain: true, appDomain: m.app_domain, title: tr('edit_t'), toast: tr('saved') }) } }, ico('edit'));
-  return h('div', { class: 'sub2' }, row, edit);
+  const chg = !r.orphan && mid && h('button', { class: 'icon-btn sub2-chg', type: 'button', 'aria-label': tr('chg_x', { n: name }), title: tr('chg_x', { n: name }),
+    on: { click: () => openCharges({ merchantId: mid, currency: r.currency, amount: r.amount, shared: r.shared, name }) } }, ico('receipt'));
+  return h('div', { class: 'sub2' }, row, chg, edit);
 }
 const incChip = r => h('span', { class: 'chip warn' }, ico('up'),
   h('span', {}, amt(r.previous_price, r.currency), ' → ', amt(r.amount, r.currency),
