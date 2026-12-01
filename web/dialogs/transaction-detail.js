@@ -11,7 +11,7 @@ import { SPEND_KINDS } from '../rating.js';
 import { cairoDay } from '../screens/checkin-calc.js';
 import { fmtRange } from '../screens/tag-range-calc.js';
 import { cairoToday } from '../format.js';
-import { load, category, tag, isOn, pickable, userCategories, merchantName } from '../data.js';
+import { load, category, tag, isOn, pickable, userCategories, rowLabel } from '../data.js';
 
 const T = {
   en: { title: 'Transaction', cat: 'Category', auto: 'Automatic', note: 'Note (optional)', save: 'Save', cancel: 'Cancel',
@@ -153,16 +153,17 @@ export async function open(id) {
     dlg().close(); toast(tr('saved')); dataChanged();
   } } });
 
-  const name = (row.merchant_id && merchantName(row.merchant_id)) || row.description || '';
+  const name = rowLabel(row);
   const head = h('div', { class: 'stack' },
     h('p', {}, h('strong', { dir: 'auto', text: name })),
     h('p', { class: 'muted' }, bidi(money(Number(row.amount), row.currency, l)), ` · ${date(row.occurred_at, l, { day: 'numeric', month: 'short', year: 'numeric' })}`),
     manual && h('div', {}, chip.manual()),
+    row.edited && h('div', {}, chip.edited()),
     manual && categoryChip(category(row.category_id), l));
   form.append(...fields, usdNode, status,
     h('div', { class: 'dlg-f' },
       manual && h('button', { class: 'btn btn-danger', type: 'button', on: { click: () => askDelete(id, row) } }, ico('trash'), tr('delete')),
-      manual && h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => import('./manual-transaction.js').then(m => m.open({ id })) } }, ico('edit'), tr('edit')),
+      h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => import('./manual-transaction.js').then(m => m.open({ id })) } }, ico('edit'), tr('edit')),
       h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => dlg().close() }, text: tr('cancel') }),
       manual ? null : save));
   paintTags();

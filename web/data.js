@@ -24,6 +24,8 @@ export const category = id => cache?.categories.find(c => c.id === id);
 // Owner-facing merchant name: display_name, else the id. Callers render it with textContent.
 export const merchantName = id =>
   id ? cache?.merchants.find(m => m.id === id)?.display_name?.trim() || id : '';
+// The one row title: the row's own description, else the merchant's name (or bank descriptor). No merchant and no description: ''.
+export const rowLabel = row => row.description?.trim() || merchantName(row.merchant_id);
 export const tag = id => cache?.tags.find(t => t.id === id);
 
 // marked: add "(disabled)" for filter lists.

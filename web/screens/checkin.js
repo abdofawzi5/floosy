@@ -7,7 +7,7 @@ import { money, date, cairoToday } from '../format.js';
 import { bidi, errorBanner, stateLoading, stateEmpty, stateError, toast, dataChanged, categoryChip, tagToggles } from '../ui.js';
 import { combobox } from '../combobox.js';
 import { ratingToggle, SPEND_KINDS } from '../rating.js';
-import { load, category, tag, isOn, pickable, userCategories, merchantName } from '../data.js';
+import { load, category, tag, isOn, pickable, userCategories, merchantName, rowLabel } from '../data.js';
 import { render as regretCard } from './regret.js';
 import { weekWindow, cardOrder, streak, summary, cairoDay } from './checkin-calc.js';
 
@@ -65,7 +65,7 @@ export async function render(container) {
   const hand = r => { const inh = new Set(r.inherited_tag_ids); return new Set(r.tag_ids.filter(x => !inh.has(x))); };
   const streakN = () => streak(done, w.start);
   const streakChip = n => n > 0 && h('span', { class: 'streak' }, ico('sparkle'), h('span', { text: tr('streak', { n }) }));
-  const name = r => (r.merchant_id && merchantName(r.merchant_id)) || r.description || '';
+  const name = r => rowLabel(r) || '';
   const left = () => rows.filter(r => !status[r.id]).length;
 
   const refresh = async r => {

@@ -6,11 +6,12 @@ import { openDialog, toast, dataChanged, dialogShell, errorBanner } from '../ui.
 const dlg = () => document.getElementById('dlg');
 
 // L: { title, body, yes, cancel, fail, done }; detail: a node (amount and description); back(): return to the form.
-export function confirmDelete(id, { L, detail, back }) {
+// act: replaces the delete (e.g. hide) and yesClass its button style; both default to deleting the row.
+export function confirmDelete(id, { L, detail, back, act, yesClass = 'btn-danger' }) {
   const status = h('div');
-  const yes = h('button', { class: 'btn btn-danger', type: 'button', text: L.yes, on: { click: async () => {
+  const yes = h('button', { class: `btn ${yesClass}`, type: 'button', text: L.yes, on: { click: async () => {
     status.replaceChildren(); yes.disabled = true;
-    const { data, error } = await db.from('transactions').delete().eq('id', id).select('id');
+    const { data, error } = await (act ? act() : db.from('transactions').delete().eq('id', id).select('id'));
     yes.disabled = false;
     if (error || !data?.length) { status.replaceChildren(errorBanner(error?.message || L.fail)); return; }
     dlg().close(); toast(L.done); dataChanged();

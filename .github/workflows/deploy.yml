@@ -1,0 +1,52 @@
+# Push to main: run the tests, then deploy web/ to Vercel production.
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: node --test web/tests/
+      - run: python3 -I -m unittest discover mac-sync/tests
+      - run: python3 -I -m unittest discover mcp-server/tests
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      # Not secrets: they only name the Vercel team and project. VERCEL_TOKEN is the secret.
+      VERCEL_ORG_ID: team_TI1Lj91UHQm4s7pzGsqZHZCn
+      VERCEL_PROJECT_ID: prj_LD7339gIxM5gNhjA7UFZlA6FR3iX
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      # Deploy from web/ only, so mac-sync/ and mcp-server/ are never uploaded.
+      - run: npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

@@ -10,11 +10,13 @@ const S = {
   en: { manual: 'Manual', declined: 'Declined', not_exp: 'Not an expense', rate_pending: 'Rate pending', disabled: 'Disabled', enabled: 'Enabled',
     src_api: 'Online rate', src_manual: 'By hand', over_by: 'Over budget by {a}', retry: 'Try again', loading: 'Loading', close: 'Close',
     prev: 'Previous month', next: 'Next month', month: 'Month', err_title: 'Couldn’t load this screen', err_body: 'Check your connection and try again.',
-    tag_from: 'From category {c}', uncat: 'Uncategorised', sw: '{n}: {s}' },
+    tag_from: 'From category {c}', uncat: 'Uncategorised', sw: '{n}: {s}',
+    edited: 'Edited', hidden: 'Hidden', bank_said: 'Bank said:', reset: 'Reset', reset_f: 'Reset {f} to what the bank said' },
   ar: { manual: 'يدوي', declined: 'مرفوضة', not_exp: 'ليست مصروفًا', rate_pending: 'السعر قيد الانتظار', disabled: 'معطّل', enabled: 'مفعّل',
     src_api: 'سعر إلكتروني', src_manual: 'يدوي', over_by: 'تجاوز الميزانية بمقدار {a}', retry: 'حاول مرة أخرى', loading: 'جارٍ التحميل', close: 'إغلاق',
     prev: 'الشهر السابق', next: 'الشهر التالي', month: 'الشهر', err_title: 'تعذّر تحميل هذه الشاشة', err_body: 'تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.',
-    tag_from: 'من تصنيف {c}', uncat: 'بدون تصنيف', sw: '{n}: {s}' },
+    tag_from: 'من تصنيف {c}', uncat: 'بدون تصنيف', sw: '{n}: {s}',
+    edited: 'معدّل', hidden: 'مخفية', bank_said: 'قال البنك:', reset: 'استعادة', reset_f: 'استعادة {f} إلى ما قاله البنك' },
 };
 const tr = (k, v) => t(S, k, v);
 const withColor = (el, c, hex) => (el.style.setProperty('--c', palVar(c, hex)), el);
@@ -58,7 +60,9 @@ export const errorBanner = (msg, { action } = {}) => h('div', { class: 'notice e
 
 // The one labelled field with an inline error (warning icon + text). show(msg, target) marks target (default: control)
 // invalid and links the error; show('') clears it. Other aria-describedby ids on target are kept.
-export function field(id, label, control, { help, extra } = {}) {
+// bankSaid: { value, name, onReset, same } adds "Bank said: value" + Reset under the field (value keeps its own direction; name is the field's name).
+// same() says whether the control equals the bank value; the hint hides then and shows again when the user edits away from it.
+export function field(id, label, control, { help, extra, bankSaid } = {}) {
   const err = h('span', { class: 'err', id: `${id}-e`, role: 'alert', hidden: true }, ico('warn'), h('span'));
   const show = (msg, target = control) => {
     target.setAttribute('aria-invalid', String(!!msg));
@@ -67,7 +71,14 @@ export function field(id, label, control, { help, extra } = {}) {
     if (ids) target.setAttribute('aria-describedby', ids); else target.removeAttribute('aria-describedby');
     err.hidden = !msg; err.lastChild.textContent = msg || '';
   };
-  return { err, show, node: h('div', { class: 'field' }, label && h('label', { for: id, text: label }), control, extra, help && h('span', { class: 'help', id: `${id}-h`, text: help }), err) };
+  const said = bankSaid && h('div', { class: 'hint', id: `${id}-bs` }, ico('info'),
+    h('span', {}, tr('bank_said'), ' ', h('span', { dir: 'ltr', text: bankSaid.value })),
+    h('button', { class: 'btn btn-ghost', type: 'button', text: tr('reset'), 'aria-label': tr('reset_f', { f: bankSaid.name }),
+      on: { click: () => { bankSaid.onReset(); paint(); } } }));
+  const paint = () => { said.hidden = bankSaid.same(); };
+  if (said) { paint(); control.addEventListener('input', paint); control.addEventListener('change', paint); }
+  if (said) { const c = control.trigger ?? control; c.setAttribute('aria-describedby', [c.getAttribute('aria-describedby'), said.id].filter(Boolean).join(' ')); }
+  return { err, show, node: h('div', { class: 'field' }, label && h('label', { for: id, text: label }), control, extra, help && h('span', { class: 'help', id: `${id}-h`, text: help }), said, err) };
 }
 
 export const stateLoading = (container, { rows = 3 } = {}) =>
@@ -104,6 +115,8 @@ export function monthPicker(months, current, onChange) {
 const chipEl = (cls, ...kids) => h('span', { class: `chip ${cls}`.trim() }, ...kids);
 export const chip = {
   manual: () => chipEl('gold', tr('manual')),
+  edited: () => chipEl('gold', tr('edited')),
+  hidden: () => chipEl('', ico('eye-off'), tr('hidden')),
   declined: () => chipEl('err', tr('declined')),
   notExpense: () => chipEl('', tr('not_exp')),
   usd: (amount, cur = 'USD') => chipEl('info', bidi(money(amount, cur, lang()))), // original amount of a foreign row

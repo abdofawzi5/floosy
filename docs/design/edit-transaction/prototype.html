@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>floosy edit-SMS-transaction prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../dashboard/prototype.css">
+<style>
+[data-theme="light"]{--color-background:#FBF8F3;--color-surface:#FFFFFF;--color-text:#17302B;--color-text-muted:#4F625D;--color-primary:#0B5D4F;color-scheme:light}
+[data-theme="dark"]{color-scheme:dark}
+body{padding-block-start:0}
+.proto{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;border-block-end:2px dashed var(--color-border);font-size:13px}
+.proto button{min-height:44px;padding:0 12px;border:1px solid var(--input-border);border-radius:var(--r-md);background:var(--color-surface);color:var(--color-text);font:inherit;cursor:pointer}
+main{padding:16px;display:grid;gap:12px;max-width:760px;margin-inline:auto}
+dialog .dlg-b{padding:16px}
+.hide{display:none!important}
+.hint{font-size:14px;color:var(--color-text-muted);display:flex;gap:8px;align-items:center}
+.locked{border:1px solid var(--color-border);border-radius:var(--r-md);padding:12px;display:grid;gap:8px;background:var(--muted-bg)}
+.locked .kv>div{padding-block:6px}
+.locked .lh{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--color-text-muted)}
+.bank{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--color-text-muted)}
+.bank .btn{min-height:44px;padding:0 10px}
+.mline{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--color-border);border-radius:var(--r-md);padding:4px 4px 4px 12px;padding-inline:12px 4px;min-height:52px}
+.mline b{font-weight:600}
+.tabsx{display:flex;gap:8px;flex-wrap:wrap}
+.tabsx .chipbtn{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--input-border);background:var(--color-surface);color:var(--color-text);font:inherit;cursor:pointer}
+.tabsx .chipbtn[aria-pressed="true"]{background:var(--color-primary);color:var(--on-primary);border-color:var(--color-primary);font-weight:600}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--color-text-muted);border-inline-start:3px solid var(--color-border);padding-inline-start:10px}
+select.input{appearance:auto}
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype controls (not part of the design)">
+ <b>PROTOTYPE</b>
+ <button id="lang">EN / AR</button>
+ <button id="theme">Light / Dark</button>
+ <span>Jump to:</span>
+ <button data-j="1">Clean SMS row</button>
+ <button data-j="5">Edited (kind + description)</button>
+ <button data-j="4">Foreign, rate edited</button>
+ <button data-j="3">No merchant</button>
+ <button data-j="9">Hidden filter</button>
+</div>
+<main>
+ <div class="page-h"><h1 id="pg-title" style="margin:0"></h1></div>
+ <p class="muted" id="pg-sub" style="margin:0"></p>
+ <div class="tabsx" id="filters" role="group"></div>
+ <div id="list"></div>
+</main>
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let lang = 'en';
+const D = {
+ en: {
+  pg:'Transactions (made-up data)', pgsub:'Click a row. Bank rows open the same form as manual rows, with the amount, date and currency locked.',
+  f_all:'All', f_hidden:'Hidden', f_edited:'Edited',
+  edit:'Edit transaction', close:'Close', save:'Save', cancel:'Cancel', saved:'Updated.',
+  manual:'Manual', edited:'Edited', hiddenchip:'Hidden', rate_hand:'By hand', rate_api:'Online rate', rate_pend:'Rate pending',
+  lk_h:'From your bank SMS', lk_b:'Amount, date and currency can’t be changed.', amount:'Amount', date:'Date', currency:'Currency',
+  kind:'Type', account:'Account', rate:'EGP per 1 {c}', desc:'Description (this row only)', desc_h:'Shown as the title of this row instead of the merchant name. Leave empty to use the merchant name.',
+  merchant:'Merchant (all its rows)', rename:'Rename', rename_x:'Rename merchant {n}', no_merch:'No merchant', no_merch_h:'No merchant matched this message. Use the description to name this row.',
+  list_shows:'The list shows your description for this row.',
+  cat:'Category', tags:'Tags', note:'Note (optional)',
+  bank_said:'Bank said: {v}', reset:'Reset', reset_x:'Reset {f} to what the bank said', bank_empty:'empty',
+  hide:'Hide', hide_q:'Hide this transaction?', hide_b:'It leaves every list, chart and total. It is not deleted, and a new sync will not bring it back. Find it under Transactions, Hidden.', hide_yes:'Hide transaction', hidden_t:'Hidden. Find it under Transactions, Hidden.',
+  unhide:'Unhide', unhid_t:'Unhidden. It counts again.', hid_n:'This transaction is hidden. It is not in any list or total.',
+  hid_empty:'Nothing is hidden', hid_empty_b:'Transactions you hide appear here, so you can unhide them.',
+  fail:'Couldn’t save. Nothing was changed. Try again.', fail_h:'Couldn’t hide. Nothing was changed. Try again.', sim_fail:'Simulate a save failure',
+  mr_t:'Rename merchant', mr_name:'Name', mr_h:'The new name applies to every transaction of this merchant.', mr_bank:'Bank name: {n}', mr_reset:'Reset to bank name',
+  mr_save:'Save name', mr_err:'Enter a name up to 80 characters, or leave it empty to use the bank name.', mr_done:'Renamed. Every transaction of this merchant shows the new name.',
+  manual_row:'Manual rows use the Add transaction form.', rows_n:'Transactions of this merchant: {n}',
+  k:{charge:'Expense',refund:'Refund',salary:'Salary',xfer_in:'Transfer in',xfer_out:'Transfer out',atm:'ATM withdrawal',card_payment:'Card repayment'},
+  cats:{dine:'Dining',groc:'Groceries',trans:'Transport',fun:'Fun',bills:'Bills'}, tg:{w:'Work',f:'Family',tr:'Trip'}
+ },
+ ar: {
+  pg:'المعاملات (بيانات تجريبية)', pgsub:'اضغط على صف. صفوف البنك تفتح نفس نموذج الصفوف اليدوية، مع قفل المبلغ والتاريخ والعملة.',
+  f_all:'الكل', f_hidden:'المخفية', f_edited:'المعدّلة',
+  edit:'تعديل معاملة', close:'إغلاق', save:'حفظ', cancel:'إلغاء', saved:'تم التحديث.',
+  manual:'يدوي', edited:'معدّل', hiddenchip:'مخفية', rate_hand:'يدويًا', rate_api:'سعر إلكتروني', rate_pend:'السعر قيد الانتظار',
+  lk_h:'من رسالة البنك', lk_b:'لا يمكن تغيير المبلغ والتاريخ والعملة.', amount:'المبلغ', date:'التاريخ', currency:'العملة',
+  kind:'النوع', account:'الحساب', rate:'جنيه لكل 1 {c}', desc:'الوصف (هذه المعاملة فقط)', desc_h:'يظهر كعنوان لهذا الصف بدل اسم التاجر. اتركه فارغًا لاستخدام اسم التاجر.',
+  merchant:'التاجر (كل معاملاته)', rename:'إعادة تسمية', rename_x:'إعادة تسمية التاجر {n}', no_merch:'بدون تاجر', no_merch_h:'لم يُطابق أي تاجر هذه الرسالة. استخدم الوصف لتسمية هذا الصف.',
+  list_shows:'تعرض القائمة وصفك لهذا الصف.',
+  cat:'التصنيف', tags:'الوسوم', note:'ملاحظة (اختياري)',
+  bank_said:'قال البنك: {v}', reset:'استعادة', reset_x:'استعادة {f} إلى ما قاله البنك', bank_empty:'فارغ',
+  hide:'إخفاء', hide_q:'إخفاء هذه المعاملة؟', hide_b:'ستختفي من كل القوائم والرسوم والإجماليات. لن تُحذف، ولن تعيدها مزامنة جديدة. ستجدها في المعاملات، ثم المخفية.', hide_yes:'إخفاء المعاملة', hidden_t:'تم الإخفاء. ستجدها في المعاملات، ثم المخفية.',
+  unhide:'إظهار', unhid_t:'تم الإظهار. تُحسب مرة أخرى.', hid_n:'هذه المعاملة مخفية. ليست في أي قائمة أو إجمالي.',
+  hid_empty:'لا شيء مخفي', hid_empty_b:'المعاملات التي تخفيها تظهر هنا لتتمكن من إظهارها.',
+  fail:'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.', fail_h:'تعذّر الإخفاء. لم يتغير شيء. حاول مرة أخرى.', sim_fail:'محاكاة فشل الحفظ',
+  mr_t:'إعادة تسمية التاجر', mr_name:'الاسم', mr_h:'يسري الاسم الجديد على كل معاملات هذا التاجر.', mr_bank:'اسم البنك: {n}', mr_reset:'استعادة اسم البنك',
+  mr_save:'حفظ الاسم', mr_err:'أدخل اسمًا حتى 80 حرفًا، أو اتركه فارغًا لاستخدام اسم البنك.', mr_done:'تمت إعادة التسمية. كل معاملات هذا التاجر تعرض الاسم الجديد.',
+  manual_row:'الصفوف اليدوية تستخدم نموذج إضافة معاملة.', rows_n:'معاملات هذا التاجر: {n}',
+  k:{charge:'مصروف',refund:'مرتجع',salary:'راتب',xfer_in:'تحويل وارد',xfer_out:'تحويل صادر',atm:'سحب من ماكينة',card_payment:'سداد بطاقة'},
+  cats:{dine:'مطاعم',groc:'بقالة',trans:'مواصلات',fun:'ترفيه',bills:'فواتير'}, tg:{w:'عمل',f:'عائلة',tr:'رحلة'}
+ }
+};
+const t = (k, v = {}) => (D[lang][k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x]);
+const ICO = {
+ x:'<path d="M6 6l12 12M18 6L6 18"/>', warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>', edit:'<path d="M4 20l4-1 11-11-3-3L5 16z"/>',
+ eyeoff:'<path d="M3 3l18 18M10 6.2A9 9 0 0121 12a13 13 0 01-3 3.8M6.5 7.5A13 13 0 003 12s3.5 6 9 6a8 8 0 003-.6"/>', eye:'<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/>',
+ tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>', undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>'
+};
+const ico = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
+const money = (n, cur = 'EGP') => lang === 'ar' && cur === 'EGP' ? `${Number(n).toFixed(2)} ج.م` : `${cur} ${Number(n).toFixed(2)}`;
+const bidi = s => `<bdi dir="ltr">${s}</bdi>`;
+
+/* made-up data. bank = original values, kept only for fields that were changed (the bank_values column). */
+const ACC = { 'cib-d':'CIB debit ····4821', 'cib-c':'CIB credit ····7730', 'hsbc':'HSBC credit ····2056' };
+const MER = { m1:{ n:'Corner Cafe', ar:'كورنر كافيه', desc:'CAFE 22 NASR CITY EG' }, m2:{ n:'Green Market', ar:'جرين ماركت', desc:'GREEN MKT 0412 CAIRO' },
+  m3:{ n:'Nile Taxi', ar:'نايل تاكسي', desc:'NILE TAXI APP CAIRO' }, m4:{ n:'Streamly', ar:'ستريملي', desc:'STREAMLY.COM LU' }, m5:{ n:'Orbit Cinema', ar:'سينما أوربت', desc:'ORBIT CINEMA 7 GIZA' } };
+// display_name null = bank name (descriptor)
+const DISP = { m1:'Corner Cafe', m2:'Green Market', m3:'Nile Taxi', m4:'Streamly', m5:'Orbit Cinema' };
+let R = [
+ { id:1, m:'m1', raw:'CAFE 22 NASR CITY EG', amt:85, cur:'EGP', date:'2026-11-27', kind:'charge', acc:'cib-d', cat:'dine', desc:'', note:'', tags:['w'], bank:{}, hidden:false },
+ { id:2, m:'m2', raw:'GREEN MKT 0412 CAIRO', amt:412.5, cur:'EGP', date:'2026-11-26', kind:'charge', acc:'cib-c', cat:'groc', desc:'', note:'', tags:[], bank:{}, hidden:false },
+ { id:3, m:null, raw:'POS 77120 ALEX EG', amt:60, cur:'EGP', date:'2026-11-25', kind:'charge', acc:'cib-d', cat:'fun', desc:'', note:'', tags:[], bank:{}, hidden:false },
+ { id:4, m:'m4', raw:'STREAMLY.COM LU', amt:12, cur:'USD', rate:48.5, rsrc:'api', date:'2026-11-24', kind:'charge', acc:'hsbc', cat:'fun', desc:'', note:'', tags:[], bank:{}, hidden:false },
+ { id:5, m:'m3', raw:'NILE TAXI APP CAIRO', amt:140, cur:'EGP', date:'2026-11-23', kind:'charge', acc:'cib-d', cat:'trans', desc:'Airport ride', note:'', tags:['tr'], bank:{ desc:'' }, hidden:false },
+ { id:6, m:'m5', raw:'ORBIT CINEMA 7 GIZA', amt:90, cur:'EGP', date:'2026-11-22', kind:'refund', acc:'cib-c', cat:'fun', desc:'', note:'', tags:[], bank:{ kind:'charge' }, hidden:false },
+ { id:7, manual:true, raw:'Corner shop', amt:30, cur:'EGP', date:'2026-11-21', kind:'cash_expense', acc:'cash', cat:'groc', desc:'', tags:[], bank:{}, hidden:false },
+ { id:8, m:'m1', raw:'CAFE 22 NASR CITY EG', amt:64, cur:'EGP', date:'2026-11-20', kind:'charge', acc:'cib-d', cat:'dine', desc:'', note:'', tags:[], bank:{}, hidden:false },
+ { id:9, m:'m5', raw:'ORBIT CINEMA 7 GIZA', amt:150, cur:'EGP', date:'2026-11-12', kind:'charge', acc:'cib-c', cat:'fun', desc:'', note:'', tags:[], bank:{}, hidden:true },
+];
+let FILTER = 'all', FAIL = false;
+const mname = id => DISP[id] || MER[id].desc;                                 // merchantName()
+const label = r => r.desc || (r.m ? mname(r.m) : r.raw);                       // the ONE shared row-label helper (181)
+const edited = r => ['kind','acc','rate','desc'].some(k => k in r.bank);       // bank_values has a changed field
+const kname = k => D[lang].k[k] || (lang === 'ar' ? 'مصروف نقدي' : 'Cash expense');
+
+/* ---- list (Transactions screen) ---- */
+function drawList() {
+  $('#pg-title').textContent = t('edit').replace(t('edit'), lang === 'ar' ? 'المعاملات' : 'Transactions');
+  $('#pg-sub').textContent = t('pgsub');
+  $('#filters').innerHTML = [['all','f_all'],['edited','f_edited'],['hidden','f_hidden']].map(([k, l]) => `<button class="chipbtn" type="button" data-f="${k}" aria-pressed="${FILTER === k}">${t(l)}</button>`).join('');
+  const rows = R.filter(r => FILTER === 'hidden' ? r.hidden : !r.hidden && (FILTER !== 'edited' || edited(r)));
+  $('#list').innerHTML = rows.length ? rows.map(r => `<button class="tx ${r.hidden ? 'dim' : ''}" type="button" data-r="${r.id}">
+   <span class="ic ${r.manual ? 'man' : r.cur !== 'EGP' ? 'usd' : ''}">${ico(r.manual ? 'edit' : 'tag')}</span>
+   <span class="mid"><span class="n"><span>${esc(label(r))}</span>${r.manual ? `<span class="chip gold">${t('manual')}</span>` : ''}${edited(r) ? `<span class="chip gold">${t('edited')}</span>` : ''}${r.hidden ? `<span class="chip">${ico('eyeoff')}${t('hiddenchip')}</span>` : ''}</span>
+   <span class="m">${esc(D[lang].cats[r.cat])} · ${bidi(r.date)}</span></span>
+   <span class="end"><span class="a">${bidi(money(r.amt, r.cur))}</span>${r.cur !== 'EGP' && r.rate ? `<span class="s">${bidi('@ ' + r.rate.toFixed(2))}</span>` : ''}</span></button>`).join('')
+   : `<div class="empty"><strong>${t('hid_empty')}</strong><span class="muted">${t('hid_empty_b')}</span></div>`;
+}
+
+/* ---- the one transaction form, in bank mode ---- */
+let F = null, MODE = 'form'; // MODE: form | hide
+const fld = (id, label, ctl, help = '', err = '') => `<div class="field"><label for="${id}">${esc(label)}</label>${ctl}${help ? `<span class="help">${help}</span>` : ''}${err ? `<span class="err" role="alert">${ico('warn')}<span>${esc(err)}</span></span>` : ''}</div>`;
+// "Bank said" hint = an option of the shared field. v = bank value text; shown only while the row has that stored change.
+const bankSaid = (key, val, f) => key in F.row.bank ? `<div class="bank"><span>${ico('info')} ${t('bank_said', { v: bidi(esc(val)) })}</span><button class="btn btn-ghost" type="button" data-reset="${key}" aria-label="${esc(t('reset_x', { f }))}">${ico('undo')}${t('reset')}</button></div>` : '';
+function open(id) {
+  const r = R.find(x => x.id === id);
+  if (r.manual) return toast(t('manual_row'));
+  F = { row: r, kind: r.kind, acc: r.acc, rate: r.rate ?? '', desc: r.desc, cat: r.cat, note: r.note, tags: new Set(r.tags), err: '', fail: false };
+  MODE = 'form'; draw(); $('#dlg').showModal();
+}
+const sel = (id, opts, v) => `<select class="input" id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+function bankText(key) { // the original value as text, "Bank said" for the description falls back to the merchant name
+  const r = F.row, b = r.bank;
+  if (key === 'kind') return kname(b.kind);
+  if (key === 'acc') return ACC[b.acc];
+  if (key === 'rate') return '@ ' + Number(b.rate).toFixed(2) + ' · ' + t(b.rsrc === 'manual' ? 'rate_hand' : 'rate_api');
+  return b.desc || (r.m ? mname(r.m) : r.raw);   // description: original, else what the row showed before
+}
+function draw() {
+  const r = F.row, ar = lang === 'ar', dlg = $('#dlg');
+  if (MODE === 'hide') {
+    dlg.innerHTML = `<div class="dlg-h"><h2 id="dlg-title" style="margin:0;font-size:18px">${t('hide_q')}</h2><button class="icon-btn" type="button" data-x aria-label="${t('close')}">${ico('x')}</button></div>
+     <div class="dlg-b stack">${F.fail ? `<div class="notice err" role="alert">${ico('warn')}<p class="grow" style="margin:0">${t('fail_h')}</p></div>` : ''}
+     <p style="margin:0">${t('hide_b')}</p><p class="muted" style="margin:0">${bidi(money(r.amt, r.cur))} · ${esc(label(r))}</p>
+     <div class="dlg-f"><button class="btn btn-secondary" type="button" id="back">${t('cancel')}</button><button class="btn btn-primary" type="button" id="hide-yes">${t('hide_yes')}</button></div></div>`;
+    return $('#back').focus();
+  }
+  const foreign = r.cur !== 'EGP', pend = foreign && F.rate === '';
+  const kinds = Object.keys(D.en.k).map(k => [k, kname(k)]);
+  const mrows = r.m ? R.filter(x => x.m === r.m && !x.manual).length : 0;
+  dlg.innerHTML = `<div class="dlg-h"><h2 id="dlg-title" style="margin:0;font-size:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${t('edit')}${edited(r) ? `<span class="chip gold">${t('edited')}</span>` : ''}${r.hidden ? `<span class="chip">${ico('eyeoff')}${t('hiddenchip')}</span>` : ''}</h2><button class="icon-btn" type="button" data-x aria-label="${t('close')}">${ico('x')}</button></div>
+  <form class="dlg-b stack" id="frm" novalidate>
+   ${r.hidden ? `<div class="notice info" role="note">${ico('info')}<p class="grow" style="margin:0">${t('hid_n')}</p></div>` : ''}
+   ${F.fail ? `<div class="notice err" role="alert">${ico('warn')}<p class="grow" style="margin:0">${t('fail')}</p></div>` : ''}
+   <div class="locked"><div class="lh">${ico('lock')}<span><b>${t('lk_h')}.</b> ${t('lk_b')}</span></div>
+    <div class="kv"><div><span class="k">${t('amount')}</span><span class="mono">${bidi(Number(r.amt).toFixed(2))}</span></div><div><span class="k">${t('currency')}</span><span>${bidi(r.cur)}</span></div><div><span class="k">${t('date')}</span><span class="mono">${bidi(r.date)}</span></div></div></div>
+   ${fld('f-kind', t('kind'), sel('f-kind', kinds, F.kind), bankSaid('kind', bankText('kind'), t('kind')))}
+   ${fld('f-acc', t('account'), sel('f-acc', Object.entries(ACC), F.acc), bankSaid('acc', r.bank.acc ? bankText('acc') : '', t('account')))}
+   ${foreign ? fld('f-rate', t('rate', { c: r.cur }), `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><input class="input" style="flex:1;min-width:140px" id="f-rate" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="0.00" value="${esc(F.rate)}"><span aria-live="polite">${pend ? `<span class="chip warn">${ico('info')}${t('rate_pend')}</span>` : `<span class="chip">${t(F.rate == r.rate ? (r.rsrc === 'manual' ? 'rate_hand' : 'rate_api') : 'rate_hand')}</span>`}</span></div>`, '', '') + bankSaid('rate', r.bank.rate != null ? bankText('rate') : '', t('rate', { c: r.cur })) : ''}
+   ${fld('f-desc', t('desc'), `<input class="input" id="f-desc" maxlength="120" autocomplete="off" placeholder="${esc(r.m ? mname(r.m) : r.raw)}" value="${esc(F.desc)}" aria-describedby="f-desc-h">`, esc(t('desc_h'))) .replace('<span class="help">', '<span class="help" id="f-desc-h">')}
+   ${bankSaid('desc', bankText('desc'), t('desc'))}
+   <div class="field"><span class="lbl">${t('merchant')}</span>
+    <div class="mline"><span>${r.m ? `<b>${esc(ar ? MER[r.m].ar : mname(r.m))}</b>` : `<span class="muted">${t('no_merch')}</span>`}${r.m ? `<br><span class="small muted">${bidi(esc(MER[r.m].desc))}</span>` : ''}</span>
+     ${r.m ? `<button class="btn btn-secondary" type="button" id="rename" aria-label="${esc(t('rename_x', { n: mname(r.m) }))}">${ico('edit')}${t('rename')}</button>` : ''}</div>
+    <span class="help">${r.m ? (F.desc ? t('list_shows') + ' ' : '') + t('rows_n', { n: mrows }) : t('no_merch_h')}</span></div>
+   ${fld('f-cat', t('cat'), sel('f-cat', Object.entries(D[lang].cats), F.cat))}
+   <fieldset class="tagbox"><legend>${t('tags')}</legend><div class="tgpick">${['w','f','tr'].map(g => `<button type="button" class="tgb" data-tag="${g}" aria-pressed="${F.tags.has(g)}">${ico('tag')}${D[lang].tg[g]}</button>`).join('')}</div></fieldset>
+   ${fld('f-note', t('note'), `<textarea class="input" id="f-note">${esc(F.note)}</textarea>`)}
+   <div class="dlg-f">
+    ${r.hidden ? `<button class="btn btn-secondary" type="button" id="unhide">${ico('eye')}${t('unhide')}</button>` : `<button class="btn btn-secondary" type="button" id="hide">${ico('eyeoff')}${t('hide')}</button>`}
+    <button class="btn btn-secondary" type="button" data-x>${t('cancel')}</button>
+    <button class="btn btn-primary" type="submit">${t('save')}</button>
+   </div>
+   <label class="small muted" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="simfail" ${FAIL ? 'checked' : ''}> ${t('sim_fail')} <span class="small">(prototype only)</span></label>
+  </form>`;
+}
+function readForm() { // keep typed values across redraws
+  if (!$('#f-kind')) return;
+  F.kind = $('#f-kind').value; F.acc = $('#f-acc').value; F.cat = $('#f-cat').value; F.desc = $('#f-desc').value; F.note = $('#f-note').value;
+  if ($('#f-rate')) F.rate = $('#f-rate').value;
+}
+function save() {
+  readForm();
+  const r = F.row;
+  if (FAIL) { F.fail = true; return draw(); }
+  const chg = (key, old, now) => { // first change stores the bank value; changing back to it removes it
+    if (String(old ?? '') === String(now ?? '')) return;
+    if (key in r.bank) { if (String(r.bank[key] ?? '') === String(now ?? '')) delete r.bank[key]; }
+    else if (!(key === 'rate' && old == null)) r.bank[key] = old;   // pending -> first value is NOT an edit
+    if (key === 'rate' && old != null && !('rate' in r.bank)) {}
+  };
+  chg('kind', r.kind, F.kind); chg('acc', r.acc, F.acc); chg('desc', r.desc, F.desc.trim());
+  if (r.cur !== 'EGP') { const nr = F.rate === '' ? null : Number(F.rate); if (r.rate != null && nr != null && nr !== r.rate && !('rate' in r.bank)) { r.bank.rate = r.rate; r.bank.rsrc = r.rsrc; } if (nr != null && 'rate' in r.bank && nr === r.bank.rate) { delete r.bank.rate; delete r.bank.rsrc; } if (nr !== r.rate) r.rsrc = 'manual'; r.rate = nr; }
+  Object.assign(r, { kind: F.kind, acc: F.acc, desc: F.desc.trim(), cat: F.cat, note: F.note, tags: [...F.tags] });
+  $('#dlg').close(); toast(t('saved')); drawList();
+}
+$('#dlg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !F) return;
+  if (b.hasAttribute('data-x')) return $('#dlg').close();
+  if (b.dataset.tag) { readForm(); F.tags.has(b.dataset.tag) ? F.tags.delete(b.dataset.tag) : F.tags.add(b.dataset.tag); return draw(); }
+  if (b.dataset.reset) { readForm(); const k = b.dataset.reset, bk = F.row.bank; // reset puts the bank value back in the field; Save stores it
+    if (k === 'kind') F.kind = bk.kind; if (k === 'acc') F.acc = bk.acc; if (k === 'rate') F.rate = bk.rate; if (k === 'desc') F.desc = bk.desc || '';
+    return draw(); }
+  if (b.id === 'hide') { readForm(); MODE = 'hide'; return draw(); }
+  if (b.id === 'back') { MODE = 'form'; return draw(); }
+  if (b.id === 'hide-yes') { if (FAIL) { F.fail = true; return draw(); } F.row.hidden = true; $('#dlg').close(); toast(t('hidden_t')); return drawList(); }
+  if (b.id === 'unhide') { F.row.hidden = false; $('#dlg').close(); toast(t('unhid_t')); return drawList(); }
+  if (b.id === 'rename') { readForm(); return openMerchant(F.row.m); }
+});
+$('#dlg').addEventListener('submit', e => { e.preventDefault(); save(); });
+$('#dlg').addEventListener('change', e => { if (e.target.id === 'simfail') FAIL = e.target.checked; });
+$('#dlg').addEventListener('input', e => { if (e.target.id === 'f-rate') { readForm(); const p = e.target.selectionStart; draw(); const n = $('#f-rate'); n.focus(); n.setSelectionRange(p, p); } });
+
+/* ---- the ONE shared merchant dialog (185); here opened without the app-domain field ---- */
+function openMerchant(mid, err = '') {
+  const d = MER[mid], cur = DISP[mid] || '', nm = lang === 'ar' ? d.ar : d.n, dlg = $('#dlg');
+  const n = R.filter(x => x.m === mid && !x.manual).length;
+  dlg.innerHTML = `<div class="dlg-h"><h2 id="dlg-title" style="margin:0;font-size:18px">${t('mr_t')}</h2><button class="icon-btn" type="button" data-mx aria-label="${t('close')}">${ico('x')}</button></div>
+  <form class="dlg-b stack" id="mfrm" novalidate>
+   ${fld('m-name', t('mr_name'), `<input class="input" id="m-name" maxlength="400" autocomplete="off" placeholder="${esc(d.desc)}" value="${esc(cur)}" ${err ? 'aria-invalid="true"' : ''}>`, `${esc(t('mr_h'))} (${esc(t('rows_n', { n }))})`, err)}
+   <div class="bank"><span>${ico('info')} ${t('mr_bank', { n: bidi(esc(d.desc)) })}</span><button class="btn btn-ghost" type="button" id="m-reset">${ico('undo')}${t('mr_reset')}</button></div>
+   <div class="dlg-f"><button class="btn btn-secondary" type="button" id="m-cancel">${t('cancel')}</button><button class="btn btn-primary" type="submit">${t('mr_save')}</button></div>
+  </form>`;
+  $('#m-name').focus();
+  $('#m-reset').onclick = () => { $('#m-name').value = ''; $('#m-name').focus(); };
+  $('#m-cancel').onclick = $('[data-mx]').onclick = () => { MODE = 'form'; draw(); };   // back to the transaction form
+  $('#mfrm').onsubmit = e => { e.preventDefault(); const v = $('#m-name').value.trim();
+    if ([...v].length > 80) return openMerchant(mid, t('mr_err'));
+    DISP[mid] = v || null; toast(t('mr_done')); drawList(); MODE = 'form'; draw(); };
+}
+
+function toast(m) { const el = $('#toast'); el.textContent = m; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3500); }
+document.addEventListener('click', e => {
+  const f = e.target.closest('[data-f]'); if (f) { FILTER = f.dataset.f; return drawList(); }
+  const r = e.target.closest('[data-r]'); if (r) return open(+r.dataset.r);
+  const j = e.target.closest('[data-j]'); if (j) { FILTER = j.dataset.j === '9' ? 'hidden' : 'all'; drawList(); if (j.dataset.j !== '9') open(+j.dataset.j); }
+});
+function setLang() { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; drawList(); if ($('#dlg').open && F) draw(); }
+$('#lang').onclick = () => { lang = lang === 'en' ? 'ar' : 'en'; setLang(); };
+$('#theme').onclick = () => { const d = document.documentElement; d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark'; };
+$('#dlg').addEventListener('close', () => { MODE = 'form'; });
+setLang();
+</script>
+</body>
+</html>

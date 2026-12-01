@@ -1,17 +1,20 @@
 // Add, edit and delete a manual transaction of any kind in the shared #dlg. open({ id }) edits; no id adds (cash expense by default).
+// An SMS row opens in bank mode: amount, date, currency locked; "Bank said" + reset per edited field; merchant rename; hide / unhide.
 import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
-import { money, cairoToday, cairoNoon } from '../format.js';
-import { bidi, openDialog, dialogShell, field, errorBanner, toast, dataChanged, segmented, tagToggles } from '../ui.js';
+import { money, cairoToday, cairoNoon, date, rate as fmtRate } from '../format.js';
+import { bidi, openDialog, dialogShell, field, errorBanner, toast, dataChanged, segmented, tagToggles, chip } from '../ui.js';
 import { combobox } from '../combobox.js';
 import { confirmDelete } from './confirm-delete.js';
-import { load, pickable, userCategories, merchantName, category } from '../data.js';
+import { open as openMerchant } from './merchant-edit.js';
+import { bankRecord } from './edit-calc.js';
+import { load, pickable, userCategories, merchantName, category, rowLabel } from '../data.js';
 
 const T = {
   en: { add: 'Add transaction', edit: 'Edit transaction', kind: 'Type', acct: 'Account', cash: 'Cash', cur: 'Currency', other: 'Other', code: 'Currency code (3 letters)',
     amount: 'Amount ({c})', date: 'Date', rate: 'EGP per 1 {c}', what: 'Where or what', what_h: 'For example, Corner shop or Taxi.',
-    merch: 'Merchant (optional)', no_merch: 'No merchant', merch_h: 'Pick a saved merchant to use its name as the title. New merchants are not created here.',
+    merch: 'Merchant (optional)', no_merch: 'No merchant', merch_h: 'Pick a saved merchant. Its name is the title unless you add a description. New merchants are not created here.',
     cat: 'Category', cat_opt: 'Category (optional)', cat_def: 'Default for this type', tags: 'Tags (optional)', note: 'Note (optional)',
     k_charge: 'Expense', k_refund: 'Refund', k_cash_expense: 'Cash expense', k_salary: 'Salary', k_xfer_in: 'Transfer in', k_xfer_out: 'Transfer out', k_atm: 'ATM withdrawal', k_card_payment: 'Card repayment',
     h_charge: 'Counts as an expense.', h_refund: 'Reduces your expenses.', h_cash_expense: 'Paid in cash. Counts as an expense.', h_salary: 'Money in. Counts as salary.',
@@ -29,10 +32,18 @@ const T = {
     added: 'Added. {t} {a}.', added_p: 'Added. {t} {a}. Waiting for a rate.', updated: 'Updated.', tags_saved: 'Tags saved.',
     del_q: 'Delete this transaction?', del_b: 'It will no longer count in your totals. This can’t be undone.', del_yes: 'Delete transaction', deleted: 'Deleted. {t} {a}.',
     fail: 'Couldn’t save. Nothing was changed. Try again.', fail_del: 'Couldn’t delete. Nothing was changed. Try again.', gone: 'This transaction can’t be changed any more.',
-    tag_fail: 'Saved, but the tags were not saved. The transaction is in your list. Try the tags again.' },
+    tag_fail: 'Saved, but the tags were not saved. The transaction is in your list. Try the tags again.',
+    k_declined: 'Declined', h_declined: 'Declined by the bank. Not an expense.', no_acct: 'No account', desc_n: 'Description', rate_n: 'Rate', amt_l: 'Amount',
+    bank_h: 'From your bank SMS. Amount, date and currency can’t be changed.', desc_row: 'Description (this row only)',
+    desc_h: 'Shown as the title of this row instead of the merchant name. Leave empty to use the merchant name.', merch_all: 'Merchant (all its rows)', no_merch_line: 'No merchant',
+    rename: 'Rename', rename_x: 'Rename merchant {n}', merch_count: 'Transactions of this merchant: {n}', merch_desc: 'The list shows your description for this row.',
+    merch_none_h: 'No merchant matched this message. Use the description to name this row.', hide: 'Hide', unhide: 'Unhide',
+    hidden_n: 'This transaction is hidden. It is not in any list or total.', hide_q: 'Hide this transaction?',
+    hide_b: 'It leaves every list, chart and total. It is not deleted, and a new sync will not bring it back. Find it under Transactions, Hidden.',
+    hide_yes: 'Hide transaction', hidden_t: 'Hidden. Find it under Transactions, Hidden.', unhidden: 'Unhidden. It counts again.', fail_hide: 'Couldn’t hide. Nothing was changed. Try again.', fail_unhide: 'Couldn’t unhide. Nothing was changed. Try again.' },
   ar: { add: 'إضافة معاملة', edit: 'تعديل معاملة', kind: 'النوع', acct: 'الحساب', cash: 'نقدي', cur: 'العملة', other: 'أخرى', code: 'رمز العملة (3 أحرف)',
     amount: 'المبلغ ({c})', date: 'التاريخ', rate: 'جنيه لكل 1 {c}', what: 'أين أو ماذا', what_h: 'مثلًا: بقالة الحي أو تاكسي.',
-    merch: 'التاجر (اختياري)', no_merch: 'بدون تاجر', merch_h: 'اختر تاجرًا محفوظًا ليصبح اسمه العنوان. لا تُنشأ تجار جدد هنا.',
+    merch: 'التاجر (اختياري)', no_merch: 'بدون تاجر', merch_h: 'اختر تاجرًا محفوظًا. اسمه هو العنوان ما لم تضف وصفًا. لا تُنشأ تجار جدد هنا.',
     cat: 'التصنيف', cat_opt: 'التصنيف (اختياري)', cat_def: 'الافتراضي لهذا النوع', tags: 'الوسوم (اختياري)', note: 'ملاحظة (اختياري)',
     k_charge: 'مصروف', k_refund: 'استرداد', k_cash_expense: 'مصروف نقدي', k_salary: 'راتب', k_xfer_in: 'تحويل وارد', k_xfer_out: 'تحويل صادر', k_atm: 'سحب من ATM', k_card_payment: 'سداد بطاقة',
     h_charge: 'يُحسب كمصروف.', h_refund: 'يقلل مصروفاتك.', h_cash_expense: 'مدفوع نقدًا. يُحسب كمصروف.', h_salary: 'مال وارد. يُحسب كراتب.',
@@ -50,7 +61,15 @@ const T = {
     added: 'تمت الإضافة. {t} {a}.', added_p: 'تمت الإضافة. {t} {a}. بانتظار السعر.', updated: 'تم التحديث.', tags_saved: 'تم حفظ الوسوم.',
     del_q: 'حذف هذه المعاملة؟', del_b: 'لن تُحسب بعد الآن ضمن إجمالياتك. لا يمكن التراجع عن ذلك.', del_yes: 'حذف المعاملة', deleted: 'تم الحذف. {t} {a}.',
     fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.', fail_del: 'تعذّر الحذف. لم يتغير شيء. حاول مرة أخرى.', gone: 'لم يعد بالإمكان تعديل هذه المعاملة.',
-    tag_fail: 'تم الحفظ، لكن لم تُحفظ الوسوم. المعاملة موجودة في قائمتك. جرّب حفظ الوسوم مرة أخرى.' },
+    tag_fail: 'تم الحفظ، لكن لم تُحفظ الوسوم. المعاملة موجودة في قائمتك. جرّب حفظ الوسوم مرة أخرى.',
+    k_declined: 'مرفوضة', h_declined: 'رفضها البنك. ليست مصروفًا.', no_acct: 'بدون حساب', desc_n: 'الوصف', rate_n: 'السعر', amt_l: 'المبلغ',
+    bank_h: 'من رسالة البنك. لا يمكن تغيير المبلغ والتاريخ والعملة.', desc_row: 'الوصف (هذه المعاملة فقط)',
+    desc_h: 'يظهر كعنوان لهذا الصف بدل اسم التاجر. اتركه فارغًا لاستخدام اسم التاجر.', merch_all: 'التاجر (كل معاملاته)', no_merch_line: 'بدون تاجر',
+    rename: 'إعادة تسمية', rename_x: 'إعادة تسمية التاجر {n}', merch_count: 'معاملات هذا التاجر: {n}', merch_desc: 'تعرض القائمة وصفك لهذا الصف.',
+    merch_none_h: 'لم يُطابق أي تاجر هذه الرسالة. استخدم الوصف لتسمية هذا الصف.', hide: 'إخفاء', unhide: 'إظهار',
+    hidden_n: 'هذه المعاملة مخفية. ليست في أي قائمة أو إجمالي.', hide_q: 'إخفاء هذه المعاملة؟',
+    hide_b: 'ستختفي من كل القوائم والرسوم والإجماليات. لن تُحذف، ولن تعيدها مزامنة جديدة. ستجدها في المعاملات، ثم المخفية.',
+    hide_yes: 'إخفاء المعاملة', hidden_t: 'تم الإخفاء. ستجدها في المعاملات، ثم المخفية.', unhidden: 'تم الإظهار. تُحسب مرة أخرى.', fail_hide: 'تعذّر الإخفاء. لم يتغير شيء. حاول مرة أخرى.', fail_unhide: 'تعذّر الإظهار. لم يتغير شيء. حاول مرة أخرى.' },
 };
 const tr = (k, v) => t(T, k, v);
 const dlg = () => document.getElementById('dlg');
@@ -58,13 +77,14 @@ const cairoDate = ts => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cai
 const AMOUNT = /^\d+(\.\d{1,2})?$/, RATE = /^\d+(\.\d{1,8})?$/;
 const KINDS = ['charge', 'refund', 'cash_expense', 'salary', 'xfer_in', 'xfer_out', 'atm', 'card_payment'];
 const SPENDING = ['charge', 'refund', 'cash_expense'];
+const BANK_KINDS = [...KINDS.filter(k => k !== 'cash_expense'), 'declined']; // an SMS row is never a cash expense
 const clean = s => s.replace(/,/g, '').trim();
 const catOpt = c => ({ value: c.id, label: c.name, labelAr: c.name_ar || c.name, icon: c.icon, color: c.color, colorHex: c.color_hex });
 
 async function fetchRow(id) {
   const { data, error } = await db.from('transactions')
-    .select('id, source, occurred_at, amount, description, category_override, note, kind, currency, account_id, merchant_id, fx_rate, fx_source').eq('id', id).maybeSingle();
-  if (error || !data || data.source !== 'manual') throw new Error(error?.message || tr('gone'));
+    .select('id, source, occurred_at, amount, description, category_override, note, kind, currency, account_id, merchant_id, fx_rate, fx_source, bank_values, hidden').eq('id', id).maybeSingle();
+  if (error || !data || !['manual', 'sms'].includes(data.source)) throw new Error(error?.message || tr('gone'));
   const { data: tg, error: e2 } = await db.from('transaction_tags').select('tag_id').eq('transaction_id', id);
   if (e2) throw new Error(e2.message);
   return { ...data, tag_ids: tg.map(x => x.tag_id) };
@@ -93,6 +113,9 @@ export async function open({ id, retry, prefill } = {}) {
   }
   const { accounts, categories, merchants } = await load();
   const l = lang(), today = cairoToday();
+  const bank = row?.source === 'sms', bv = (bank && row.bank_values) || {};
+  let count = null; // rows of this merchant, for the Rename help line; a failed read just hides it
+  if (bank && row.merchant_id) ({ count } = await db.from('transactions').select('id', { count: 'exact', head: true }).eq('merchant_id', row.merchant_id));
   const saved = new Set(row?.tag_ids ?? []);
   let want = new Set(retry?.tags ?? saved);
 
@@ -100,7 +123,7 @@ export async function open({ id, retry, prefill } = {}) {
   const note1 = h('div', { class: 'help', role: 'status', 'aria-live': 'polite' });
   const kindHelp = h('span', { class: 'help' });
   const kind = combobox({ label: tr('kind'), placeholder: tr('choose'), value: row?.kind ?? 'cash_expense',
-    options: KINDS.map(k => ({ value: k, label: tr(`k_${k}`), labelAr: tr(`k_${k}`) })),
+    options: (bank ? BANK_KINDS : KINDS).map(k => ({ value: k, label: tr(`k_${k}`), labelAr: tr(`k_${k}`) })),
     onChange: k => {
       kind.trigger.removeAttribute('aria-invalid'); paintKind(); paintCat();
       if (k === 'cash_expense' && acct.value !== 'cash') { acct.value = 'cash'; note1.textContent = tr('p_cash'); }
@@ -109,8 +132,8 @@ export async function open({ id, retry, prefill } = {}) {
     } });
   kind.trigger.id = 'c-kind';
   const acct = combobox({ label: tr('acct'), placeholder: tr('choose'),
-    value: row ? (row.account_id ?? 'cash') : 'cash',
-    options: [...accounts.map(a => ({ value: a.id, label: a.label || a.id, labelAr: a.label || a.id })), { value: 'cash', label: tr('cash'), labelAr: tr('cash') }],
+    value: row ? (row.account_id ?? (bank ? null : 'cash')) : 'cash',
+    options: [...accounts.map(a => ({ value: a.id, label: a.label || a.id, labelAr: a.label || a.id })), ...(bank ? [] : [{ value: 'cash', label: tr('cash'), labelAr: tr('cash') }])],
     onChange: a => {
       acct.trigger.removeAttribute('aria-invalid');
       if (a === 'cash' && kind.value !== 'cash_expense') { kind.value = 'cash_expense'; note1.textContent = tr('p_kind'); paintKind(); paintCat(); }
@@ -120,7 +143,9 @@ export async function open({ id, retry, prefill } = {}) {
   acct.trigger.id = 'c-acct';
   const paintKind = () => { kindHelp.textContent = tr(`h_${kind.value}`); };
   paintKind();
-  const fKind = field('c-kind', '', kind, { extra: kindHelp }), fAcct = field('c-acct', '', acct);
+  const acctName = id => (id ? accounts.find(a => a.id === id)?.label || id : tr('no_acct'));
+  const fKind = field('c-kind', '', kind, { extra: kindHelp, bankSaid: 'kind' in bv && { value: tr(`k_${bv.kind}`), name: tr('kind'), same: () => kind.value === bv.kind, onReset: () => { kind.value = bv.kind; paintKind(); paintCat(); } } });
+  const fAcct = field('c-acct', '', acct, { bankSaid: 'account_id' in bv && { value: acctName(bv.account_id), name: tr('acct'), same: () => (acct.value ?? null) === (bv.account_id ?? null), onReset: () => { acct.value = bv.account_id; } } });
 
   // ----- currency, amount, rate -----
   const startCur = row?.currency ?? 'EGP';
@@ -143,7 +168,8 @@ export async function open({ id, retry, prefill } = {}) {
   const rateLive = h('div', { class: 'stack', 'aria-live': 'polite' });
   const rateHelp = h('span', { class: 'help' });
   const rateNote = h('div');
-  const fRate = field('c-rate', '', rate, { extra: rateLive }); fRate.node.prepend(rateLabel); fRate.node.append(rateHelp, rateNote);
+  const fRate = field('c-rate', '', rate, { extra: rateLive,
+    bankSaid: 'fx_rate' in bv && { value: `@ ${fmtRate(bv.fx_rate)} · ${tr(bv.fx_source === 'manual' ? 'by_hand' : 'online')}`, name: tr('rate_n'), same: () => Number(clean(rate.value)) === Number(bv.fx_rate), onReset: () => { rate.value = String(Number(bv.fx_rate)); paintRate(); } } }); fRate.node.prepend(rateLabel); fRate.node.append(rateHelp, rateNote);
   const rateOk = () => { const v = clean(rate.value); return v === '' || (RATE.test(v) && Number(v) > 0); };
   function paintCur() {
     const c = curCode(), foreign = curSel !== 'EGP';
@@ -163,9 +189,14 @@ export async function open({ id, retry, prefill } = {}) {
     rateNote.replaceChildren(...(typed ? [] : [h('div', { class: `notice ${usd ? 'info' : 'warn'}`, role: 'note' }, ico(usd ? 'info' : 'warn'), h('p', { class: 'grow', text: tr(usd ? 'np_usd' : 'np_other', { c }) }))]));
   }
 
+  // Bank rows may leave the category on Automatic whatever their type.
+  const spendKind = () => !bank && SPENDING.includes(kind.value);
+
   // ----- what, merchant, category, tags, note -----
-  const what = h('input', { id: 'c-what', class: 'input', autocomplete: 'off', maxlength: 120, value: row?.description ?? prefill?.what ?? '', 'aria-describedby': 'c-what-h' });
-  const fWhat = field('c-what', tr('what'), what, { help: tr('what_h') });
+  const what = h('input', { id: 'c-what', class: 'input', autocomplete: 'off', maxlength: 120, value: row?.description ?? prefill?.what ?? '', 'aria-describedby': 'c-what-h', ...(bank && { placeholder: merchantName(row.merchant_id) }) });
+  const bankDesc = 'description' in bv && (bv.description ?? merchantName(row.merchant_id));
+  const fWhat = field('c-what', tr(bank ? 'desc_row' : 'what'), what, { help: tr(bank ? 'desc_h' : 'what_h'),
+    bankSaid: bankDesc && { value: bankDesc, name: tr('desc_n'), same: () => (what.value.trim() || null) === (bv.description ?? null), onReset: () => { what.value = bv.description ?? ''; } } });
   const merch = combobox({ label: tr('merch'), value: row?.merchant_id ?? '', placeholder: tr('no_merch'),
     options: [{ value: '', label: tr('no_merch'), labelAr: tr('no_merch') }, ...merchants.map(m => ({ value: m.id, label: merchantName(m.id), labelAr: merchantName(m.id) }))] });
   const fMerch = field('c-merch', '', merch, { help: tr('merch_h') });
@@ -174,8 +205,8 @@ export async function open({ id, retry, prefill } = {}) {
   const fCat = field('c-cat', '', catSlot);
   // Spending kinds need a spending category; flow kinds may leave it empty (the kind's default applies) or take any category.
   function paintCat() {
-    const spend = SPENDING.includes(kind.value), keep = cat ? cat.value : row?.category_override || '';
-    const list = spend ? pickable(userCategories(), row?.category_override) : pickable(categories, row?.category_override);
+    const spend = spendKind(), keep = cat ? cat.value : row?.category_override || '';
+    const list = spend || bank ? pickable(userCategories(), row?.category_override) : pickable(categories, row?.category_override);
     const cur = keep && category(keep) && (list.some(c => c.id === keep) || row?.category_override === keep) ? keep : '';
     const extra = cur && !list.some(c => c.id === cur) ? [category(cur)] : [];
     cat = combobox({ label: tr(spend ? 'cat' : 'cat_opt'), value: spend ? cur || null : cur,
@@ -194,8 +225,26 @@ export async function open({ id, retry, prefill } = {}) {
 
   paintCat(); paintCur();
   const status = h('div', {}, retry && errorBanner(tr('tag_fail')));
+  // Bank mode extras: title + Edited chip, hidden notice, the locked amount/date/currency block, the merchant line with Rename.
+  const kv = ([k, v]) => h('div', {}, h('span', { text: k }), v);
+  const bankHead = bank && h('div', { class: 'stack' },
+    h('p', {}, h('strong', { dir: 'auto', text: rowLabel(row) }), ' ', Object.keys(bv).length > 0 && chip.edited()),
+    row.hidden && h('div', { class: 'notice info', role: 'note' }, ico('info'), h('p', { class: 'grow', text: tr('hidden_n') })),
+    h('div', { class: 'kv' }, ...[[tr('amt_l'), bidi(money(Number(row.amount), row.currency, l))], [tr('date'), bidi(date(row.occurred_at, l, { day: 'numeric', month: 'short', year: 'numeric' }))], [tr('cur'), bidi(row.currency)]].map(kv)),
+    h('p', { class: 'hint' }, ico('info'), h('span', { text: tr('bank_h') })));
+  const merchLine = bank && h('div', { class: 'field' }, h('span', { class: 'lbl', text: tr('merch_all') }),
+    row.merchant_id ? h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', { dir: 'auto', text: merchantName(row.merchant_id) }), h('div', { class: 'raw', text: row.merchant_id })),
+      h('button', { class: 'btn btn-secondary', type: 'button', text: tr('rename'), 'aria-label': tr('rename_x', { n: merchantName(row.merchant_id) }),
+        on: { click: () => openMerchant(row.merchant_id, { count, back: () => queueMicrotask(() => open({ id })) }) } }))
+      : h('span', { class: 'muted', text: tr('no_merch_line') }),
+    h('span', { class: 'help', text: row.merchant_id ? (count != null ? tr('merch_count', { n: count }) : '') : tr('merch_none_h') }),
+    row.merchant_id && row.description && h('span', { class: 'help', text: tr('merch_desc') }));
+  const unhide = async () => {
+    const { data, error } = await db.from('transactions').update({ hidden: false }).eq('id', id).select('id');
+    if (error || !data?.length) { status.replaceChildren(errorBanner(tr('fail_unhide'))); return; }
+    dlg().close(); toast(tr('unhidden')); dataChanged();
+  };
   const save = h('button', { class: 'btn btn-primary', type: 'submit', text: tr(retry ? 'save_tags' : 'save') });
-  const spendKind = () => SPENDING.includes(kind.value);
 
   const form = h('form', { class: 'stack', novalidate: true, on: { submit: async e => {
     e.preventDefault();
@@ -211,27 +260,30 @@ export async function open({ id, retry, prefill } = {}) {
       dlg().close(); toast(tr('tags_saved')); dataChanged(); return;
     }
     const c = curCode(), a = clean(amt.value);
-    const checks = [[kind.trigger, fKind, !!kind.value, 'e_kind'], [acct.trigger, fAcct, !!acct.value, 'e_acct'],
-      ...(curSel === 'OTHER' ? [[code, fCode, /^[A-Z]{3}$/.test(c) && c !== 'EGP', 'e_code']] : []),
-      [amt, fAmt, AMOUNT.test(a) && Number(a) > 0, 'e_amount'],
-      [day, fDay, /^\d{4}-\d{2}-\d{2}$/.test(day.value) && day.value <= today, 'e_date'],
+    const checks = [[kind.trigger, fKind, !!kind.value, 'e_kind'], [acct.trigger, fAcct, bank || !!acct.value, 'e_acct'],
+      ...(bank ? [] : [
+        ...(curSel === 'OTHER' ? [[code, fCode, /^[A-Z]{3}$/.test(c) && c !== 'EGP', 'e_code']] : []),
+        [amt, fAmt, AMOUNT.test(a) && Number(a) > 0, 'e_amount'],
+        [day, fDay, /^\d{4}-\d{2}-\d{2}$/.test(day.value) && day.value <= today, 'e_date']]),
       ...(curSel !== 'EGP' ? [[rate, fRate, rateOk(), 'e_rate']] : []),
-      [what, fWhat, what.value.trim().length > 0 && what.value.trim().length <= 120, 'e_what'],
+      [what, fWhat, what.value.trim().length <= 120 && (bank || what.value.trim().length > 0), 'e_what'],
       [cat.trigger, fCat, !spendKind() || !!cat.value, 'e_cat']];
     const bad = checks.filter(([inp, f, ok, k]) => (f.show(ok ? '' : tr(k), inp), !ok));
     if (bad.length) { bad[0][0].focus(); return; }
 
     const full = { kind: kind.value, account_id: acct.value === 'cash' ? null : acct.value, currency: c, amount: Number(a).toFixed(2),
-      description: what.value.trim(), merchant_id: merch.value || null, category_override: cat.value || null, note: note.value.trim() || null };
+      description: what.value.trim() || null, merchant_id: merch.value || null, category_override: cat.value || null, note: note.value.trim() || null };
     const rv = clean(rate.value), ratePart = c === 'EGP' || !rv ? { fx_rate: null, fx_source: null } : { fx_rate: Number(rv), fx_source: 'manual' };
     const dateChanged = !row || day.value !== cairoDate(row.occurred_at);
+    const rateSame = row && c === row.currency && (ratePart.fx_rate ?? null) === (row.fx_rate == null ? null : Number(row.fx_rate));
     let rec;
     if (!row) {
       rec = { source: 'manual', ...full, occurred_at: cairoNoon(day.value), ...(ratePart.fx_rate != null ? ratePart : {}) };
+    } else if (bank) {
+      rec = bankRecord(full, row, ratePart, rateSame);
     } else {
       rec = Object.fromEntries(Object.entries(full).filter(([k, v]) => (k === 'amount' ? Number(v) !== Number(row.amount) : v !== (row[k] ?? null))));
       if (dateChanged) rec.occurred_at = cairoNoon(day.value);
-      const rateSame = c === row.currency && (ratePart.fx_rate ?? null) === (row.fx_rate == null ? null : Number(row.fx_rate));
       if (!rateSame) Object.assign(rec, ratePart);
     }
     status.replaceChildren(); save.disabled = true;
@@ -247,12 +299,14 @@ export async function open({ id, retry, prefill } = {}) {
     const label = tr(`k_${full.kind}`), pend = c !== 'EGP' && !rv;
     toast(row ? tr('updated') : tr(pend ? 'added_p' : 'added', { t: label, a: money(Number(full.amount), c, l) }));
   } } },
-  retry ? null : note1, retry ? null : fKind.node, retry ? null : fAcct.node,
-  retry ? null : fCur, retry ? null : fCode.node,
-  retry ? null : fAmt.node, retry ? null : fDay.node, retry ? null : fRate.node, retry ? null : fWhat.node, retry ? null : fMerch.node, retry ? null : fCat.node,
+  bank && !retry && bankHead, retry ? null : note1, retry ? null : fKind.node, retry ? null : fAcct.node,
+  retry || bank ? null : fCur, retry || bank ? null : fCode.node,
+  retry || bank ? null : fAmt.node, retry || bank ? null : fDay.node, retry ? null : fRate.node, retry ? null : fWhat.node, retry ? null : bank ? merchLine : fMerch.node, retry ? null : fCat.node,
   tagsNode, retry ? null : fNote.node, status,
   h('div', { class: 'dlg-f' },
-    id && !retry && h('button', { class: 'btn btn-danger', type: 'button', on: { click: () => askDelete(id, row, l) } }, ico('trash'), tr('delete')),
+    bank && !retry && (row.hidden ? h('button', { class: 'btn btn-secondary', type: 'button', text: tr('unhide'), on: { click: unhide } })
+      : h('button', { class: 'btn btn-secondary', type: 'button', text: tr('hide'), on: { click: () => askHide(id, row, l) } })),
+    id && !retry && !bank && h('button', { class: 'btn btn-danger', type: 'button', on: { click: () => askDelete(id, row, l) } }, ico('trash'), tr('delete')),
     h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => dlg().close() }, text: tr('cancel') }), save));
 
   dialogShell(dlg(), tr(id ? 'edit' : 'add'), form);
@@ -264,4 +318,10 @@ function askDelete(id, row, l) {
     done: tr('deleted', { t: tr(`k_${row.kind}`), a: money(Number(row.amount), row.currency, l) }) };
   confirmDelete(id, { L, back: () => open({ id }),
     detail: h('p', { class: 'muted' }, bidi(money(Number(row.amount), row.currency, l)), ` · ${row.description}`) });
+}
+
+function askHide(id, row, l) {
+  const L = { title: tr('hide_q'), body: tr('hide_b'), yes: tr('hide_yes'), cancel: tr('cancel'), fail: tr('fail_hide'), done: tr('hidden_t') };
+  confirmDelete(id, { L, back: () => open({ id }), yesClass: 'btn-primary', act: () => db.from('transactions').update({ hidden: true }).eq('id', id).select('id'),
+    detail: h('p', { class: 'muted' }, bidi(money(Number(row.amount), row.currency, l)), ` · ${rowLabel(row)}`) });
 }

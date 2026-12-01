@@ -425,7 +425,7 @@ def match_statement_rows(a):
     days = 3 if a.get('days') is None else _int(a, 'days', 0, 14)
     core = [dict(zip(('date', 'amount', 'currency'), _row_core(r, n))) for n, r in enumerate(rows)]
     lo, hi = min(c['date'] for c in core) - timedelta(days=days + 1), max(c['date'] for c in core) + timedelta(days=days + 2)
-    existing = supa.get('v_transactions', {'select': 'id,occurred_at,amount,currency', 'account_id': 'eq.' + acc, 'limit': '500', 'order': 'occurred_at.asc',
+    existing = supa.get('transactions', {'select': 'id,occurred_at,amount,currency', 'account_id': 'eq.' + acc, 'limit': '500', 'order': 'occurred_at.asc',
                                            'and': f'(occurred_at.gte.{lo.isoformat()},occurred_at.lt.{hi.isoformat()})'}) or []
     if len(existing) >= 500:  # a cut-off read would show existing rows as "new" and invite duplicates
         raise ToolError('Too many existing transactions in this date range to compare safely. Split the statement into shorter date ranges.')

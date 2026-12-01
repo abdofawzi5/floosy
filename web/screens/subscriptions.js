@@ -3,8 +3,9 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date, cairoToday } from '../format.js';
-import { bidi, dialogShell, field, errorBanner, stateLoading, stateEmpty, stateError, openDialog, toast, dataChanged, logoIcon, disclosure, chip } from '../ui.js';
+import { bidi, stateLoading, stateEmpty, stateError, logoIcon, disclosure, chip } from '../ui.js';
 import { load, category, merchantName, isOn } from '../data.js';
+import { open as openMerchant } from '../dialogs/merchant-edit.js';
 import { open as openTx } from '../dialogs/transaction-detail.js';
 import { groupStats } from './sub-group-calc.js';
 import { mountWatch } from './sub-watch.js';
@@ -17,10 +18,7 @@ const T = {
     empty_b: 'Repeating charges are found automatically after a sync.', month: '/ month', year: '/ year',
     in_days: 'in {n} days', tomorrow: 'tomorrow', today: 'today', all: 'All subscriptions', none_all: 'No subscriptions.',
     edit_x: 'Edit {n}', total: 'Total paid', changes: 'Price changes', txs: 'Transactions', g_empty: 'No transactions yet.', g_empty_b: 'Charges appear here after the next sync.',
-    g_fail: 'Could not load the transactions.', edit_t: 'Edit subscription', f_name: 'Name', f_name_h: 'Leave empty to show the original name.',
-    f_dom: 'App domain', f_dom_h: 'For example example.com. Leave empty for no logo.', logo_h: 'The logo appears after the next Mac sync. Until then the category icon shows.',
-    save: 'Save', cancel: 'Cancel', saved: 'Saved', e_name: 'Name can be at most 80 characters.',
-    e_dom: 'Enter a domain such as example.com, without https:// or a path.', e_dom_len: 'Domain can be at most 253 characters.', fail: 'Couldn’t save. Nothing was changed. Try again.' },
+    g_fail: 'Could not load the transactions.', edit_t: 'Edit subscription', saved: 'Saved' },
   ar: { title: 'الاشتراكات', cost: 'التكلفة الشهرية', cost_h: 'الخطط السنوية تُحتسب بجزء من اثني عشر. لا تُجمع العملات معًا.', no_cost: 'لا توجد اشتراكات نشطة.',
     attn: 'تحتاج إلى انتباه', inc: 'زيادات الأسعار', d7: 'تتجدد خلال 7 أيام', d30: 'تتجدد خلال 30 يومًا',
     stopped: 'يبدو أنه متوقف', failing: 'فشل (مرفوض)', none_attn: 'لا شيء يحتاج إلى انتباه.', none_inc: 'لا تغييرات في الأسعار.',
@@ -28,10 +26,7 @@ const T = {
     empty_b: 'تُكتشف الرسوم المتكررة تلقائيًا بعد المزامنة.', month: '/ شهريًا', year: '/ سنويًا',
     in_days: 'بعد {n} يومًا', tomorrow: 'غدًا', today: 'اليوم', all: 'كل الاشتراكات', none_all: 'لا توجد اشتراكات.',
     edit_x: 'تعديل {n}', total: 'إجمالي المدفوع', changes: 'تغييرات السعر', txs: 'المعاملات', g_empty: 'لا توجد معاملات بعد.', g_empty_b: 'تظهر الرسوم هنا بعد المزامنة التالية.',
-    g_fail: 'تعذّر تحميل المعاملات.', edit_t: 'تعديل الاشتراك', f_name: 'الاسم', f_name_h: 'اتركه فارغًا لعرض الاسم الأصلي.',
-    f_dom: 'نطاق التطبيق', f_dom_h: 'مثل example.com. اتركه فارغًا لعدم عرض شعار.', logo_h: 'يظهر الشعار بعد المزامنة التالية على الماك. حتى ذلك الحين تظهر أيقونة الفئة.',
-    save: 'حفظ', cancel: 'إلغاء', saved: 'تم الحفظ', e_name: 'الاسم لا يزيد على 80 حرفًا.',
-    e_dom: 'أدخل نطاقًا مثل example.com، بدون https:// أو مسار.', e_dom_len: 'النطاق لا يزيد على 253 حرفًا.', fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.' },
+    g_fail: 'تعذّر تحميل المعاملات.', edit_t: 'تعديل الاشتراك', saved: 'تم الحفظ' },
 };
 const tr = (k, v) => t(T, k, v);
 const STOPPED = 'Probably stopped', FAILING = 'Failing (declined)';
@@ -58,8 +53,6 @@ const when = (d, today) => { const n = dayDiff(d, today); return n <= 0 ? tr('to
 
 let meta = new Map(); // merchant id -> { app_domain, logo_data, category_id }, set per render
 const openIds = new Set(); // expanded merchants survive the re-render after an edit
-const DOMAIN = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/; // same as migration 010
-const dlg = () => document.getElementById('dlg');
 
 async function loadPanel(panel, mid) {
   stateLoading(panel, { rows: 3 });
@@ -74,40 +67,8 @@ async function loadPanel(panel, mid) {
       ...history.map(x => h('li', {}, amt(x.from, x.currency), ' → ', amt(x.to, x.currency), h('span', { class: 'muted', text: date(x.at.slice(0, 10), lang()) }))))),
     h('div', {}, h('h3', { text: tr('txs') }), h('ul', { class: 'gtxs' }, ...data.map(x => h('li', {},
       h('button', { class: 'gtx', type: 'button', on: { click: () => openTx(x.id) } },
-        h('span', { class: 'd', text: date(x.occurred_at.slice(0, 10), lang()) }), x.kind === 'declined' && chip.declined(),
+        h('span', { class: 'd', text: date(x.occurred_at.slice(0, 10), lang()) }), x.kind === 'declined' && chip.declined(), x.edited && chip.edited(),
         h('span', { class: 'a' }, amt(x.amount, x.currency)), ico('chev', 'flip')))))));
-}
-
-function editDialog(mid) {
-  const m = meta.get(mid) || {}, orig = merchantName(mid) !== mid ? merchantName(mid) : '';
-  const text = (id, label, help, attrs, val) => {
-    const input = h('input', { class: 'input', id, type: 'text', value: val || '', 'aria-describedby': `${id}-h`, ...attrs });
-    return { input, ...field(id, label, input, { help }) };
-  };
-  const fn = text('sb-name', tr('f_name'), tr('f_name_h'), { maxlength: 400 }, orig);
-  const fd = text('sb-dom', tr('f_dom'), tr('f_dom_h'), { maxlength: 400, dir: 'ltr', inputmode: 'url', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' }, m.app_domain);
-  const status = h('div');
-  const bad = (f, msg) => f.show(msg);
-  const save = h('button', { class: 'btn btn-primary', type: 'submit', text: tr('save') });
-  const form = h('form', { class: 'stack', novalidate: true, on: { submit: async e => {
-    e.preventDefault();
-    for (const f of [fn, fd]) f.show('');
-    status.replaceChildren();
-    const display_name = fn.input.value.trim() || null, app_domain = fd.input.value.trim().toLowerCase() || null;
-    if (display_name && ([...display_name].length > 80 || /[\u0000-\u001F\u007F-\u009F]/.test(display_name))) return (bad(fn, tr('e_name')), fn.input.focus());
-    if (app_domain && app_domain.length > 253) return (bad(fd, tr('e_dom_len')), fd.input.focus());
-    if (app_domain && !DOMAIN.test(app_domain)) return (bad(fd, tr('e_dom')), fd.input.focus());
-    save.disabled = true;
-    const { error } = await db.from('merchants').update({ display_name, app_domain }).eq('id', mid);
-    save.disabled = false;
-    if (error) return status.replaceChildren(errorBanner(error.message || tr('fail')));
-    dlg().close(); toast(tr('saved')); dataChanged();
-  } } },
-  h('p', { class: 'raw', dir: 'ltr', text: mid }), fn.node, fd.node,
-  h('p', { class: 'hint' }, ico('info'), h('span', { text: tr('logo_h') })), status,
-  h('div', { class: 'dlg-f' }, h('button', { class: 'btn btn-secondary', type: 'button', text: tr('cancel'), on: { click: () => dlg().close() } }), save));
-  dialogShell(dlg(), tr('edit_t'), form);
-  openDialog(dlg());
 }
 
 // The one row component: every section calls it, so each subscription can be expanded and edited.
@@ -126,7 +87,7 @@ function line(r, chipEl) {
     o ? openIds.add(mid) : openIds.delete(mid);
     if (o && !loaded) { loaded = true; loadPanel(panel, mid); }
   } });
-  const edit = h('button', { class: 'icon-btn sub2-edit', type: 'button', 'aria-label': tr('edit_x', { n: name }), on: { click: () => editDialog(mid) } }, ico('edit'));
+  const edit = h('button', { class: 'icon-btn sub2-edit', type: 'button', 'aria-label': tr('edit_x', { n: name }), on: { click: () => openMerchant(mid, { domain: true, appDomain: m.app_domain, title: tr('edit_t'), toast: tr('saved') }) } }, ico('edit'));
   return h('div', { class: 'sub2w' }, h('div', { class: 'sub2' }, main, edit), panel);
 }
 const section = (title, rows, none) => h('section', { class: 'card' }, h('h2', { text: title }), rows.length ? rows : h('p', { class: 'muted', text: none }));

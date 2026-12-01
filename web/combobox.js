@@ -144,7 +144,7 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
     if (o.disabled) return;
     const changed = o.value !== cur;
     cur = o.value; paintTrigger(); close(true);
-    if (changed) onChange?.(cur);
+    if (changed) { onChange?.(cur); trigger.dispatchEvent(new Event('change', { bubbles: true })); } // lets a wrapping field (bank-said hint) follow the value
   }
   const move = i => { if (i >= 0) { hi = i; paintHi(); } };
 

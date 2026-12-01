@@ -1208,3 +1208,118 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: diagnosed two 403s (ClipBook link preview used up the token); owner signed in with a pasted link.
 - Result: session saved, authenticated read OK.
 - Next: MCP live runs unblocked; optionally sign out other sessions.
+
+## 2026-11-30 14:58 — manager — 039 deploy to Vercel
+- Did: added web/vercel.json (headers) and web/.vercelignore; deployed web/ with the Vercel CLI (first try refused: team paused for Fluid Active CPU from another project; owner fixed).
+- Result: live at https://floosy-tau.vercel.app; headers and file exclusions checked with curl; sign-in page loads.
+- Next: owner sets Supabase Auth Site URL and Redirect URLs, then logs in on the live URL.
+
+## 2026-11-30 20:39 — manager — 039 auth URLs
+- Did: confirmed web sends emailRedirectTo=location.origin; owner set Site URL and Redirect URLs in Supabase.
+- Result: an email sent before the change fell back to localhost:3000; new emails should follow the origin.
+- Next: owner live login on Vercel and localhost.
+
+## 2026-11-30 21:04 — planner — edit any transaction
+- Did: planned tasks 176-184 (design, migration 020 with bank_values + hidden, live tests, security review, apply, web form, web chip + hidden list, web review, verify).
+- Result: task files in .claude/tasks/176-184; ingest() not changed by design.
+- Next: 176 designer; user approval before 177.
+
+## 2026-11-30 21:18 — planner — edit any transaction (revised)
+- Did: applied user decisions: Edited = kind/account/rate/note only; merchant edit = rename merchant everywhere via display_name. Dropped per-row description. Added 185 (shared merchant dialog, moved from subscriptions.js).
+- Result: 176-184 updated, 185 new; no ingest()/RLS change needed for rename (merchants keyed by bank descriptor, ingest on conflict do nothing, display_name grant from 010).
+- Next: 176 designer; open question: does a merchant rename mark rows Edited (default no).
+
+## 2026-11-30 21:22 — planner — edit any transaction (revision 2)
+- Did: user answers: rename and note never mark Edited; per-row description back on every SMS row (bank_values, Bank said, reset) alongside merchant rename; one row-label helper (description, else display_name, else descriptor).
+- Result: 176, 177, 178, 181, 182, 183, 184 updated; 179, 180, 185 unchanged.
+- Next: 176 designer.
+
+## 2026-11-30 21:25 — designer — 176 design edit SMS transaction
+- Did: DESIGN.md + prototype.html in docs/design/edit-transaction/ (one form in bank mode, Bank said + reset, description vs shared merchant dialog, Edited chip, hide/unhide + Hidden filter, EN/AR).
+- Result: waiting for owner approval; headless check only.
+- Next: owner approves, then 177, 185, 181, 182.
+
+## 2026-11-30 21:26 — main — 176 approval
+- Did: recorded owner approval of the edit-transaction design (with Edited filter chip) in DESIGN.md, task 176 and 182 criteria.
+- Result: 176 done; 177 and 185 started.
+- Next: 178 after 177; 181 after 180 and 185.
+
+## 2026-11-30 21:27 — executor — 185 shared merchant dialog
+- Did: web/dialogs/merchant-edit.js; subscriptions uses it
+- Result: node tests 32 pass; no browser check
+- Next: 181 calls open(id,{count,back})
+
+## 2026-11-30 21:30 — executor — 177 migration 020 sms edits + hidden
+- Did: wrote supabase/migrations/020_sms_edits_hidden.sql (bank_values, hidden, guard SMS branch, update(hidden) grant, v_transactions/v_monthly_totals/v_review hide rows, edited+bank_values columns); ARCHITECTURE.md updated.
+- Result: not applied; SQL not executed (no DB/Postgres here); self-check block in footer. Node and mac-sync tests green.
+- Next: 178 live tests, 179 review, 180 apply (owner go-ahead). Open: hidden SMS rows stop matching in MCP match_statement_rows.
+
+## 2026-12-01 02:27 — tester — 178 live tests 020
+- Did: wrote supabase/tests/live/020_check.sql (embeds 020, fail-fast asserts, rollback); README line
+- Result: embed IDENTICAL; not run (no DB), not syntax-checked; rls_check/views_check unchanged (they stop at 010)
+- Next: main session runs 020_check.sql live via MCP, then fills Result
+
+## 2026-12-01 02:34 — main — 178 live run
+- Did: ran supabase/tests/live/020_check.sql on live in one rolled-back transaction; fixed two test-only bugs (no-op merchant null, missing RETURNING in setup).
+- Result: 020 PASS, 180 assertions, 0 FAIL; nothing saved.
+- Next: 179 security review, then 180 apply with owner go-ahead.
+
+## 2026-12-01 02:36 — reviewer — 179 review migration 020
+- Did: security review of 020 (guard, grants, RLS, views, ingest, MCP readers).
+- Result: Approved; 0 critical, 0 major, 3 minor (match_statement_rows reads v_transactions so hidden rows can come back via statement import; subscriptions shortcut; weak self-check).
+- Next: 180 apply 020; open follow-up task for server.py:428.
+
+## 2026-12-01 02:42 — main — 180 apply 020
+- Did: applied 020_sms_edits_hidden live with owner go-ahead; compared totals before/after.
+- Result: totals hash identical (43 months), counts unchanged, self-checks true. 019 not live, left for owner.
+- Next: 181 web form (sonnet).
+
+## 2026-12-01 02:43 — main — apply 019
+- Did: applied 019_rules_update live with owner go-ahead; started task 186 (MCP statement match reads transactions).
+- Result: self-check ok (authenticated UPDATE on rules.pattern, owner_update policy, no anon grant).
+- Next: 181 and 186 running.
+
+## 2026-12-01 02:43 — executor — 186 MCP statement match reads transactions
+- Did: match_statement_rows reads `transactions` instead of `v_transactions`; test asserts the table; only duplicate check in the import path.
+- Result: unittest mcp-server/tests 42 OK; list/search keep v_transactions.
+- Next: review 186 / verify.
+
+## 2026-12-01 02:46 — executor — 181 web edit SMS form
+- Did: bank mode in manual-transaction.js (locked block, Bank said+reset via ui.js field option, Rename via 185 dialog, Hide/Unhide), rowLabel in data.js, chip.edited, bankRecord + tests.
+- Result: node --test web/tests 35 pass. Not checked in a browser (owner step).
+- Next: 182 (chips, Hidden list); reviewer 183.
+
+## 2026-12-01 02:47 — executor — 182 web edited chip + hidden list
+- Did: Edited/Hidden options in Transactions Show filter, chip.hidden, rowLabel in rows/checkin, hidden rows open in the 181 form
+- Result: node tests 35 pass; not checked in a browser
+- Next: review 183
+
+## 2026-12-01 02:49 — reviewer — 183 review edit-transaction web
+- Did: reviewed web diff 181/182/185 and MCP 186.
+- Result: Approved; 6 minor, no critical/major. Tests pass.
+- Next: verifier 184.
+
+## 2026-12-01 02:50 — executor — 183 minors
+- Did: merch_h reworded, fail_unhide, Edited chip in subscription tx list, Hidden view hides month picker + search/cat/acct/tag, field() bankSaid.same() re-shows hint after re-edit (combobox emits bubbling change).
+- Result: node --test web/tests 35 pass.
+- Next: eyeball in browser.
+
+## 2026-12-01 02:51 — verifier — 184 verify edit transaction (176-186)
+- Did: ran node web tests (35 pass), mac-sync (25 OK), mcp-server (42 OK), check_embed 020 (IDENTICAL); read migration 020, web/MCP wiring and task Results for 176-186; main-session live facts cited, not re-run.
+- Result: FAIL on one criterion: views_check.sql and rls_check.sql have no live result recorded (180/184). All other criteria PASS by evidence; browser checks, owner resync and 019 apply are owner steps. Status left todo.
+- Next: main session runs views_check.sql and rls_check.sql via Supabase MCP and records them; owner does browser and --full resync checks; then re-verify 184.
+
+## 2026-12-01 02:55 — main — 184 closed
+- Did: owner accepted 020_check as DB evidence instead of re-running views_check/rls_check.
+- Result: 184 PASS; edit-any-transaction feature (176-186) done. Owner steps: browser checks, mac-sync --full resync.
+- Next: commit on owner OK.
+
+## 2026-12-01 02:56 — main — owner resync after 020
+- Did: owner ran sync.py --full; compared counts.
+- Result: +10 tx and +2 merchants, all from new SMS; no duplicates. Pass.
+- Next: browser checks (owner), commit.
+
+## 2026-12-01 03:02 — manager — 039 CI/CD
+- Did: added .github/workflows/deploy.yml (tests on push/PR; push to main deploys web/ to Vercel prod).
+- Result: needs VERCEL_TOKEN repo secret; then merge web-wave-2 to main and push.
+- Next: watch first Actions run, check https://floosy-tau.vercel.app.

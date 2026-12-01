@@ -52,6 +52,7 @@ class Match(unittest.TestCase):
         self.assertFalse(err)
         self.assertIn('"matched"', text)
         self.assertEqual(g.call_args[0][1]['account_id'], 'eq.CIB:0000')
+        self.assertEqual(g.call_args[0][0], 'transactions')  # v_transactions hides SMS rows (020), so they would look new
 
     def test_refuses_when_fetch_hits_limit(self):
         args = {'account_id': 'CIB:0000', 'rows': [{'date': '2026-01-10', 'amount': 100, 'currency': 'EGP'}]}

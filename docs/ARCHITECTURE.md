@@ -43,7 +43,7 @@ web/ (static HTML + ES modules, no build)     Mobile app (not built yet)
 | analyze | `body()` decodes `attributedBody`; `norm()` merges merchant spellings; `detect_subscriptions()` finds monthly/yearly charges | `mac-sync/analyze.py` |
 | sync | Sends only new messages (tracked by `.sync_state.json` `last_rowid`) in chunks of 1,500, then replaces the subscriptions table. Then two best-effort steps with time budgets: USD→EGP rates (keyless currency API, mirror as fallback; only date and currency leave the Mac) and merchant logos (only the owner-set app domain goes to the icon service). Each sent transaction carries `fee_egp` when the SMS states a fee | `mac-sync/sync.py` |
 | rules seed | Starter category rules (substring patterns) | `mac-sync/categories.json` |
-| schema | Tables, triggers, views and RPCs. Migrations 001–018 are applied; 019 (`rules_update`, owner UPDATE on rules) is written but not applied (owner step) | `supabase/migrations/` |
+| schema | Tables, triggers, views and RPCs. Migrations 001–020 are applied (019 `rules_update` and 020 `sms_edits_hidden` on 2026-12-01) | `supabase/migrations/` |
 | MCP tools | Read: transactions, search, month totals, review inbox, categories, tags, rules, accounts, rates, flags. Write (owner is asked first): merchant category, rules, manual transactions, tags and tag ranges, rate, flags, worth-it, letters, statement match/import/undo | `mcp-server/server.py`, `statement_match.py` |
 | web insights | Feature-flagged cards (check-in, worth-it, sub watch, cash check, fees, letter, USD view, trip tags); `isOn(flag)` in `web/data.js` reads the flags; `merchantName()` gives the owner's name or the id | `web/screens/*`, `web/data.js` |
 
@@ -57,7 +57,7 @@ Tables:
 - `transactions` (one per parsed SMS, same id as its `raw_sms` row);
 - `subscriptions` (rebuilt each sync).
 
-Added by migrations 004–018 (the header of each file has the detail):
+Added by migrations 004–020 (the header of each file has the detail):
 - **004** `transactions`: `source` (`sms`, `manual`, `statement`), `description`, kind `cash_expense` (hand-added cash, counts as spending); USD columns `fx_rate`, `fx_source` and generated `amount_egp` (a foreign row with no rate is pending and in no total); generated `sms_id` (the id only for SMS rows, FK to `raw_sms`). An ATM withdrawal is no longer spending (`cash_withdrawn_egp`).
 - **005** `categories` look fields (EN/AR name, icon, colour, budget, disabled; `name` stays the English name); `tags`; `transaction_tags` (hand-added); `category_tags` (a category's tag with `since`/`until`, `until` exclusive). `v_transactions` gains tag arrays (`tag_ids`, `inherited_tag_ids`).
 - **006** `settings` (one row; `default_currency`); `fx_rates` (EGP per 1 unit, per currency and month; `api` or `manual`, manual wins); view `v_month_rates` (rate per month, estimate flag).
@@ -72,6 +72,7 @@ Added by migrations 004–018 (the header of each file has the detail):
 - **016** `source = 'statement'` with `statement_ref` (unique) and `statement_batch`; `delete_statement_batch(batch)` undoes an import.
 - **017** RPC `add_cash_shortcut(p)`: one cash expense from the iPhone Shortcut. See `docs/shortcut-cash.md`.
 - **018** `transactions.fee_egp` (SMS charges only; informational, already inside the amount); `v_monthly_totals` gains `fees_egp`, `fee_count`; `ingest()` stores the fee and fills a missing one on re-ingest.
+- **020** SMS rows: kind, account, rate and description editable; the bank's first value of each is kept in `transactions.bank_values` (written only by `transactions_guard`). `transactions.hidden` (SMS rows only) drops a row from every view. `v_transactions` gains `edited`, `bank_values`.
 
 **A category lives on the merchant, not the transaction.** A transaction's category is worked out in this order:
 1. `category_override` on the transaction;
@@ -101,8 +102,8 @@ Months are in Africa/Cairo time.
 - Helpers (`reapply_rules`, `rule_category`) aren't executable over the API.
 - The FX rate fetch asks the public rate CDN for one URL per date, so the CDN sees, with the Mac's IP, which days had foreign-currency activity. Only the date and currency are sent.
 - The MCP server (`mcp-server/`) signs in as the owner with an emailed 6-digit code and calls the REST API with the publishable key plus the owner's access token, so RLS applies exactly as in the web app. A signed-in user who is not the owner sees nothing; the client does not work around that. It never uses the service-role key or the sync token. The refresh token lives in `mcp-server/session.json` (gitignored, chmod 600, written atomically, re-saved after every rotation). Tokens are never printed or logged.
-- Owner write rights (via RLS and column grants, 003 onward): category, note, rate and `worth_it` on any row; insert, update and delete of manual rows only; `fx_rate` on USD rows; categories and tags can be added and edited but never deleted; untagging is allowed; `tag_ranges` can be deleted; `settings`, `features` and `monthly_letters` are owner-only. SMS and statement rows are read-only apart from that list; `fee_egp` has no grant for anyone. Statement rows are removed only as a whole batch through `delete_statement_batch` (owner-only, never anon).
-- `transactions_guard` (trigger) enforces what column grants cannot, since grants are table-wide: frozen columns on non-manual rows, bank derived from the account, no future dates, no `api` rate on manual inserts.
+- Owner write rights (via RLS and column grants, 003 onward): category, note, rate and `worth_it` on any row; insert, update and delete of manual rows only; `fx_rate` on USD rows; categories and tags can be added and edited but never deleted; untagging is allowed; `tag_ranges` can be deleted; `settings`, `features` and `monthly_letters` are owner-only. SMS rows also: kind, account, description and `hidden` (020; amount, date, currency and merchant stay frozen). Statement rows are read-only apart from the first list; `fee_egp` has no grant for anyone. Statement rows are removed only as a whole batch through `delete_statement_batch` (owner-only, never anon).
+- `transactions_guard` (trigger) enforces what column grants cannot, since grants are table-wide: frozen columns on non-manual rows, `bank_values` kept from the bank's first values on SMS edits (a client value is ignored), bank derived from the account, no future dates, no `api` rate on manual inserts.
 - `add_cash_shortcut` has its own token, stored only as a SHA-256 hash in `private.config`; the sync token cannot call it and it cannot call `ingest()`. It is off unless the `cash_shortcut` flag is on, checks the token first, and has no rate limit (see `docs/shortcut-cash.md`). The token hash is not stored yet (owner step).
 - The logo step sends only the owner-set app domain to the icon service. Logos are stored as small `data:` images (no SVG).
 - When the mobile app is built, add Supabase Auth and read-only `select` policies for the owner. Don't open the tables to `anon`.
@@ -116,6 +117,7 @@ Months are in Africa/Cairo time.
 - Tests: `mac-sync/tests/`, `mcp-server/tests/` (Python `unittest`) and `web/tests/` (`node --test`), all with made-up samples only.
 
 ## Decisions (newest first)
+- 2026-11-30: SMS rows are edited in place; the bank's first value of each edited field (kind, account, rate, description) is kept in `bank_values` for "Bank said" and reset. SMS rows are hidden, never deleted, so a resync cannot bring them back. Merchant rename = `merchants.display_name`; the bank descriptor (`merchants.id`) stays the key for rules and resync.
 - 2026-11-29: Statement import and the categorise skill run only on request through the MCP tools, never automatically. Skills: `.claude/skills/statement-import`, `categorise`, `monthly-letter`.
 - 2026-11-29: Fees are not a new kind. `fee_egp` is stored on the SMS charge and reported apart (`fees_egp`, `fee_count`) without being added to spending again.
 - 2026-11-29: The iPhone cash Shortcut gets its own single-purpose token (hash only in the database), a cap of EGP 20,000 per call and a feature flag, instead of the sync token or an owner session.
