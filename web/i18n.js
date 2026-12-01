@@ -13,3 +13,4 @@ export function setLang(l) {
 // table = { en: {key: 'text {var}'}, ar: {...} }. Result is plain text: put it in the DOM with textContent only.
 export const t = (table, key, vars = {}) =>
   (table[cur]?.[key] ?? table.en[key] ?? key).replace(/\{(\w+)\}/g, (_, n) => vars[n] ?? '');
+export const setTitle = label => { document.title = `${label} · ${cur === 'ar' ? 'فلوسي' : 'floosy'}`; };

@@ -1,5 +1,5 @@
 import { h, logo } from './dom.js';
-import { t, lang } from './i18n.js';
+import { t, lang, setTitle } from './i18n.js';
 import { signIn } from './api.js';
 import { field, notice } from './ui.js';
 
@@ -57,7 +57,7 @@ export function renderLogin(root, tools) {
     h('div', { class: 'brand' }, logo(), lang() === 'ar' ? h('span', { lang: 'ar', text: 'فلوسي' }) : h('span', { class: 'lat', text: 'floosy' })),
     h('div', { class: 'card stack' }, h('div', { class: 'login-c' }, h('h1', { text: tr('title') }), h('p', { class: 'muted', text: tr('sub') })), ...step,
       h('div', { class: 'login-tools' }, ...tools()))));
-  document.title = `floosy · ${tr('title')}`;
+  setTitle(tr('title'));
   (S.focus === 'result' ? sentTitle : S.focus === 'input' ? input : null)?.focus();
   S.focus = '';
 }
