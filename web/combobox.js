@@ -49,9 +49,9 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
     'aria-expanded': 'false', 'aria-controls': `${uid}-list`, 'aria-labelledby': label ? `${uid}-l ${uid}-v` : `${uid}-v` },
     leadSlot, valEl, ico('chev', 'cb-chev'));
 
-  const search = searchable && h('input', { type: 'text', class: 'cb-q', role: 'combobox', autocomplete: 'off', spellcheck: 'false',
-    'aria-autocomplete': 'list', 'aria-expanded': 'true', 'aria-controls': `${uid}-list`, 'aria-label': tr('search', { l: label }) });
-  const clear = searchable && h('button', { type: 'button', class: 'cb-clear', hidden: true, 'aria-label': tr('clear') }, ico('x'));
+  const search = searchable ? h('input', { type: 'text', class: 'cb-q', role: 'combobox', autocomplete: 'off', spellcheck: 'false',
+    'aria-autocomplete': 'list', 'aria-expanded': 'true', 'aria-controls': `${uid}-list`, 'aria-label': tr('search', { l: label }) }) : null; // null, not false: ?. below only skips null/undefined
+  const clear = searchable ? h('button', { type: 'button', class: 'cb-clear', hidden: true, 'aria-label': tr('clear') }, ico('x')) : null;
   const closeBtn = h('button', { type: 'button', class: 'cb-x', 'aria-label': tr('close') }, ico('x'));
   const list = h('ul', { class: 'cb-list', id: `${uid}-list`, role: 'listbox', 'aria-labelledby': label ? `${uid}-l` : null,
     'aria-label': label ? null : placeholder || tr('choose') });
