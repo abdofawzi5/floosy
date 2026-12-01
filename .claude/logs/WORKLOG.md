@@ -2163,3 +2163,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: checked criteria 286-290, ran web + mac-sync tests (292 pass).
 - Result: PASS. Name error placement deviates from DESIGN.md L29, no criterion fails. Brandfetch live call not verified.
 - Next: owner sets BRANDFETCH_CLIENT_ID, commit and deploy.
+
+## 2026-12-02 01:53 — executor — 288 Name error placement fix
+- Did: added `after` option to field() in web/ui.js (renders after err); subscription-link.js text() forwards `after`; Name passes Find app block via `after` instead of `extra`.
+- Result: Name error now shows under the input, before Find app button, privacy hint, panel, live. node --test web/tests/: 292 pass. Not committed.
+- Next: browser check of the Name field error order; commit when the user asks.

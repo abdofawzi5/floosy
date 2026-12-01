@@ -37,3 +37,4 @@ Files: `web/dialogs/subscription-link.js`, `web/style.css` (`.findpanel`, `.find
 - Pick overwrites Name + App website, fires `input` (paint, closes panel), toast + live region. Typing closes panel. Esc in panel closes only panel.
 - Checked: `node --test web/tests/` 284 pass. Not browser-tested. Brandfetch attribution terms still unchecked (design open question 1).
 - Review fixes (291): Find app button, privacy hint, panel and live region now go through `field(..., { extra })` as one `.field` (no nested field); panel uses `aria-labelledby="sl-find-t"` instead of `aria-label`. Side effect: the name error message now renders after the results panel, not right under the input. `node --test web/tests/`: 292 pass.
+- Fix (after review 291): `field()` gets an `after` option (renders after `err`); Name passes the Find app block via `after`, so the error shows right under the input again. `node --test web/tests/`: 292 pass.

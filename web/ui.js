@@ -90,7 +90,8 @@ export const errorBanner = (msg, { action } = {}) => notice({ kind: 'err', body:
 // invalid and links the error; show('') clears it. Other aria-describedby ids on target are kept.
 // bankSaid: { value, name, onReset, same } adds "Bank said: value" + Reset under the field (value keeps its own direction; name is the field's name).
 // same() says whether the control equals the bank value; the hint hides then and shows again when the user edits away from it.
-export function field(id, label, control, { help, extra, bankSaid } = {}) {
+// extra: nodes after the control, before help and error. after: nodes after the error (e.g. a button and panel that sit below it).
+export function field(id, label, control, { help, extra, after, bankSaid } = {}) {
   const err = h('span', { class: 'err', id: `${id}-e`, role: 'alert', hidden: true }, ico('warn'), h('span'));
   const show = (msg, target = control) => {
     target.setAttribute('aria-invalid', String(!!msg));
@@ -106,7 +107,7 @@ export function field(id, label, control, { help, extra, bankSaid } = {}) {
   const paint = () => { said.hidden = bankSaid.same(); };
   if (said) { paint(); control.addEventListener('input', paint); control.addEventListener('change', paint); }
   if (said) { const c = control.trigger ?? control; c.setAttribute('aria-describedby', [c.getAttribute('aria-describedby'), said.id].filter(Boolean).join(' ')); }
-  return { err, show, node: h('div', { class: 'field' }, label && h('label', { for: id, text: label }), control, extra, help && h('span', { class: 'help', id: `${id}-h`, text: help }), said, err) };
+  return { err, show, node: h('div', { class: 'field' }, label && h('label', { for: id, text: label }), control, extra, help && h('span', { class: 'help', id: `${id}-h`, text: help }), said, err, after) };
 }
 
 // shape: rows (default) | hero (one tall block) | cards (two side by side). Static blocks, read out as "Loading".

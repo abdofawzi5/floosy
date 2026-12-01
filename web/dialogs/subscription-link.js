@@ -54,18 +54,18 @@ const dlg = () => document.getElementById('dlg');
 export function open({ row = null, merchantLogo = null, linkCount = 0 } = {}) {
   const link = row?.link ?? null, detected = !!row && !row.orphan, mid = row ? (row.merchant_id ?? row.id) : null;
   const cur = link?.currency ?? row?.currency ?? 'EGP';
-  const text = (id, label, val, { help, extra, ...attrs } = {}) => {
+  const text = (id, label, val, { help, extra, after, ...attrs } = {}) => {
     const input = h(attrs.rows ? 'textarea' : 'input', { class: attrs.rows ? 'input textarea' : 'input', id, ...(attrs.rows ? {} : { type: 'text' }), ...attrs });
     input.value = val ?? '';
     if (help) input.setAttribute('aria-describedby', `${id}-h`);
-    return { input, ...field(id, label, input, { help, extra }) };
+    return { input, ...field(id, label, input, { help, extra, after }) };
   };
   // Find app: only the button sends anything. `run` counts searches so a stale reply is dropped.
   const live = h('p', { class: 'sr', role: 'status', 'aria-live': 'polite' }), panel = h('div', { class: 'findpanel', hidden: true });
   let run = 0;
   const findBtn = BRANDFETCH_CLIENT_ID && h('button', { class: 'btn btn-secondary', type: 'button', 'aria-describedby': 'sl-find-h', on: { click: () => search() } }, ico('globe'), h('span', { text: tr('find') }));
   const fName = text('sl-name', tr('name'), link?.name ?? (detected ? merchantName(mid) : ''), { autocomplete: 'off', dir: 'auto',
-    extra: findBtn && [findBtn, h('p', { class: 'hint', id: 'sl-find-h' }, ico('info'), h('span', { text: tr('privacy') })), panel, live] });
+    after: findBtn && [findBtn, h('p', { class: 'hint', id: 'sl-find-h' }, ico('info'), h('span', { text: tr('privacy') })), panel, live] });
   const fPlan = text('sl-plan', tr('plan'), link?.plan, { autocomplete: 'off', dir: 'auto' });
   const fPrice = text('sl-price', tr('price'), link?.amount ?? row?.amount ?? '', { inputmode: 'decimal', dir: 'ltr', autocomplete: 'off' });
   const fRenew = h('input', { class: 'input', id: 'sl-renew', type: 'date', value: link?.next_renewal ?? '' });
