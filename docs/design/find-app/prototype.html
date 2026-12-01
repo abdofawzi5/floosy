@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'">
+<title>Floosy: Find app in the subscription-link dialog (task 286)</title>
+<link rel="stylesheet" href="../../../web/tokens.css">
+<link rel="stylesheet" href="prototype.css">
+<script defer src="prototype.js"></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true"><defs>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+</defs></svg>
+<div class="proto" role="region" aria-label="Prototype controls (not part of the app)">
+  <b>PROTOTYPE</b>
+  <label>Next search returns <select id="p-scn">
+    <option value="many">Results (many)</option><option value="one">Results (1)</option><option value="none">No results</option>
+    <option value="net">Network error</option><option value="429">Rate limited (429)</option><option value="time">Timeout</option>
+    <option value="hang">Searching (never ends)</option><option value="empty">Empty Name</option></select></label>
+  <button type="button" id="p-run">Fill Name and press Find app</button>
+  <label>Brandfetch client ID <select id="p-id"><option value="set">Set</option><option value="none">Not set</option></select></label>
+  <label>Language <select id="p-lang"><option value="en">English</option><option value="ar">العربية</option></select></label>
+  <label>Theme <select id="p-theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <button type="button" id="p-reset">Reset</button>
+  <p class="proto-note" id="p-note"></p>
+</div>
+<main id="app" tabindex="-1"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+</body>
+</html>

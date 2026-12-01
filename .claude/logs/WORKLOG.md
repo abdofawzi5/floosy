@@ -2118,3 +2118,48 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: re-reviewed fixes for D8 linkCount, linkedCharges order, select columns, smoke test
 - Result: all findings closed, MCP minor no-change; approved
 - Next: verifier 280
+
+## 2026-12-02 01:36 — planner — Find app by name (Brandfetch)
+- Did: wrote tasks 286-292 (design, search module+config+CSP, dialog build, review-row link logo, tests, review, verify).
+- Result: client ID goes in web/config.js BRANDFETCH_CLIENT_ID (public, like the publishable key); results show letters, no cdn icons, img-src unchanged; LOGO_URLS reorder skipped.
+- Next: run 286 (designer), 287 and 289 in parallel; 288 after owner approval of 286.
+
+## 2026-12-02 01:37 — executor — 289 web review row link logo
+- Did: review-missing.js missingCards row lead now passes linkLogo from it.link ?? it.row?.link logo_data to avatar.
+- Result: one-line change; node --test web/tests/ 284/284 pass. Not committed.
+- Next: reviewer/tester per workflow; main session commits.
+
+## 2026-12-02 01:38 — executor — 287 brand search module
+- Did: web/brand-search.js, config export, CSP host, DOMAIN moved, ARCHITECTURE lines
+- Result: node tests 284 pass
+- Next: 288 dialog, 290 tests
+
+## 2026-12-02 01:39 — designer — 286 design find app
+- Did: DESIGN.md + prototype (8 states, EN/AR, light/dark) in docs/design/find-app/
+- Result: awaiting owner approval; no production code touched
+- Next: owner approves, then 288
+
+## 2026-12-02 — executor — 288 find-app link dialog
+- Did: Find app button, privacy hint, results panel (searching/results/none/network/rate/timeout), EN+AR strings in web/dialogs/subscription-link.js; panel CSS in web/style.css.
+- Result: node --test web/tests/ 284 pass. Not run in a browser.
+- Next: 290 tests, verifier checks VoiceOver and Brandfetch attribution terms.
+
+## 2026-12-02 01:48 — tester — 290 test find app
+- Did: added web/tests/brand-search.test.mjs (searchQuery, findBrands, dialog wiring) with stubbed fetch
+- Result: node --test web/tests/ 292/292 pass; no production bugs
+- Next: review (291)
+
+## 2026-12-02 01:49 — reviewer — 291 review find-app
+- Did: reviewed 287-290 diff, egress, CSP, validation, UI rules
+- Result: approved, 4 minors, 292 web tests pass
+- Next: verifier 292
+
+## 2026-12-02 01:50 — executor — 288 review fixes (291)
+- Did: web/dialogs/subscription-link.js: fName passes find button/hint/panel/live via field extra (one .field); panel aria-labelledby sl-find-t instead of aria-label.
+- Result: node --test web/tests/ 292 pass. Not committed.
+- Next: review/verify; commit when verified.
+
+## 2026-12-02 01:51 — verifier — 292 verify find-app
+- Did: checked criteria 286-290, ran web + mac-sync tests (292 pass).
+- Result: PASS. Name error placement deviates from DESIGN.md L29, no criterion fails. Brandfetch live call not verified.
+- Next: owner sets BRANDFETCH_CLIENT_ID, commit and deploy.

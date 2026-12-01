@@ -708,3 +708,9 @@ button.lrow{cursor:pointer}button.lrow:hover{background:var(--tint)}
 .tags{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .mm-sum{display:grid;padding:0}.mm-r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 12px;border-block-start:1px solid var(--color-border)}
 .mm-r:first-child{border-block-start:0}.mm-r bdi{font-weight:600;overflow-wrap:anywhere}.mm-r .muted{margin-inline-start:auto}.mm-total{background:var(--color-surface-2,var(--color-surface));font-weight:600}
+.findpanel{border:1px solid var(--color-border);border-radius:var(--r-lg);background:var(--color-surface);overflow:hidden}
+.findpanel-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px;padding-inline-start:12px;border-block-end:1px solid var(--color-border)}
+.findpanel-h h3{margin:0;font-size:14px}
+.findlist{list-style:none;margin:0;padding:0}.findlist>li+li{border-block-start:1px solid var(--color-border)}
+.findpanel .notice{border:0;border-radius:0}
+.findpanel>.empty{padding:16px}

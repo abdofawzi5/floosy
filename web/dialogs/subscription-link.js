@@ -3,12 +3,19 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money } from '../format.js';
-import { dialogShell, dialogFooter, field, notice, errorBanner, segmented, avatar, openDialog, toast, dataChanged, bidi } from '../ui.js';
+import { dialogShell, dialogFooter, field, notice, errorBanner, segmented, avatar, listRow, stateLoading, stateEmpty, openDialog, toast, dataChanged, bidi } from '../ui.js';
 import { merchantName, merchants, category, name as catName, categoryOptions } from '../data.js';
 import { combobox } from '../combobox.js';
+import { DOMAIN, findBrands, searchQuery } from '../brand-search.js';
+import { BRANDFETCH_CLIENT_ID } from '../config.js';
 
 const T = {
-  en: { link_t: 'Link to an app', edit_t: 'Edit subscription', add_t: 'Add subscription', show: 'Showing:', s_link: 'App logo from the link', s_merchant: 'Merchant logo',
+  en: { find: 'Find app', finding: 'Searching...', privacy: 'The name you typed is sent to Brandfetch only when you press Find app. Nothing is sent while you type.', e_find: 'Type the app name first, then press Find app.',
+    f_many: '{n} apps found for "{q}"', f_one: '1 app found for "{q}"', f_live: '{n} apps found. Press Tab to open the list.', f_busy: 'Searching for "{q}"', f_close: 'Close the list', f_use: 'Use {name}, {domain}',
+    f_picked: 'Filled the name and website from {name}. You can edit both.', f_none: 'No app found for "{q}"', f_none_b: 'Check the spelling, or type the name and website yourself.',
+    f_net: 'Could not search', f_net_b: 'Check your connection. You can still type the name and website yourself.', f_rate: 'Too many searches', f_rate_b: 'Brandfetch asked us to slow down. Wait a minute, then try again, or type the website yourself.',
+    f_time: 'The search took too long', f_time_b: 'Try again, or type the website yourself.', f_retry: 'Try again',
+    link_t: 'Link to an app', edit_t: 'Edit subscription', add_t: 'Add subscription', show: 'Showing:', s_link: 'App logo from the link', s_merchant: 'Merchant logo',
     s_letter: 'First letter (no logo yet)', way: 'Logo is on its way. It appears after the next Mac sync.', n_unlinked: 'Not linked to an app yet', n_unlinked_b: 'Give it the name and plan you know it by.',
     n_wait: 'No charge seen yet', n_wait_b: 'This shows the details you entered until a bank message arrives.', n_diff: 'Price differs from plan', n_diff_b: 'The last charge was {a}. Your plan says {b}.', use: 'Use {a}',
     bank: 'Bank charge name', last: 'Last charge', name: 'Name', plan: 'Plan (optional)', price: 'Price', cur: 'Currency', cycle: 'Billing cycle', c_det: 'Use the detected cycle',
@@ -19,7 +26,12 @@ const T = {
     save: 'Save', remove: 'Remove link', removed: 'Link removed', undo: 'Undo', restore_fail: 'Couldn’t restore the link.', saved: 'Saved',
     e_name: 'Enter a name up to 80 characters.', e_plan: 'Plan can be at most 80 characters.', e_price: 'Enter a price above 0.', e_cycle: 'Choose how often it is billed.', e_dom: 'Enter a website such as example.com, without https:// or a path.',
     e_dom_len: 'Website can be at most 253 characters.', e_note: 'Note can be at most 500 characters.', fail: 'Couldn’t save. Nothing was changed. Try again.', rm_fail: 'Couldn’t remove the link. Try again.' },
-  ar: { link_t: 'ربط بتطبيق', edit_t: 'تعديل الاشتراك', add_t: 'إضافة اشتراك', show: 'المعروض:', s_link: 'شعار التطبيق من الرابط', s_merchant: 'شعار التاجر',
+  ar: { find: 'ابحث عن التطبيق', finding: 'جارٍ البحث...', privacy: 'يُرسل الاسم الذي كتبته إلى Brandfetch فقط عند الضغط على «ابحث عن التطبيق». لا يُرسل شيء أثناء الكتابة.', e_find: 'اكتب اسم التطبيق أولًا ثم اضغط «ابحث عن التطبيق».',
+    f_many: '{n} تطبيقات لـ «{q}»', f_one: 'تطبيق واحد لـ «{q}»', f_live: '{n} تطبيقات. اضغط Tab لفتح القائمة.', f_busy: 'جارٍ البحث عن «{q}»', f_close: 'إغلاق القائمة', f_use: 'استخدم {name}، {domain}',
+    f_picked: 'تمت تعبئة الاسم والموقع من {name}. يمكنك تعديلهما.', f_none: 'لم يُعثر على تطبيق باسم «{q}»', f_none_b: 'راجع الإملاء، أو اكتب الاسم والموقع بنفسك.',
+    f_net: 'تعذّر البحث', f_net_b: 'تحقق من الاتصال. ما زال بإمكانك كتابة الاسم والموقع بنفسك.', f_rate: 'عدد كبير من عمليات البحث', f_rate_b: 'طلبت Brandfetch التمهّل. انتظر دقيقة ثم حاول مرة أخرى، أو اكتب الموقع بنفسك.',
+    f_time: 'استغرق البحث وقتًا طويلًا', f_time_b: 'حاول مرة أخرى، أو اكتب الموقع بنفسك.', f_retry: 'حاول مرة أخرى',
+    link_t: 'ربط بتطبيق', edit_t: 'تعديل الاشتراك', add_t: 'إضافة اشتراك', show: 'المعروض:', s_link: 'شعار التطبيق من الرابط', s_merchant: 'شعار التاجر',
     s_letter: 'الحرف الأول (لا يوجد شعار بعد)', way: 'الشعار في الطريق. يظهر بعد المزامنة التالية على الماك.', n_unlinked: 'غير مرتبط بتطبيق بعد', n_unlinked_b: 'أعطه الاسم والخطة التي تعرفه بها.',
     n_wait: 'لم تُرصد أي عملية خصم بعد', n_wait_b: 'تظهر التفاصيل التي أدخلتها إلى أن تصل رسالة من البنك.', n_diff: 'السعر يختلف عن الخطة', n_diff_b: 'آخر خصم كان {a}. خطتك تقول {b}.', use: 'استخدم {a}',
     bank: 'اسم الخصم في البنك', last: 'آخر خصم', name: 'الاسم', plan: 'الخطة (اختياري)', price: 'السعر', cur: 'العملة', cycle: 'دورة الفوترة', c_det: 'استخدم الدورة المكتشفة',
@@ -32,7 +44,6 @@ const T = {
     e_dom_len: 'الموقع لا يزيد على 253 حرفًا.', e_note: 'الملاحظة لا تزيد على 500 حرف.', fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.', rm_fail: 'تعذّرت إزالة الرابط. حاول مرة أخرى.' },
 };
 const tr = (k, v) => t(T, k, v);
-const DOMAIN = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/; // same as migrations 010 and 021
 const CYCLES = ['Weekly', 'Monthly', 'Quarterly', 'Half-yearly', 'Yearly'];
 const len = s => [...s].length, CTRL = /[\u0000-\u001F\u007F-\u009F]/;
 const dlg = () => document.getElementById('dlg');
@@ -43,13 +54,18 @@ const dlg = () => document.getElementById('dlg');
 export function open({ row = null, merchantLogo = null, linkCount = 0 } = {}) {
   const link = row?.link ?? null, detected = !!row && !row.orphan, mid = row ? (row.merchant_id ?? row.id) : null;
   const cur = link?.currency ?? row?.currency ?? 'EGP';
-  const text = (id, label, val, { help, ...attrs } = {}) => {
+  const text = (id, label, val, { help, extra, ...attrs } = {}) => {
     const input = h(attrs.rows ? 'textarea' : 'input', { class: attrs.rows ? 'input textarea' : 'input', id, ...(attrs.rows ? {} : { type: 'text' }), ...attrs });
     input.value = val ?? '';
     if (help) input.setAttribute('aria-describedby', `${id}-h`);
-    return { input, ...field(id, label, input, { help }) };
+    return { input, ...field(id, label, input, { help, extra }) };
   };
-  const fName = text('sl-name', tr('name'), link?.name ?? (detected ? merchantName(mid) : ''), { autocomplete: 'off', dir: 'auto' });
+  // Find app: only the button sends anything. `run` counts searches so a stale reply is dropped.
+  const live = h('p', { class: 'sr', role: 'status', 'aria-live': 'polite' }), panel = h('div', { class: 'findpanel', hidden: true });
+  let run = 0;
+  const findBtn = BRANDFETCH_CLIENT_ID && h('button', { class: 'btn btn-secondary', type: 'button', 'aria-describedby': 'sl-find-h', on: { click: () => search() } }, ico('globe'), h('span', { text: tr('find') }));
+  const fName = text('sl-name', tr('name'), link?.name ?? (detected ? merchantName(mid) : ''), { autocomplete: 'off', dir: 'auto',
+    extra: findBtn && [findBtn, h('p', { class: 'hint', id: 'sl-find-h' }, ico('info'), h('span', { text: tr('privacy') })), panel, live] });
   const fPlan = text('sl-plan', tr('plan'), link?.plan, { autocomplete: 'off', dir: 'auto' });
   const fPrice = text('sl-price', tr('price'), link?.amount ?? row?.amount ?? '', { inputmode: 'decimal', dir: 'ltr', autocomplete: 'off' });
   const fRenew = h('input', { class: 'input', id: 'sl-renew', type: 'date', value: link?.next_renewal ?? '' });
@@ -73,6 +89,50 @@ export function open({ row = null, merchantLogo = null, linkCount = 0 } = {}) {
     avatar({ linkLogo: link?.logo_data, merchantLogo: row?.shared ? null : merchantLogo, name: fName.input.value || fName.input.placeholder }, { size: 'lg' }),
     h('p', { class: 'muted' }, tr('show'), ' ', tr(`s_${level()}`), level() === 'letter' && link?.app_domain && h('span', {}, ' ', tr('way'))));
   fName.input.addEventListener('input', paint); paint();
+
+  const stop = (focus) => { run++; panel.hidden = true; panel.replaceChildren(); findBtn.disabled = false; findBtn.removeAttribute('aria-busy'); findBtn.lastChild.textContent = tr('find'); if (focus) findBtn.focus(); };
+  const head = (title, id) => h('div', { class: 'findpanel-h' }, h('h3', { id, text: title }),
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('f_close'), on: { click: () => stop(true) } }, ico('x')));
+  const msg = (kind, title, body) => notice({ kind, title, body, actions: [
+    h('button', { class: 'btn btn-secondary', type: 'button', text: tr('f_retry'), on: { click: () => search() } }),
+    h('button', { class: 'btn btn-ghost', type: 'button', text: tr('f_close'), on: { click: () => stop(true) } })] });
+  const pick = r => {
+    fName.input.value = r.name; fDom.input.value = r.domain; fName.show(''); fDom.show('');
+    fName.input.dispatchEvent(new Event('input')); // runs paint() and closes the list
+    live.textContent = tr('f_picked', { name: r.name }); toast(tr('f_picked', { name: r.name })); fName.input.focus();
+  };
+  async function search() {
+    const q = searchQuery(fName.input.value);
+    if (!q) { fName.show(tr('e_find')); fName.input.focus(); return; }
+    fName.show('');
+    const me = ++run;
+    findBtn.disabled = true; findBtn.setAttribute('aria-busy', 'true'); findBtn.lastChild.textContent = tr('finding');
+    panel.hidden = false; panel.setAttribute('role', 'group'); panel.setAttribute('aria-labelledby', 'sl-find-t');
+    live.textContent = tr('f_busy', { q });
+    const body = h('div'); stateLoading(body, { rows: 3 });
+    panel.replaceChildren(head(tr('f_busy', { q }), 'sl-find-t'), body);
+    const res = await findBrands(fName.input.value);
+    if (me !== run) return;
+    findBtn.disabled = false; findBtn.removeAttribute('aria-busy'); findBtn.lastChild.textContent = tr('find');
+    if (res.results) {
+      const rows = res.results.slice(0, 6), title = tr(rows.length === 1 ? 'f_one' : 'f_many', { n: rows.length, q });
+      panel.replaceChildren(head(title, 'sl-find-t'), h('ul', { class: 'findlist' }, ...rows.map(r => h('li', {}, listRow({
+        lead: avatar({ name: r.name }), title: h('span', { dir: 'auto', text: r.name }), meta: h('span', { dir: 'ltr', text: r.domain }),
+        onClick: () => pick(r), label: tr('f_use', { name: r.name, domain: r.domain }) })))));
+      live.textContent = tr('f_live', { n: rows.length });
+      return;
+    }
+    const e = res.error, [kind, tk] = e === 'rate' ? ['warn', 'f_rate'] : e === 'timeout' ? ['warn', 'f_time'] : ['err', 'f_net'];
+    if (e === 'none') { const b = h('div'); stateEmpty(b, { compact: true, icon: 'globe', title: tr('f_none', { q }), body: tr('f_none_b'),
+      action: h('button', { class: 'btn btn-ghost', type: 'button', text: tr('f_close'), on: { click: () => stop(true) } }) });
+      panel.replaceChildren(b); live.textContent = tr('f_none', { q }) + '. ' + tr('f_none_b'); return; }
+    panel.replaceChildren(msg(kind, tr(tk), tr(`${tk}_b`)));
+    live.textContent = kind === 'err' ? '' : tr(tk) + '. ' + tr(`${tk}_b`);
+  }
+  if (findBtn) {
+    fName.input.addEventListener('input', () => { if (!panel.hidden) stop(false); });
+    panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop(true); } });
+  }
 
   const note = !row ? null : row.differs
     ? notice({ kind: 'warn', title: tr('n_diff'), body: tr('n_diff_b', { a: money(row.amount, row.currency, lang()), b: money(link.amount, link.currency, lang()) }),

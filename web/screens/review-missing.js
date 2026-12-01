@@ -96,7 +96,7 @@ export const missingCards = groups => groups.filter(g => g.case !== 'A').map(({ 
     h('button', { class: 'btn btn-ghost', type: 'button', 'data-case': kind, text: tr('ask'), on: { click: at(0) } })) },
   h('p', { class: 'small muted', text: tr(`w_${kind}`) }),
   h('ul', { class: 'list' }, ...items.map((it, k) => {
-    const ask1 = listRow({ lead: avatar({ name: c.title(it) }), title: h('bdi', { text: c.title(it) }),
+    const ask1 = listRow({ lead: avatar({ linkLogo: (it.link ?? it.row?.link)?.logo_data, name: c.title(it) }), title: h('bdi', { text: c.title(it) }),
       meta: c.meta(it) && h('bdi', { text: c.meta(it) }), end: ico('chev', 'chev'), label: c.title(it), onClick: at(k) }), r = it.row;
     return h('li', {}, r?.merchant_id ? h('div', { class: 'sub2' }, ask1, chargesButton({ label: tr('chg_x', { n: c.title(it) }),
       onClick: () => openCharges({ linkId: r.link?.id, merchantId: r.merchant_id, currency: r.currency, amount: r.amount, shared: r.shared, name: c.title(it) }) })) : ask1);

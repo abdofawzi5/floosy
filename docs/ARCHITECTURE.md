@@ -117,6 +117,7 @@ Months are in Africa/Cairo time.
 - Subscription links on transactions (028, applied): the owner may update `subscription_link_id` and `subscription_link_source` on any row, and set `subscription_links.category_id`. D11 (claude never overwrites a `manual` link) is **not a security boundary**: the web and the MCP server both sign in as the owner, so it only holds while each client sends its own source.
 - `add_cash_shortcut` has its own token, stored only as a SHA-256 hash in `private.config`; the sync token cannot call it and it cannot call `ingest()`. It is off unless the `cash_shortcut` flag is on, checks the token first, and has no rate limit (see `docs/shortcut-cash.md`). The token hash is not stored yet (owner step).
 - The logo step sends only the owner-set app domain (merchant or subscription link) to the icon services (DuckDuckGo, then Google). Logos are stored as small `data:` images (no SVG). The sync token's logo RPCs reach only the logo columns and the domain.
+- Find app (Brandfetch): the browser sends only the typed name (digit-tokens stripped) to `api.brandfetch.io`, on button press, together with the owner's IP. The Brandfetch client ID is public by design (`web/config.js`); the CSP `connect-src` allows that one host. Only `name` and a validated `domain` are used from the answer.
 - When the mobile app is built, add Supabase Auth and read-only `select` policies for the owner. Don't open the tables to `anon`.
 
 ## Conventions
@@ -128,6 +129,7 @@ Months are in Africa/Cairo time.
 - Tests: `mac-sync/tests/`, `mcp-server/tests/` (Python `unittest`) and `web/tests/` (`node --test`), all with made-up samples only.
 
 ## Decisions (newest first)
+- 2026-12-02: Finding an app's domain calls Brandfetch Brand Search from the browser on button press (public client ID, empty hides the button). This partly supersedes the 2026-11-29 line that the CSP never calls out; logos are still fetched only by the Mac sync.
 - 2026-12-02: A linked transaction counts under its subscription's category in every view; a per-transaction override still wins.
 - 2026-12-02: A transaction stores its subscription (auto by rule, manual, claude); the rule never overwrites manual or claude rows; amount is never matched.
 - 2026-12-01: Cash is a real account (`cash`); manual cash rows carry it, the guard fills it when a client sends none.
