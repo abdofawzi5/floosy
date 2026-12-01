@@ -4,9 +4,9 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, cairoToday, cairoNoon, date, rate as fmtRate } from '../format.js';
-import { bidi, openDialog, dialogShell, field, errorBanner, toast, dataChanged, segmented, tagToggles, chip } from '../ui.js';
+import { bidi, openDialog, dialogShell, dialogFooter, field, errorBanner, toast, dataChanged, segmented, tagToggles, chip } from '../ui.js';
 import { combobox } from '../combobox.js';
-import { confirmDelete } from './confirm-delete.js';
+import { confirmDelete, deleteWithUndo } from './confirm-delete.js';
 import { open as openMerchant } from './merchant-edit.js';
 import { bankRecord } from './edit-calc.js';
 import { load, pickable, userCategories, merchantName, category, rowLabel } from '../data.js';
@@ -30,7 +30,7 @@ const T = {
     np_other: 'Waiting for a rate. It is not in your totals until you type one. {c} rates are never filled in automatically.',
     choose: 'Choose…', save: 'Save', save_tags: 'Save tags', cancel: 'Cancel', delete: 'Delete',
     added: 'Added. {t} {a}.', added_p: 'Added. {t} {a}. Waiting for a rate.', updated: 'Updated.', tags_saved: 'Tags saved.',
-    del_q: 'Delete this transaction?', del_b: 'It will no longer count in your totals. This can’t be undone.', del_yes: 'Delete transaction', deleted: 'Deleted. {t} {a}.',
+    deleted: 'Deleted. {t} {a}.',
     fail: 'Couldn’t save. Nothing was changed. Try again.', fail_del: 'Couldn’t delete. Nothing was changed. Try again.', gone: 'This transaction can’t be changed any more.',
     tag_fail: 'Saved, but the tags were not saved. The transaction is in your list. Try the tags again.',
     k_declined: 'Declined', h_declined: 'Declined by the bank. Not an expense.', no_acct: 'No account', desc_n: 'Description', rate_n: 'Rate', amt_l: 'Amount',
@@ -59,7 +59,7 @@ const T = {
     np_other: 'بانتظار سعر. لا يدخل في إجمالياتك حتى تكتب واحدًا. أسعار {c} لا تُملأ تلقائيًا أبدًا.',
     choose: 'اختر…', save: 'حفظ', save_tags: 'حفظ الوسوم', cancel: 'إلغاء', delete: 'حذف',
     added: 'تمت الإضافة. {t} {a}.', added_p: 'تمت الإضافة. {t} {a}. بانتظار السعر.', updated: 'تم التحديث.', tags_saved: 'تم حفظ الوسوم.',
-    del_q: 'حذف هذه المعاملة؟', del_b: 'لن تُحسب بعد الآن ضمن إجمالياتك. لا يمكن التراجع عن ذلك.', del_yes: 'حذف المعاملة', deleted: 'تم الحذف. {t} {a}.',
+    deleted: 'تم الحذف. {t} {a}.',
     fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.', fail_del: 'تعذّر الحذف. لم يتغير شيء. حاول مرة أخرى.', gone: 'لم يعد بالإمكان تعديل هذه المعاملة.',
     tag_fail: 'تم الحفظ، لكن لم تُحفظ الوسوم. المعاملة موجودة في قائمتك. جرّب حفظ الوسوم مرة أخرى.',
     k_declined: 'مرفوضة', h_declined: 'رفضها البنك. ليست مصروفًا.', no_acct: 'بدون حساب', desc_n: 'الوصف', rate_n: 'السعر', amt_l: 'المبلغ',
@@ -209,7 +209,7 @@ export async function open({ id, retry, prefill } = {}) {
     const list = spend || bank ? pickable(userCategories(), row?.category_override) : pickable(categories, row?.category_override);
     const cur = keep && category(keep) && (list.some(c => c.id === keep) || row?.category_override === keep) ? keep : '';
     const extra = cur && !list.some(c => c.id === cur) ? [category(cur)] : [];
-    cat = combobox({ label: tr(spend ? 'cat' : 'cat_opt'), value: spend ? cur || null : cur,
+    cat = combobox({ label: tr(spend ? 'cat' : 'cat_opt'), value: spend ? cur || null : cur, searchMin: 0,
       placeholder: spend ? tr('choose') : tr('cat_def'),
       options: [...(spend ? [] : [{ value: '', label: tr('cat_def'), labelAr: tr('cat_def') }]), ...[...list, ...extra].map(catOpt)],
       onChange: () => cat.trigger.removeAttribute('aria-invalid') });
@@ -303,21 +303,12 @@ export async function open({ id, retry, prefill } = {}) {
   retry || bank ? null : fCur, retry || bank ? null : fCode.node,
   retry || bank ? null : fAmt.node, retry || bank ? null : fDay.node, retry ? null : fRate.node, retry ? null : fWhat.node, retry ? null : bank ? merchLine : fMerch.node, retry ? null : fCat.node,
   tagsNode, retry ? null : fNote.node, status,
-  h('div', { class: 'dlg-f' },
-    bank && !retry && (row.hidden ? h('button', { class: 'btn btn-secondary', type: 'button', text: tr('unhide'), on: { click: unhide } })
-      : h('button', { class: 'btn btn-secondary', type: 'button', text: tr('hide'), on: { click: () => askHide(id, row, l) } })),
-    id && !retry && !bank && h('button', { class: 'btn btn-danger', type: 'button', on: { click: () => askDelete(id, row, l) } }, ico('trash'), tr('delete')),
-    h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => dlg().close() }, text: tr('cancel') }), save));
+  dialogFooter(dlg(), { primary: save, lead: bank && !retry ? (row.hidden ? h('button', { class: 'btn btn-secondary', type: 'button', text: tr('unhide'), on: { click: unhide } })
+      : h('button', { class: 'btn btn-secondary', type: 'button', text: tr('hide'), on: { click: () => askHide(id, row, l) } }))
+    : id && !retry && h('button', { class: 'btn btn-danger', type: 'button', on: { click: async () => { const e = await deleteWithUndo(id, { done: tr('deleted', { t: tr(`k_${row.kind}`), a: money(Number(row.amount), row.currency, l) }), fail: tr('fail_del') }); if (e) status.replaceChildren(errorBanner(e)); } } }, ico('trash'), tr('delete')) }));
 
   dialogShell(dlg(), tr(id ? 'edit' : 'add'), form);
   openDialog(dlg());
-}
-
-function askDelete(id, row, l) {
-  const L = { title: tr('del_q'), body: tr('del_b'), yes: tr('del_yes'), cancel: tr('cancel'), fail: tr('fail_del'),
-    done: tr('deleted', { t: tr(`k_${row.kind}`), a: money(Number(row.amount), row.currency, l) }) };
-  confirmDelete(id, { L, back: () => open({ id }),
-    detail: h('p', { class: 'muted' }, bidi(money(Number(row.amount), row.currency, l)), ` · ${row.description}`) });
 }
 
 function askHide(id, row, l) {

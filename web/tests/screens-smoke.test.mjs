@@ -52,10 +52,13 @@ globalThis.innerWidth=1200; globalThis.innerHeight=800;
 
 const ROWS = {
   categories: [{ id: 'food', name: 'Food', name_ar: 'طعام', type: 'expense', color: 1, icon: 'food' }], tags: [], accounts: [{ id: 'a1', label: 'Card' }],
-  settings: { default_currency: 'EGP', features: { checkin: true } }, v_month_rates: [], merchants: [{ id: 'SHOP X', display_name: 'Shop' }],
-  v_monthly_totals: [{ month: '2026-11', tx_count: 3, spent_egp: 300, card_egp: 300 }],
+  settings: { default_currency: 'EGP', features: { checkin: true } }, v_month_rates: [{ month: '2026-11', egp_per_usd: 50, estimated: false, rate_month: '2026-11' }, { month: '2026-10', egp_per_usd: 49, estimated: true, rate_month: '2026-09' }, { month: '2026-09', egp_per_usd: null, estimated: false, rate_month: null }], merchants: [{ id: 'SHOP X', display_name: 'Shop' }],
+  v_monthly_totals: [{ month: '2026-11', tx_count: 3, spent_egp: 300, card_egp: 300, fees_egp: 12, fee_count: 2 }],
   v_spending: [{ occurred_at: '2026-11-03T10:00:00Z', spend_amount: 100, currency: 'EGP', category_id: 'food' }],
-  v_monthly_summary: [], v_review: [],
+  v_monthly_summary: [],
+  v_review: [{ merchant_id: 'SHOP X', tx_count: 3, total_egp: 250, last_seen: '2026-11-03T10:00:00Z', example_sms: 'Made-up card message' },
+    { merchant_id: 'SHOP Y', tx_count: 1, total_egp: 40, last_seen: '2026-11-02T10:00:00Z', example_sms: null }],
+  fx_rates: [{ month: '2026-11-01', source: 'manual' }], category_tags: [], monthly_letters: [], v_monthly_regret: [{ category_id: 'food', regret_egp: 80, tx_count: 2 }],
   // migration 020 columns: edited, bank_values, hidden
   v_transactions: [
     { id: 1, source: 'sms', kind: 'charge', occurred_at: '2026-11-03T10:00:00Z', amount: 100, currency: 'EGP', amount_egp: 100, spend_amount: 100, merchant_id: 'SHOP X', account_id: 'a1', category_id: 'food', tag_ids: [], edited: true, bank_values: { amount: 90 }, hidden: false, description: null },
@@ -99,4 +102,102 @@ test('all runtime imports are deployed files', () => {
   };
   for (const f of ['app.js', ...SCREENS.map(s => `screens/${s}.js`)]) walk(`${WEB}/${f}`);
   assert.ok(seen.size > 20);
+});
+
+// ---- 221: parts the SCREENS loop does not reach: Settings tabs, insight cards, Review rows ----
+const mount = async (mod, ...args) => {
+  const box = new El('main'); body.replaceChildren(box);
+  const out = await (await import(mod)).render(...(args.length ? args : [box]));
+  await new Promise(r => setTimeout(r, 50));
+  return { box, out };
+};
+const ctx = { isCur: true, today: '2026-11-20', month: '2026-11', dim: 30, M: v => new El('span'), rows: ROWS.v_spending, categories: [{ id: 'food', name: 'Food', name_ar: 'طعام', icon: 'food', color: 1, monthly_budget_egp: 3000 }] };
+const noErr = box => assert.equal(box.querySelector('.notice.error') ?? box.querySelector('.state-error'), null, box.textContent.slice(0, 200));
+
+for (const tab of ['view', 'categories', 'tags', 'rates', 'features']) {
+  test(`settings tab ${tab} renders`, async () => {
+    const { box } = await mount(`../screens/settings-${tab}.js`);
+    assert.ok(box.childNodes.length > 0, 'rendered nothing'); noErr(box);
+  });
+}
+test('settings view: currency combobox is present', async () => {
+  const { box } = await mount('../screens/settings-view.js');
+  assert.ok(box.querySelector('button') && box.textContent.includes('EGP'), box.textContent);
+});
+test('settings categories: lists a category row', async () => {
+  const { box } = await mount('../screens/settings-categories.js');
+  assert.ok(box.textContent.includes('Food'), box.textContent.slice(0, 200));
+});
+test('settings rates: shows a table', async () => {
+  const { box } = await mount('../screens/settings-rates.js');
+  assert.ok(box.querySelector('table'), 'no rates table');
+  assert.equal(box.querySelectorAll('tr').length >= 4, true, 'one row per month plus header');
+});
+test('settings host mounts the tab strip', async () => {
+  const { box } = await mount('../screens/settings.js');
+  assert.ok(box.querySelector('h1') && box.querySelectorAll('button').length >= 5);
+});
+
+const CARDS = { 'cash-check': ctx, fees: ctx, heatmap: ctx, 'left-today': ctx, letter: ctx, regret: ctx, 'usd-view': undefined };
+for (const [name, c] of Object.entries(CARDS)) {
+  test(`insight card ${name} renders a card`, async () => {
+    const { out } = await mount(`../screens/${name}.js`, ...(c ? [c] : []));
+    assert.ok(out && out.childNodes.length > 0, 'returned nothing');
+    assert.equal(out.querySelector('.notice.error'), null, out.textContent.slice(0, 200));
+  });
+}
+test('insight card left-today returns null for a past month', async () => {
+  const { out } = await mount('../screens/left-today.js', { ...ctx, isCur: false });
+  assert.equal(out, null);
+});
+test('insight card heatmap handles an empty month', async () => {
+  const { out } = await mount('../screens/heatmap.js', { ...ctx, rows: [] });
+  assert.ok(out.textContent.length > 0);
+});
+test('insight card regret shows the category', async () => {
+  const { out } = await mount('../screens/regret.js', ctx);
+  assert.ok(out.textContent.includes('Food'), out.textContent);
+});
+
+test('review: renders a row per merchant with assign buttons and checkboxes', async () => {
+  const { box } = await mount('../screens/review.js');
+  assert.equal(box.querySelectorAll('.rv-row').length, 2, box.textContent.slice(0, 200));
+  assert.ok(box.textContent.includes('SHOP Y'));
+  assert.equal(box.querySelectorAll('.rv-go').length, 2);
+  assert.equal(box.querySelectorAll('.rv-row').flatMap(r => r.querySelectorAll('input')).filter(i => i.getAttribute('type') === 'checkbox').length, 2);
+});
+test('review: Assign without a category warns and does not write', async () => {
+  let wrote = false; const from = db.from;
+  db.from = t => { const q = from(t); return t === 'merchants' ? (wrote = true, q) : q; };
+  try {
+    const { box } = await mount('../screens/review.js');
+    const warn = box.querySelector('.rv-warn'); assert.ok(warn.hidden);
+    box.querySelector('.rv-go').dispatchEvent({ type: 'click' });
+    assert.ok(!warn.hidden, 'warning not shown');
+    assert.equal(wrote, false);
+  } finally { db.from = from; }
+});
+test('review: ticking a row shows the bulk bar', async () => {
+  const { box } = await mount('../screens/review.js');
+  const cb = box.querySelector('.rv-row').querySelector('input');
+  cb.checked = true; cb.dispatchEvent({ type: 'change', target: cb });
+  assert.ok(/1 selected/.test(box.textContent), box.textContent.slice(0, 300));
+});
+test('review: empty list shows the caught-up state', async () => {
+  const saved = ROWS.v_review; ROWS.v_review = [];
+  try { const { box } = await mount('../screens/review.js'); assert.ok(box.textContent.includes('All caught up'), box.textContent); }
+  finally { ROWS.v_review = saved; }
+});
+
+// no inline style attributes, no innerHTML with data in any screen/dialog/shared file
+import { readdirSync } from 'node:fs';
+const SRC = [...['screens', 'dialogs'].flatMap(d => readdirSync(`${WEB}/${d}`).filter(f => f.endsWith('.js')).map(f => `${d}/${f}`)), 'ui.js', 'app.js', 'login.js', 'combobox.js', 'tabs.js'].filter(f => existsSync(`${WEB}/${f}`));
+test('no inline style attributes or innerHTML in UI source', () => {
+  const bad = [];
+  for (const f of SRC) readFileSync(`${WEB}/${f}`, 'utf8').split('\n').forEach((l, i) => {
+    const code = l.replace(/\/\/.*$/, '');
+    if (/\binnerHTML\b|insertAdjacentHTML|outerHTML/.test(code)) bad.push(`${f}:${i + 1} innerHTML`);
+    if (/\bstyle\s*:\s*['"`{]|setAttribute\(\s*['"]style['"]|\bstyle=/.test(code)) bad.push(`${f}:${i + 1} inline style`);
+  });
+  assert.deepEqual(bad, []);
 });

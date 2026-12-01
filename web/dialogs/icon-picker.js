@@ -1,8 +1,8 @@
-// Searchable icon picker pop-up: openIconPicker({ current, onPick, trigger }). onPick gets the stored icon name.
+// Searchable icon picker, shown inline (no second dialog): iconPicker({ current, onPick }) -> { node, start }. onPick gets the stored icon name.
 // The 16 Suggested icons are bundled; the Lucide library loads lazily (icon-lib.js).
 import { h, ico } from '../dom.js';
 import { lang, t } from '../i18n.js';
-import { openDialog, dialogHead, errorBanner } from '../ui.js';
+import { errorBanner } from '../ui.js';
 import { CATEGORY_ICONS, categoryIcon } from '../icons.js';
 import { loadLibrary, searchIcons, libName } from '../icon-lib.js';
 
@@ -32,9 +32,9 @@ export function nextIndex(i, key, n, cols, rtl) {
   return j < 0 || j >= n ? -1 : j;
 }
 
-export function openIconPicker({ current, onPick, trigger } = {}) {
+export function iconPicker({ current, onPick } = {}) {
   const sel = libName(current);
-  const dlg = h('dialog', { class: 'ip', 'aria-labelledby': 'ip-title' });
+  const root = h('div', { class: 'ip', role: 'group', 'aria-label': tr('title') });
   const label = v => (CATEGORY_ICONS.includes(v) ? tr(v) : libName(v) || v);
   const state = { lib: null, status: 'loading', q: '' };
   const foot = h('p', { class: 'ip-foot muted', 'aria-live': 'off' });
@@ -45,7 +45,7 @@ export function openIconPicker({ current, onPick, trigger } = {}) {
   const cell = value => {
     const name = label(value), on = libName(value) === sel;
     return h('button', { class: 'ip-cell', type: 'button', role: 'option', 'aria-selected': String(on), 'aria-label': name, title: name, tabindex: '-1', 'data-v': value,
-      on: { click: () => { onPick?.(value); dlg.close(); } } },
+      on: { click: () => onPick?.(value) } },
       categoryIcon(value), on && h('span', { class: 'ip-badge' }, ico('check')));
   };
   const group = (title, values, extra) => {
@@ -90,12 +90,13 @@ export function openIconPicker({ current, onPick, trigger } = {}) {
 
   function fetchLib() {
     state.status = 'loading'; render();
-    loadLibrary().then(lib => { state.lib = lib; state.status = 'ready'; }, () => { state.status = 'error'; }).then(() => { if (dlg.isConnected) render(); });
+    loadLibrary().then(lib => { state.lib = lib; state.status = 'ready'; }, () => { state.status = 'error'; }).then(() => { if (root.isConnected) render(); });
   }
 
   const input = h('input', { class: 'input', type: 'search', id: 'ip-q', 'aria-label': tr('search'), placeholder: tr('ph'), autocomplete: 'off', 'aria-describedby': 'ip-h',
     on: { input: () => { clearBtn.hidden = !input.value; clearTimeout(timer); timer = setTimeout(() => { state.q = input.value; render(); }, 150); },
-      keydown: e => { if (e.key === 'ArrowDown') { const c = body.querySelector('.ip-cell[tabindex="0"]'); if (c) { e.preventDefault(); c.focus(); } } } } });
+      keydown: e => { if (e.key === 'Enter') e.preventDefault(); // inside the category form: Enter must not submit
+      if (e.key === 'ArrowDown') { const c = body.querySelector('.ip-cell[tabindex="0"]'); if (c) { e.preventDefault(); c.focus(); } } } } });
   let timer;
   const setQuery = v => { input.value = v; clearBtn.hidden = !v; state.q = v; render(); input.focus(); };
   const clearBtn = h('button', { class: 'icon-btn ip-clear', type: 'button', hidden: true, 'aria-label': tr('clear'), on: { click: () => setQuery('') } }, ico('x'));
@@ -114,14 +115,9 @@ export function openIconPicker({ current, onPick, trigger } = {}) {
   body.addEventListener('focusin', e => { if (e.target.classList.contains('ip-cell')) rove(e.target); });
   body.addEventListener('mouseleave', () => showSel(null));
 
-  dlg.append(
-    dialogHead(dlg, tr('title'), { titleId: 'ip-title' }),
+  root.append(
     h('div', { class: 'ip-search' }, h('div', { class: 'ip-in' }, input, clearBtn), h('span', { class: 'help muted', id: 'ip-h', text: tr('help') }), count),
     body, foot);
-  dlg.addEventListener('close', () => { clearTimeout(timer); dlg.remove(); if (trigger?.isConnected) trigger.focus(); });
-  document.body.append(dlg);
   showSel(null); render();
-  openDialog(dlg);
-  input.focus();
-  fetchLib();
+  return { node: root, start() { input.focus(); fetchLib(); } };
 }

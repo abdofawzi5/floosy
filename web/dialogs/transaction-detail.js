@@ -3,8 +3,8 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, rate as fmtRate, date } from '../format.js';
-import { bidi, openDialog, dialogShell, errorBanner, toast, dataChanged, tagChip, categoryChip, chip, tagToggles } from '../ui.js';
-import { confirmDelete } from './confirm-delete.js';
+import { bidi, openDialog, dialogShell, dialogFooter, errorBanner, toast, dataChanged, tagChip, categoryChip, chip, tagToggles } from '../ui.js';
+import { deleteWithUndo } from './confirm-delete.js';
 import { combobox } from '../combobox.js';
 import { ratingToggle } from '../rating.js';
 import { SPEND_KINDS } from '../rating.js';
@@ -20,8 +20,8 @@ const T = {
     pending_h: 'Waiting for a rate. It is not in your totals yet.', rate_in: 'EGP per 1 USD', preview: 'EGP amount: {a}',
     e_rate: 'Enter a rate above zero.', tags: 'Tags', tags_help: 'Tap a tag to add or remove it.', from_cat: 'From the category', from: 'From category {c}',
     tag_on: '{n} added.', tag_off: '{n} removed.', tag_fail: 'Couldn’t change the tag. Try again.',
-    edit: 'Edit', delete: 'Delete', del_q: 'Delete this cash expense?', del_b: 'It will no longer count in your expenses. This can’t be undone.',
-    del_yes: 'Delete expense', deleted: 'Deleted. Cash expense {a}.', fail_del: 'Couldn’t delete. Nothing was changed. Try again.',
+    edit: 'Edit', delete: 'Delete',
+    deleted: 'Deleted. Cash expense {a}.', fail_del: 'Couldn’t delete. Nothing was changed. Try again.',
     worth: 'Worth it?', worth_yes: 'Worth it', worth_no: 'Not worth it', worth_help: 'Only you see this. It never changes totals.', worth_saved: 'Saved', worth_fail: 'Couldn’t save the rating. Try again.',
     sugg: 'This purchase falls within “{n}” ({r}).', add: 'Add “{n}”', outside: 'Outside its dates ({r})' },
   ar: { title: 'المعاملة', cat: 'التصنيف', auto: 'تلقائي', note: 'ملاحظة (اختياري)', save: 'حفظ', cancel: 'إلغاء',
@@ -30,8 +30,8 @@ const T = {
     pending_h: 'بانتظار سعر. لم تُحتسب في الإجماليات بعد.', rate_in: 'جنيه لكل 1 دولار', preview: 'المبلغ بالجنيه: {a}',
     e_rate: 'أدخل سعرًا أكبر من صفر.', tags: 'الوسوم', tags_help: 'اضغط على وسم لإضافته أو إزالته.', from_cat: 'من التصنيف', from: 'من تصنيف {c}',
     tag_on: 'تمت إضافة {n}.', tag_off: 'تمت إزالة {n}.', tag_fail: 'تعذّر تغيير الوسم. حاول مرة أخرى.',
-    edit: 'تعديل', delete: 'حذف', del_q: 'حذف هذا المصروف النقدي؟', del_b: 'لن يُحسب بعد الآن ضمن مصروفاتك. لا يمكن التراجع عن ذلك.',
-    del_yes: 'حذف المصروف', deleted: 'تم الحذف. مصروف نقدي {a}.', fail_del: 'تعذّر الحذف. لم يتغير شيء. حاول مرة أخرى.',
+    edit: 'تعديل', delete: 'حذف',
+    deleted: 'تم الحذف. مصروف نقدي {a}.', fail_del: 'تعذّر الحذف. لم يتغير شيء. حاول مرة أخرى.',
     worth: 'هل تستحق؟', worth_yes: 'تستحق', worth_no: 'لا تستحق', worth_help: 'أنت وحدك ترى هذا. لا يغيّر الإجماليات أبدًا.', worth_saved: 'تم الحفظ', worth_fail: 'تعذّر حفظ التقييم. حاول مرة أخرى.',
     sugg: 'هذه المعاملة تقع ضمن «{n}» ({r}).', add: 'إضافة «{n}»', outside: 'خارج تواريخه ({r})' },
 };
@@ -69,7 +69,7 @@ export async function open(id) {
   let cat = null;
   if (!manual) {
     const cur = row.category_override;
-    cat = combobox({ label: tr('cat'), value: cur || '',
+    cat = combobox({ label: tr('cat'), value: cur || '', searchMin: 0,
       options: [{ value: '', label: tr('auto'), labelAr: tr('auto') },
         ...pickable(userCategories(), cur).map(c => ({ value: c.id, label: c.name, labelAr: c.name_ar || c.name, icon: c.icon, color: c.color, colorHex: c.color_hex }))] });
     fields.push(h('div', { class: 'field' }, cat));
@@ -161,11 +161,10 @@ export async function open(id) {
     row.edited && h('div', {}, chip.edited()),
     manual && categoryChip(category(row.category_id), l));
   form.append(...fields, usdNode, status,
-    h('div', { class: 'dlg-f' },
-      manual && h('button', { class: 'btn btn-danger', type: 'button', on: { click: () => askDelete(id, row) } }, ico('trash'), tr('delete')),
-      h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => import('./manual-transaction.js').then(m => m.open({ id })) } }, ico('edit'), tr('edit')),
-      h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => dlg().close() }, text: tr('cancel') }),
-      manual ? null : save));
+    dialogFooter(dlg(), manual
+      ? { lead: h('button', { class: 'btn btn-danger', type: 'button', on: { click: async () => { const e = await deleteWithUndo(id, { done: tr('deleted', { a: money(Number(row.amount), row.currency, l) }), fail: tr('fail_del') }); if (e) status.replaceChildren(errorBanner(e)); } } }, ico('trash'), tr('delete')),
+        primary: h('button', { class: 'btn btn-primary', type: 'button', on: { click: () => import('./manual-transaction.js').then(m => m.open({ id })) } }, ico('edit'), tr('edit')) }
+      : { lead: h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => import('./manual-transaction.js').then(m => m.open({ id })) } }, ico('edit'), tr('edit')), primary: save }));
   paintTags();
   // Worth it?: spending rows only, flag worth_it. Saves at once; a failed save puts the old value back.
   const worthBox = isOn('worth_it') && SPEND_KINDS.includes(row.kind) ? h('div', { class: 'stack' }, h('h3', { text: tr('worth') }),
@@ -176,10 +175,4 @@ export async function open(id) {
     } }), h('p', { class: 'muted small', text: tr('worth_help') })) : null;
   dialogShell(dlg(), tr('title'), head, form, tagBox, worthBox, tagStatus);
   openDialog(dlg());
-}
-
-function askDelete(id, row) {
-  const L = { title: tr('del_q'), body: tr('del_b'), yes: tr('del_yes'), cancel: tr('cancel'), fail: tr('fail_del'),
-    done: tr('deleted', { a: money(Number(row.amount), row.currency, lang()) }) };
-  confirmDelete(id, { L, back: () => open(id), detail: h('p', { class: 'muted' }, bidi(money(Number(row.amount), row.currency, lang())), ` · ${row.description ?? ''}`) });
 }

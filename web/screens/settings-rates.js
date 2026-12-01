@@ -4,7 +4,7 @@ import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { monthLabel } from '../format.js';
 import { load } from '../data.js';
-import { bidi, toast, openDialog, dataChanged, stateError, dialogShell } from '../ui.js';
+import { bidi, toast, openDialog, dataChanged, stateError, dialogShell, dataTable } from '../ui.js';
 
 const T = {
   en: { rates_t: 'Rates used (EGP per 1 USD)',
@@ -90,14 +90,12 @@ function ratesTable(rows, sources) {
     const onDone = v => (exists
       ? db.from('fx_rates').update({ egp_per_unit: v, source: 'manual' }).eq('currency', 'USD').eq('month', `${r.month}-01`)
       : db.from('fx_rates').insert({ currency: 'USD', month: `${r.month}-01`, egp_per_unit: v, source: 'manual' })).then(must);
-    return h('tr', {}, h('th', { scope: 'row', text: ml }), h('td', {}, state), h('td', { text: exists ? tr(sources.get(r.month)) : '—' }),
-      h('td', { class: 'end' }, h('button', { class: 'btn btn-ghost', type: 'button', 'aria-label': `${act} · ${ml}`,
-        on: { click: () => rateDialog(r.month, exists ? own && r.egp_per_usd : null, onDone) }, text: act })));
+    return [ml, state, exists ? tr(sources.get(r.month)) : '—',
+      h('button', { class: 'btn btn-ghost', type: 'button', 'aria-label': `${act} · ${ml}`,
+        on: { click: () => rateDialog(r.month, exists ? own && r.egp_per_usd : null, onDone) }, text: act })];
   });
-  return h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: tr('month') }), h('th', { scope: 'col', text: tr('rate') }), h('th', { scope: 'col', text: tr('src') }),
-      h('th', { scope: 'col' }, h('span', { class: 'sr', text: tr('edit') })))),
-    h('tbody', {}, body)));
+  return h('div', { class: 'tbl-wrap' }, dataTable({ numericCols: [1],
+    heads: [tr('month'), tr('rate'), tr('src'), h('span', { class: 'sr', text: tr('edit') })], rows: body }));
 }
 
 export async function render(el) {

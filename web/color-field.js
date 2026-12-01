@@ -32,7 +32,7 @@ export function colorField({ name, labelId, color, hex, others = [] }) {
   const ar = lang() === 'ar', list = names => names.join(ar ? '، ' : ', ');
   let preset = color ?? 0, custom = isHex(hex), last = custom ? hex.toUpperCase() : DEFAULT_HEX;
   const faces = COLORS.map(([en, a], i) => { const f = h('span', { class: 'face sw-face' }); f.style.background = palVar(i); return [i, f, ar ? a : en]; });
-  faces.push(['custom', h('span', { class: 'face sw-face sw-custom' }), tr('custom')]);
+  faces.push(['custom', h('span', { class: 'face sw-face sw-custom' }, ico('pipette')), tr('custom')]);
 
   const pick = h('input', { type: 'color', id: `${name}-pick`, class: 'cpick', value: last.toLowerCase() });
   const hexIn = h('input', { id: `${name}-hex`, class: 'input', dir: 'ltr', lang: 'en', maxlength: 7, autocomplete: 'off', spellcheck: 'false', placeholder: DEFAULT_HEX, value: last, 'aria-describedby': `${name}-hex-h ${name}-hex-e` });

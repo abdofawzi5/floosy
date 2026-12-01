@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { startOffset, heat } from '../screens/heatmap-calc.js';
 import { leftToday } from '../screens/left-today-calc.js';
 import { returned, alerts, cancelCandidates } from '../screens/sub-watch-calc.js';
-import { groupStats } from '../screens/sub-group-calc.js';
 
 test('heatmap', () => {
   assert.equal(startOffset('2026-11'), 6); // Sunday, Monday-first
@@ -44,15 +43,11 @@ test('sub-watch', () => {
   assert.equal(cc[0].yearlyCost, 1440);
 });
 
-test('groupStats', () => {
-  const rows = [
-    { kind: 'charge', amount: '100', currency: 'EGP', occurred_at: '2026-01-05T10:00:00Z' },
-    { kind: 'charge', amount: '120', currency: 'EGP', occurred_at: '2026-02-05T10:00:00Z' },
-    { kind: 'refund', amount: '20', currency: 'EGP', occurred_at: '2026-02-06T10:00:00Z' },
-    { kind: 'declined', amount: '120', currency: 'EGP', occurred_at: '2026-03-05T10:00:00Z' },
-    { kind: 'charge', amount: '5', currency: 'USD', occurred_at: '2026-01-07T10:00:00Z' }];
-  const s = groupStats(rows.slice().reverse());
-  assert.deepEqual(s.total, { EGP: 200, USD: 5 });
-  assert.equal(s.history.length, 1);
-  assert.deepEqual(groupStats([]), { total: {}, history: [] });
+test('review: a half-typed rule pattern survives a re-render', async () => {
+  const { drafts, draftFor } = await import('../screens/review-groups.js');
+  draftFor('m:SAMPLE SHOP 1', 'SAMPLE SHOP 1').pat = 'SAMPLE';
+  draftFor('m:OTHER 2', 'OTHER 2'); // a re-render calls draftFor again for every row
+  assert.equal(draftFor('m:SAMPLE SHOP 1', 'SAMPLE SHOP 1').pat, 'SAMPLE');
+  drafts.delete('m:OTHER 2');
+  assert.equal(draftFor('m:SAMPLE SHOP 1', 'x').pat, 'SAMPLE');
 });

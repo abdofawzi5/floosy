@@ -54,7 +54,7 @@ export function mountWatch(host, ctx, worthIt = null) {
     // shortcut: one page (default 1000 rows) of real charges; page it if someone has more.
     const { data, error } = ids.length ? await db.from('v_transactions').select('merchant_id, occurred_at').eq('kind', 'charge').in('merchant_id', ids) : { data: [] };
     if (error) {
-      const body = h('div'); stateError(body, { title: tr('err'), body: ' ', onRetry: run });
+      const body = h('div'); stateError(body, { title: tr('err'), onRetry: run });
       alertsHost.replaceChildren(card('h-al', tr('alerts'), tr('alerts_sub'), body)); candHost.replaceChildren();
       return;
     }

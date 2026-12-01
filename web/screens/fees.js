@@ -1,9 +1,9 @@
 // Bank fees insight card (flag fees). Fees are already inside Spent; this only breaks them down. Last 6 months, not tied to the month picker.
-import { h, ico } from '../dom.js';
+import { h } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
-import { money, monthLabel } from '../format.js';
-import { bidi, stateLoading, stateError } from '../ui.js';
+import { monthLabel } from '../format.js';
+import { card, chipOf, meter, moneyNode, notice, stateLoading, stateError } from '../ui.js';
 import { feeMonths } from './fees-calc.js';
 
 const T = {
@@ -15,13 +15,13 @@ const T = {
     err: 'تعذر تحميل رسوم البنك.' },
 };
 const tr = (k, v) => t(T, k, v);
-const egp = v => bidi(money(v, 'EGP', lang()));
+const egp = v => moneyNode(v, 'EGP');
 const cnt = c => (c === 1 ? tr('count1') : tr('count', { n: c }));
 
 // ctx.today 'YYYY-MM-DD'. One query, only when the flag is on. Returns the card at once; it fills itself (loading, error + retry).
 export function render(ctx) {
   const body = h('div');
-  const fx = () => h('div', { class: 'notice info', role: 'note' }, ico('info'), h('p', { class: 'grow small', text: tr('fx') }));
+  const fx = () => notice({ kind: 'info', role: 'note', body: tr('fx') });
   const load = async () => {
     stateLoading(body, { rows: 2 });
     const { data, error } = await db.from('v_monthly_totals').select('month, fees_egp, fee_count').order('month', { ascending: false }).limit(6);
@@ -29,20 +29,18 @@ export function render(ctx) {
     const r = feeMonths(data ?? [], ctx.today.slice(0, 7));
     if (!r.count && !r.total) return body.replaceChildren(h('p', { class: 'small', text: tr('empty') }), h('p', { class: 'small muted', text: tr('empty_b') }), fx());
     const rows = r.months.map(m => {
-      const bar = h('i'); bar.style.setProperty('width', `${m.pct}%`);
       const cur = m.month === r.cur.month;
       return h('li', { class: `fees-row${cur ? ' cur' : ''}`, ...(cur ? { 'aria-current': 'date' } : {}) },
         h('span', { class: 'fees-m small', text: monthLabel(m.month, lang()) }),
-        h('span', { class: 'bar', 'aria-hidden': 'true' }, bar),
+        meter({ value: m.pct, max: 100, decorative: true }),
         h('span', { class: 'fees-a' }, m.total > 0 ? egp(m.total) : h('span', { class: 'muted', text: '–', 'aria-label': tr('none') })));
     });
     body.replaceChildren(
-      h('p', { class: 'big' }, egp(r.cur.total), ' ', h('span', { class: 'chip gold', text: cnt(r.cur.count) })),
+      h('p', { class: 'big' }, egp(r.cur.total), ' ', chipOf('', null, cnt(r.cur.count))),
       h('p', { class: 'small muted', text: tr('month') }),
       h('h3', { text: tr('last6') }), h('ul', { class: 'fees-list' }, ...rows),
       h('p', { class: 'small' }, tr('total6'), ': ', egp(r.total)), fx());
   };
   load();
-  return h('section', { class: 'card insight full fees', 'aria-labelledby': 'in-fees' },
-    h('div', { class: 'fees-h' }, h('h2', { id: 'in-fees', text: tr('title') }), h('span', { class: 'chip tint', text: tr('inc') })), body);
+  return card({ title: tr('title'), action: chipOf('', null, tr('inc')), cls: 'insight full fees' }, body);
 }

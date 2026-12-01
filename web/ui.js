@@ -2,7 +2,7 @@
 import { h, ico } from './dom.js';
 import { lang, t } from './i18n.js';
 import { palVar } from './data.js';
-import { money, rate, monthLabel } from './format.js';
+import { money, rate, monthLabel, date } from './format.js';
 import { combobox } from './combobox.js';
 import { categoryIcon, inheritedIcon, tagIcon } from './icons.js';
 
@@ -11,12 +11,14 @@ const S = {
     src_api: 'Online rate', src_manual: 'By hand', over_by: 'Over budget by {a}', retry: 'Try again', loading: 'Loading', close: 'Close',
     prev: 'Previous month', next: 'Next month', month: 'Month', err_title: 'Couldn’t load this screen', err_body: 'Check your connection and try again.',
     tag_from: 'From category {c}', uncat: 'Uncategorised', sw: '{n}: {s}',
-    edited: 'Edited', hidden: 'Hidden', bank_said: 'Bank said:', reset: 'Reset', reset_f: 'Reset {f} to what the bank said' },
+    edited: 'Edited', hidden: 'Hidden', on: 'On', off: 'Off', cancel: 'Cancel', unsaved: 'You have unsaved changes. Save, or press Cancel to discard them.',
+    remove: 'Remove {f}', latest: 'Latest bank SMS: {d}', bank_said: 'Bank said:', reset: 'Reset', reset_f: 'Reset {f} to what the bank said' },
   ar: { manual: 'يدوي', declined: 'مرفوضة', not_exp: 'ليست مصروفًا', rate_pending: 'السعر قيد الانتظار', disabled: 'معطّل', enabled: 'مفعّل',
     src_api: 'سعر إلكتروني', src_manual: 'يدوي', over_by: 'تجاوز الميزانية بمقدار {a}', retry: 'حاول مرة أخرى', loading: 'جارٍ التحميل', close: 'إغلاق',
     prev: 'الشهر السابق', next: 'الشهر التالي', month: 'الشهر', err_title: 'تعذّر تحميل هذه الشاشة', err_body: 'تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.',
     tag_from: 'من تصنيف {c}', uncat: 'بدون تصنيف', sw: '{n}: {s}',
-    edited: 'معدّل', hidden: 'مخفية', bank_said: 'قال البنك:', reset: 'استعادة', reset_f: 'استعادة {f} إلى ما قاله البنك' },
+    edited: 'معدّل', hidden: 'مخفية', on: 'تشغيل', off: 'إيقاف', cancel: 'إلغاء', unsaved: 'لديك تغييرات غير محفوظة. احفظ أو اضغط إلغاء للتخلي عنها.',
+    remove: 'إزالة {f}', latest: 'آخر رسالة من البنك: {d}', bank_said: 'قال البنك:', reset: 'استعادة', reset_f: 'استعادة {f} إلى ما قاله البنك' },
 };
 const tr = (k, v) => t(S, k, v);
 const withColor = (el, c, hex) => (el.style.setProperty('--c', palVar(c, hex)), el);
@@ -24,39 +26,65 @@ const withColor = (el, c, hex) => (el.style.setProperty('--c', palVar(c, hex)), 
 // Isolates Latin text, digits and amounts inside Arabic lines.
 export const bidi = text => h('span', { dir: 'ltr', text });
 
+// One always-present role=status node. 6s; hover or focus pauses it. action: { label, onClick } adds a button (e.g. Undo).
 let toastTimer;
-export function toast(msg) {
+const toastHide = el => { el.classList.remove('show'); el.replaceChildren(); };
+export function toast(msg, { action } = {}) {
   const el = document.getElementById('toast');
-  el.replaceChildren(ico('check'), h('span', { text: msg }));
-  el.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 4000);
+  const arm = () => { clearTimeout(toastTimer); toastTimer = setTimeout(() => toastHide(el), 6000); };
+  if (!el.dataset.bound) {
+    el.dataset.bound = '1';
+    for (const ev of ['mouseenter', 'focusin']) el.addEventListener(ev, () => clearTimeout(toastTimer));
+    for (const ev of ['mouseleave', 'focusout']) el.addEventListener(ev, () => el.classList.contains('show') && arm());
+  }
+  el.replaceChildren(ico('check'), h('span', { text: msg }),
+    action && h('button', { class: 'btn btn-ghost', type: 'button', text: action.label, on: { click: () => { toastHide(el); action.onClick(); } } }));
+  el.classList.add('show');
+  arm();
 }
 
-const backdropBound = new WeakSet();
-// Native <dialog>: Esc closes (browser), focus returns to the opener. CSS makes it a bottom sheet under 900px.
+const backdropBound = new WeakSet(), dirty = new WeakSet();
+// Native <dialog>: Esc closes (browser), focus returns to the opener (or to main if it is gone). CSS makes it a bottom sheet under 900px.
+// A backdrop click closes only if nothing was typed; otherwise an inline "unsaved changes" line shows.
 export function openDialog(dlg) {
   const opener = document.activeElement;
+  dirty.delete(dlg); dlg.querySelector('.dlg-dirty')?.remove();
   if (!backdropBound.has(dlg)) {
     backdropBound.add(dlg);
-    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    const mark = e => { if (!e.target.closest?.('.cb-panel')) dirty.add(dlg); }; // the combobox search box is not an edit
+    dlg.addEventListener('input', mark); dlg.addEventListener('change', mark);
+    dlg.addEventListener('click', e => {
+      if (e.target !== dlg) return;
+      if (!dirty.has(dlg)) return dlg.close();
+      if (!dlg.querySelector('.dlg-dirty')) dlg.querySelector('.dlg-h')?.after(h('p', { class: 'dlg-dirty', role: 'status' }, ico('warn'), tr('unsaved')));
+    });
   }
-  dlg.addEventListener('close', () => { if (opener?.isConnected) opener.focus(); }, { once: true });
+  dlg.addEventListener('close', () => (opener?.isConnected ? opener : document.getElementById('main'))?.focus(), { once: true });
   if (!dlg.open) dlg.showModal();
-  dlg.querySelector('input:not([type=hidden]),select,textarea')?.focus();
+  dlg.querySelector('input:not([type=hidden]),textarea,.cb-trigger')?.focus();
   return dlg;
 }
 
-// The one dialog header: title + close button. The icon picker uses it alone; every other dialog goes through dialogShell.
+// The one dialog header: title + close button. Dialogs go through dialogShell.
 export const dialogHead = (dlg, title, { titleId = 'dlg-title' } = {}) =>
   h('div', { class: 'dlg-h' }, h('h2', { id: titleId, text: title }),
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('close'), on: { click: () => dlg.close() } }, ico('x')));
 
 export const dialogShell = (dlg, title, ...body) => dlg.replaceChildren(dialogHead(dlg, title), h('div', { class: 'dlg-b' }, ...body));
 
-// The one error banner. action: an optional node (e.g. a retry button) shown under the message.
-export const errorBanner = (msg, { action } = {}) => h('div', { class: 'notice err', role: 'alert' }, ico('warn'),
-  action ? h('div', { class: 'grow' }, h('p', { text: msg }), action) : h('p', { class: 'grow', text: msg }));
+// The one dialog footer: optional leading text action (Delete), Cancel, one primary. primary: a button node.
+export const dialogFooter = (dlg, { primary, lead, cancel = true } = {}) => h('div', { class: 'dlg-f' }, lead && h('span', { class: 'dlg-lead' }, lead),
+  cancel && h('button', { class: 'btn btn-secondary', type: 'button', text: tr('cancel'), on: { click: () => dlg.close() } }), primary);
+
+// The one banner. kind: info|warn|err|ok (default plain). actions: nodes shown under the text. err defaults to role=alert.
+const NOTICE_ICON = { info: 'info', warn: 'warn', err: 'warn', ok: 'check' };
+export const notice = ({ kind = '', icon, title, body, actions, role } = {}) =>
+  h('div', { class: `notice ${kind}`.trim(), role: role ?? (kind === 'err' ? 'alert' : null) }, (icon || NOTICE_ICON[kind]) && ico(icon || NOTICE_ICON[kind]),
+    h('div', { class: 'grow' }, title && h('h3', { text: title }), body && h('p', { text: body }),
+      actions?.length && h('div', { class: 'acts' }, ...actions)));
+
+// Error banner. action: an optional node (e.g. a retry button) shown under the message.
+export const errorBanner = (msg, { action } = {}) => notice({ kind: 'err', body: msg, actions: action && [action] });
 
 // The one labelled field with an inline error (warning icon + text). show(msg, target) marks target (default: control)
 // invalid and links the error; show('') clears it. Other aria-describedby ids on target are kept.
@@ -81,20 +109,23 @@ export function field(id, label, control, { help, extra, bankSaid } = {}) {
   return { err, show, node: h('div', { class: 'field' }, label && h('label', { for: id, text: label }), control, extra, help && h('span', { class: 'help', id: `${id}-h`, text: help }), said, err) };
 }
 
-export const stateLoading = (container, { rows = 3 } = {}) =>
-  container.replaceChildren(h('div', { class: 'stack', role: 'status', 'aria-label': tr('loading') },
-    ...Array.from({ length: rows }, () => h('div', { class: 'skel' }))));
+// shape: rows (default) | hero (one tall block) | cards (two side by side). Static blocks, read out as "Loading".
+export const stateLoading = (container, { rows = 3, shape = 'rows' } = {}) =>
+  container.replaceChildren(h('div', { class: `stack sk-${shape}`, role: 'status' }, h('span', { class: 'sr', text: tr('loading') }),
+    ...Array.from({ length: shape === 'rows' ? rows : shape === 'cards' ? 2 : 1 }, () => h('div', { class: 'skel' }))));
 
-// opts: { title, body, icon = 'check', action: Node }
-export const stateEmpty = (container, { title, body, icon = 'check', action } = {}) =>
-  container.replaceChildren(h('div', { class: 'card empty' }, h('div', { class: 'ill' }, ico(icon)),
+// opts: { title, body, icon = 'check', action: Node, compact: inside a card (no card chrome) }
+export const stateEmpty = (container, { title, body, icon = 'check', action, compact = false } = {}) =>
+  container.replaceChildren(h('div', { class: compact ? 'empty compact' : 'card empty' }, h('div', { class: 'ill' }, ico(icon)),
     h('h2', { text: title }), body && h('p', { class: 'muted', text: body }), action));
 
-// opts: { onRetry, title, body }
-export const stateError = (container, { onRetry, title, body } = {}) =>
-  container.replaceChildren(h('div', { class: 'notice err', role: 'alert' }, ico('warn'),
-    h('div', { class: 'grow' }, h('h2', { text: title ?? tr('err_title') }), h('p', { text: body ?? tr('err_body') }),
-      h('div', { class: 'acts' }, h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => onRetry?.() }, text: tr('retry') })))));
+// opts: { onRetry, title, body, stale: true puts the message above the last good data instead of replacing it }
+export function stateError(container, { onRetry, title, body, stale = false } = {}) {
+  const n = notice({ kind: 'err', title: title ?? tr('err_title'), body: body ?? tr('err_body'),
+    actions: [h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => onRetry?.() }, text: tr('retry') })] });
+  if (!stale) return container.replaceChildren(n);
+  n.dataset.stale = '1'; container.querySelector(':scope > [data-stale]')?.remove(); container.prepend(n);
+}
 
 // months: ascending 'YYYY-MM' list. Returns the picker; it updates itself and calls onChange(month).
 export function monthPicker(months, current, onChange) {
@@ -112,6 +143,11 @@ export function monthPicker(months, current, onChange) {
   return h('div', { class: 'month', role: 'group', 'aria-label': tr('month') }, prev, cb, next, live);
 }
 
+// The one generic chip: neutral fill, coloured icon. kind: '' | ok | warn | err | info | gold | tint. onRemove adds a 44px remove button (name: what it removes).
+export function chipOf(kind, icon, text, { onRemove, name = text } = {}) {
+  return h('span', { class: `chip ${kind} ${onRemove ? 'rm' : ''}`.trim() }, icon && ico(icon), text,
+    onRemove && h('button', { class: 'chip-x', type: 'button', 'aria-label': tr('remove', { f: name }), on: { click: onRemove } }, ico('x')));
+}
 const chipEl = (cls, ...kids) => h('span', { class: `chip ${cls}`.trim() }, ...kids);
 export const chip = {
   manual: () => chipEl('gold', tr('manual')),
@@ -150,7 +186,7 @@ export function switchControl({ name, on = false, onChange }) {
   const btn = h('button', { type: 'button', class: 'sw', role: 'switch' }, h('span', { class: 'trk2', 'aria-hidden': 'true' }, h('i')), label);
   const set = v => {
     on = v; btn.setAttribute('aria-checked', String(v));
-    const s = tr(v ? 'enabled' : 'disabled');
+    const s = tr(v ? 'on' : 'off');
     label.textContent = s; btn.setAttribute('aria-label', tr('sw', { n: name, s }));
   };
   set(on);
@@ -161,23 +197,32 @@ export function switchControl({ name, on = false, onChange }) {
   return btn;
 }
 
-// items: [{ value, label, lang?, disabled? }]. Returns the group; onChange(value).
+// items: [{ value, label, count?, lang?, disabled? }]. Returns the group; onChange(value).
 export function segmented(items, value, onChange, { label } = {}) {
   const btns = items.map(it => h('button', { type: 'button', 'aria-pressed': String(it.value === value), lang: it.lang || null, disabled: it.disabled || null, 'aria-disabled': it.disabled ? 'true' : null,
-    on: { click: () => { btns.forEach((b, j) => b.setAttribute('aria-pressed', String(items[j].value === it.value))); onChange(it.value); } }, text: it.label }));
+    on: { click: () => { btns.forEach((b, j) => b.setAttribute('aria-pressed', String(items[j].value === it.value))); onChange(it.value); } } }, it.label, it.count != null && h('span', { class: 'seg-n', text: it.count })));
   return h('span', { class: 'seg', role: 'group', 'aria-label': label || null }, ...btns);
 }
 
 export const dataChanged = () => window.dispatchEvent(new Event('floosy:data-changed'));
 
-// 078: merchant logo with category-icon fallback. src: data URI from merchants.logo_data (only raster data: URIs are shown).
+// The one logo slot. parts: { linkLogo, merchantLogo, icon, color, colorHex, name }. Fallback order: link logo, merchant logo,
+// picked icon, first letter of name. Only raster data: URIs are shown; a broken image falls through to the next level.
 const LOGO_OK = /^data:image\/(png|x-icon|gif|jpeg|webp);base64,/;
-export function logoIcon(src, cat) {
-  const fallback = () => withColor(h('span', { class: 'cico' }, categoryIcon(cat?.icon)), cat?.color, cat?.color_hex);
-  if (!LOGO_OK.test(src || '')) return fallback();
-  const img = h('img', { class: 'logo40', alt: '', src });
-  img.addEventListener('error', () => img.replaceWith(fallback()), { once: true });
-  return img;
+export function avatar({ linkLogo, merchantLogo, icon, color, colorHex, name = '' } = {}, { size = '' } = {}) {
+  const logos = [linkLogo, merchantLogo].filter(x => LOGO_OK.test(x || ''));
+  const root = h('span', { class: `avatar ${size}`.trim() });
+  const paint = i => {
+    if (i < logos.length) {
+      const img = h('img', { alt: '', src: logos[i] });
+      img.addEventListener('error', () => paint(i + 1), { once: true });
+      return root.replaceChildren(img);
+    }
+    if (icon) return root.replaceChildren(withColor(h('span', { class: 'av-ic' }, categoryIcon(icon)), color, colorHex));
+    root.replaceChildren(h('span', { class: 'av-l', text: ([...name.trim()][0] || '?').toUpperCase() }));
+  };
+  paint(0);
+  return root;
 }
 
 // 078: wires a button to a panel (aria-expanded, aria-controls, hidden). onToggle(open) fires on every change; the button is a native one, so keyboard works.
@@ -202,3 +247,44 @@ export function tagToggles(tags, selected, onChange, { label, chipOpts } = {}) {
     return b;
   }));
 }
+
+// Money as a node: number in mono (isolated, tabular), currency code in the body font. opts: { sign }.
+export function moneyNode(amount, currency = 'EGP', { sign = false } = {}) {
+  const txt = money(amount, currency, lang(), { sign }), m = /([−+]?)([\d,]+\.\d{2})/.exec(txt);
+  return h('span', { class: 'money', dir: 'ltr' }, m[1], txt.slice(0, m.index), h('span', { class: 'amt', text: m[2] }), txt.slice(m.index + m[0].length)); // sign first: −EGP 1,234.50
+}
+
+// Every card: heading (h2) with an optional action node on the same line. cls: extra class names.
+export const card = ({ title, action, id, cls } = {}, ...children) =>
+  h('section', { class: cls ? `card ${cls}` : 'card', id: id || null }, (title || action) && h('div', { class: 'card-h' }, title && h('h2', { text: title }), action), ...children);
+
+// Every list row. lead/end/chip: nodes. label: the one accessible name (include the amount). onClick makes it a button.
+export function listRow({ lead, title, meta, end, chip: c, onClick, label } = {}) {
+  const kids = [lead, h('span', { class: 'lr-mid' }, h('span', { class: 'lr-t' }, title), meta && h('span', { class: 'lr-m' }, meta), c), end && h('span', { class: 'lr-end' }, end)];
+  return onClick ? h('button', { class: 'lrow', type: 'button', 'aria-label': label || null, on: { click: onClick } }, ...kids)
+    : h('div', { class: 'lrow', role: label ? 'group' : null, 'aria-label': label || null }, ...kids);
+}
+
+// Page title, month picker (node), "Latest bank SMS" cue (updated: ISO timestamp or date) and action nodes.
+export const pageHeader = ({ title, month, updated, actions } = {}) =>
+  h('header', { class: 'page-h' }, h('h1', { text: title }), h('div', { class: 'page-tools' }, month, actions),
+    updated && h('p', { class: 'page-upd muted', text: tr('latest', { d: date(updated, lang()) }) }));
+
+// The one bar. value/max in the same unit; clamped to 0..100%. tick: a marker (e.g. a budget) on the same scale. decorative: hidden from assistive tech (the row carries the name).
+export function meter({ value, max, label, tick, color, decorative = false } = {}) {
+  const at = v => (max > 0 ? Math.min(Math.max(v / max, 0), 1) * 100 : 0), fill = h('i');
+  fill.style.setProperty('width', `${at(value)}%`);
+  if (color) fill.style.setProperty('background', color);
+  const m = h('div', decorative ? { class: 'meter', 'aria-hidden': 'true' }
+    : { class: 'meter', role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': max, 'aria-valuenow': value, 'aria-label': label || null }, fill);
+  if (tick > 0) { const b = h('b'); b.style.setProperty('inset-inline-start', `calc(${at(tick)}% - 1px)`); m.append(b); }
+  return m;
+}
+
+// Table twin. heads: strings; rows: arrays of text or nodes; numericCols: column indexes aligned to the end.
+export const dataTable = ({ caption, heads = [], rows = [], numericCols = [] } = {}) => {
+  const cls = i => (numericCols.includes(i) ? 'num' : null);
+  return h('table', { class: 'dt' }, caption && h('caption', { text: caption }),
+    h('thead', {}, h('tr', {}, ...heads.map((x, i) => h('th', { scope: 'col', class: cls(i) }, x)))),
+    h('tbody', {}, ...rows.map(r => h('tr', {}, ...r.map((c, i) => h('td', { class: cls(i) }, c))))));
+};

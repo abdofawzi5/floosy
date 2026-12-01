@@ -261,41 +261,50 @@ def fetch_logo(domain):
         return None
 
 
-def fill_logos(cfg):
-    """Fetch icons for merchants with a domain and no logo; misses are sent as null so they wait 30 days."""
-    status, todo = fx_rpc(cfg, 'merchant_logo_todo', {'token': cfg['token']})
-    if status == 404:  # migration 010 not applied yet
-        print('  Logos: merchant_logo_todo not available yet, skipped')
+# (todo RPC, save RPC, id key, id type, label): merchant logos (010), subscription link logos (022).
+LOGO_KINDS = (('merchant_logo_todo', 'set_merchant_logos', 'merchant_id', str, 'Logos'),
+              ('link_logo_todo', 'set_link_logos', 'link_id', int, 'Link logos'))
+
+
+def fill_logos(cfg, kind=LOGO_KINDS[0]):
+    """Fetch icons for rows with a domain and no logo; misses are sent as null so they wait 30 days."""
+    todo_fn, set_fn, id_key, id_type, label = kind
+    status, todo = fx_rpc(cfg, todo_fn, {'token': cfg['token']})
+    if status == 404:  # migration not applied yet
+        print(f'  {label}: {todo_fn} not available yet, skipped')
         return
     if status != 200 or not isinstance(todo, list):
-        print(f'  Logos: could not list merchants (status {status}), skipped')
+        print(f'  {label}: could not list rows (status {status}), skipped')
         return
     logos, skipped = [], 0
     deadline = time.monotonic() + LOGO_BUDGET
     for t in todo[:100]:  # RPC cap
         if time.monotonic() > deadline:
-            print('  Logos: time budget used, rest waits for next sync')
+            print(f'  {label}: time budget used, rest waits for next sync')
             break
-        if not (isinstance(t, dict) and isinstance(t.get('merchant_id'), str) and valid_domain(t.get('app_domain'))):
+        # type() not isinstance(): a JSON true must not pass as link id 1
+        if not (isinstance(t, dict) and type(t.get(id_key)) is id_type and valid_domain(t.get('app_domain'))):
             skipped += 1
             continue
-        logos.append({'merchant_id': t['merchant_id'], 'app_domain': t['app_domain'], 'logo_data': fetch_logo(t['app_domain'])})
+        logos.append({id_key: t[id_key], 'app_domain': t['app_domain'], 'logo_data': fetch_logo(t['app_domain'])})
     if not logos:
-        print(f'  Logos: 0 saved, 0 none, {skipped} skipped')
+        print(f'  {label}: 0 saved, 0 none, {skipped} skipped')
         return
-    status, res = fx_rpc(cfg, 'set_merchant_logos', {'p': {'token': cfg['token'], 'logos': logos}})
+    status, res = fx_rpc(cfg, set_fn, {'p': {'token': cfg['token'], 'logos': logos}})
     if status != 200 or not isinstance(res, dict):
-        print(f'  Logos: saving failed (status {status}), will retry next sync')
+        print(f'  {label}: saving failed (status {status}), will retry next sync')
         return
-    print(f"  Logos: {res.get('saved', 0)} saved, {res.get('empty', 0)} none, {res.get('skipped', 0) + skipped} skipped")
+    print(f"  {label}: {res.get('saved', 0)} saved, {res.get('empty', 0)} none, {res.get('skipped', 0) + skipped} skipped")
 
 
 def fill_logos_safe(cfg):
     # Broad catch on purpose: logos are optional and must never fail the SMS sync (HTTPException, json, timeout...).
-    try:
-        fill_logos(cfg)
-    except Exception as e:
-        print(f'  Logos: failed ({type(e).__name__}), will retry next sync')
+    # Each kind is caught on its own so a link-logo failure never stops merchant logos, and the other way round.
+    for kind in LOGO_KINDS:
+        try:
+            fill_logos(cfg, kind)
+        except Exception as e:
+            print(f'  {kind[4]}: failed ({type(e).__name__}), will retry next sync')
 
 
 def subscriptions(cfg):

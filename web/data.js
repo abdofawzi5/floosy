@@ -26,6 +26,9 @@ export const merchantName = id =>
   id ? cache?.merchants.find(m => m.id === id)?.display_name?.trim() || id : '';
 // The one row title: the row's own description, else the merchant's name (or bank descriptor). No merchant and no description: ''.
 export const rowLabel = row => row.description?.trim() || merchantName(row.merchant_id);
+// Newest bank (non-manual) row's date, for the "Latest bank SMS" cue; null if none or the read fails.
+export const latestBankSms = () => db.from('v_transactions').select('occurred_at').neq('source', 'manual').order('occurred_at', { ascending: false }).limit(1)
+  .then(r => r.data?.[0]?.occurred_at?.slice(0, 10) ?? null, () => null);
 export const tag = id => cache?.tags.find(t => t.id === id);
 
 // marked: add "(disabled)" for filter lists.

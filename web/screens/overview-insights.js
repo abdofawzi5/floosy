@@ -3,6 +3,7 @@
 import { h } from '../dom.js';
 import { isOn } from '../data.js';
 
+const MAX_CARDS = 2;
 export const INSIGHTS = [
   { flag: 'checkin', load: () => import('./checkin-prompt.js') },
   { flag: 'left_today', load: () => import('./left-today.js') },
@@ -19,6 +20,6 @@ export async function mountInsights(ctx) {
   const cards = await Promise.all(INSIGHTS.filter(i => isOn(i.flag)).map(async i => {
     try { return await (await i.load()).render(ctx); } catch { return null; }
   }));
-  const shown = cards.filter(Boolean);
+  const shown = cards.filter(Boolean).slice(0, MAX_CARDS); // calm: at most two ideas at a time
   return shown.length ? h('div', { class: 'insights' }, ...shown) : null;
 }

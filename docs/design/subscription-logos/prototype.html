@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floosy: subscription logos and links prototype (task 199)</title>
+<style>
+/* Tokens and shared components are copied from the approved redesign prototype (docs/design/redesign/prototype.html). Only the new rules at the end are new. */
+@font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url(../../../web/fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;font-display:swap;src:url(../../../web/fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:400;font-display:swap;src:url(../../../web/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:600;font-display:swap;src:url(../../../web/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;font-display:swap;src:url(../../../web/fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:600;font-display:swap;src:url(../../../web/fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2')}
+
+/* ============ PROPOSED TOKENS (web/tokens.css after task 213) ============ */
+:root{
+  --color-primary:#0B5D4F;--color-primary-hover:#084539;--color-primary-tint:#DDF0EA;--color-on-primary:#FFFFFF;
+  --color-accent:#E8B84A;--color-accent-text:#8A5A0B;
+  --color-background:#FBF8F3;--color-surface:#FFFFFF;--color-surface-sunken:#F3EEE5;
+  --color-text:#17302B;--color-text-muted:#4F625D;
+  --color-border:#E4DED3;--color-border-strong:#7E8A84;
+  --color-success:#1E7A4C;--color-warning:#8A5A0B;--color-error:#B3261E;--color-info:#2A6F8F;
+  --pal-1:#6250d6;--pal-2:#2f7d1f;--pal-3:#0b7fa0;--pal-4:#d4457f;--pal-5:#a87200;--pal-6:#a43fb5;--pal-7:#c9302c;--pal-8:#0f8a5f;--pal-9:#d9531f;--pal-10:#2a78d6;
+  --color-chart-gray:#647570;--color-chart-other:#869390;
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --color-primary:#5CC4AE;--color-primary-hover:#7DD0BE;--color-primary-tint:#234940;--color-on-primary:#0E1F1B;
+  --color-accent:#E8B84A;--color-accent-text:#E8B84A;
+  --color-background:#0E1F1B;--color-surface:#152A25;--color-surface-sunken:#10231F;
+  --color-text:#EDF3F0;--color-text-muted:#A9BDB7;
+  --color-border:#2A413B;--color-border-strong:#6E8780;
+  --color-success:#86B69E;--color-warning:#BCA67E;--color-error:#D08C87;--color-info:#8CB1C0;
+  --pal-1:#9085e9;--pal-2:#0ca30c;--pal-3:#1c9bbd;--pal-4:#d55181;--pal-5:#c98500;--pal-6:#b565c4;--pal-7:#e66767;--pal-8:#199e70;--pal-9:#d95926;--pal-10:#3987e5;
+  --color-chart-gray:#97ABA5;--color-chart-other:#718580;
+  color-scheme:dark;
+}
+:root{
+  --button-min-height:44px;--radius-button:12px;--radius-card:16px;--radius-chip:999px;--radius-icon-tile:23%;
+  --font-latin:'IBM Plex Sans',system-ui,sans-serif;--font-arabic:'IBM Plex Sans Arabic','Geeza Pro',system-ui,sans-serif;
+  --font-body:var(--font-latin),var(--font-arabic);--font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --text-h1-size:28px;--text-h2-size:20px;--text-h3-size:16px;--text-hero-size:40px;--text-kpi-size:20px;
+  --text-body-size:16px;--text-small-size:14px;--text-caption-size:12px;
+  --space-4:4px;--space-8:8px;--space-12:12px;--space-16:16px;--space-24:24px;--space-32:32px;--space-48:48px;
+  --elevation-popover:0 8px 24px color-mix(in srgb,var(--color-text) 14%,transparent);
+  --motion-fast:120ms;--motion-base:200ms;--ease-standard:cubic-bezier(.2,0,0,1);
+  --topbar-h:56px;--tabbar-h:64px;--sidebar-w:240px;--content-max:1080px;--reading-max:720px;--avatar-size:40px;
+}
+@media (max-width:899px){:root{--text-h1-size:24px;--text-h2-size:18px;--text-hero-size:32px}}
+@media (prefers-reduced-motion:reduce){:root{--motion-fast:0ms;--motion-base:0ms}}
+
+/* ============ BASE ============ */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-block:calc(var(--topbar-h) + var(--space-16)) calc(var(--tabbar-h) + var(--space-16))}
+body{margin:0;background:var(--color-background);color:var(--color-text);font:400 var(--text-body-size)/1.5 var(--font-body)}
+html[lang=ar] body{line-height:1.7}
+html[lang=ar] *{letter-spacing:0!important}
+h1,h2,h3,p{margin:0}
+h1{font-size:var(--text-h1-size);font-weight:600;line-height:1.25}
+h2{font-size:var(--text-h2-size);font-weight:600;line-height:1.3}
+h3{font-size:var(--text-h3-size);font-weight:600;line-height:1.35}
+.small{font-size:var(--text-small-size)}
+.caption{font-size:var(--text-caption-size);font-weight:500;line-height:1.4}
+.muted{color:var(--color-text-muted)}
+.amt{font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt .cur{font-family:var(--font-body);font-size:.85em;font-weight:400}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}
+a{color:var(--color-primary)}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+[dir=rtl] svg.flip{transform:scaleX(-1)}
+button{font:inherit;color:inherit}
+.skip{position:absolute;inset-inline-start:var(--space-8);inset-block-start:-60px;z-index:50;background:var(--color-surface);padding:var(--space-8) var(--space-16);border-radius:var(--radius-button)}
+.skip:focus{inset-block-start:var(--space-8)}
+
+/* ============ PROTOTYPE BAR (not built) ============ */
+.proto{border:2px dashed var(--color-border-strong);margin:var(--space-8);padding:var(--space-8) var(--space-12);border-radius:var(--radius-button);display:flex;flex-wrap:wrap;gap:var(--space-8) var(--space-16);align-items:center;font-size:var(--text-small-size)}
+.proto b{font-weight:600}
+.proto .grp{display:flex;gap:var(--space-4);align-items:center;flex-wrap:wrap}
+
+/* ============ SHELL ============ */
+.app{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-height:100dvh}
+.app>*{min-width:0}
+.topbar{position:sticky;top:0;z-index:20;height:var(--topbar-h);display:flex;align-items:center;gap:var(--space-12);padding-inline:var(--space-16);background:var(--color-background);border-block-end:1px solid var(--color-border)}
+.brand{display:flex;align-items:center;gap:var(--space-8);font-weight:600;text-decoration:none;color:var(--color-text)}
+.brand svg{width:32px;height:32px}
+.topbar .grow{flex:1}
+.side{display:none}
+.tabbar{position:fixed;inset-inline:0;bottom:0;z-index:20;height:var(--tabbar-h);display:grid;grid-template-columns:repeat(4,1fr);background:var(--color-surface);border-block-start:1px solid var(--color-border);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--color-text-muted);font-size:var(--text-caption-size);font-weight:500;position:relative;min-height:var(--button-min-height)}
+.tabbar a[aria-current=page]{color:var(--color-primary)}
+.tabbar a[aria-current=page]::before{content:"";position:absolute;inset-block-start:0;inset-inline:25%;height:3px;border-radius:0 0 3px 3px;background:var(--color-primary)}
+.badge{font-family:var(--font-mono);font-size:var(--text-caption-size);font-weight:600;min-width:20px;height:20px;padding-inline:6px;border-radius:var(--radius-chip);background:var(--color-surface-sunken);color:var(--color-text);display:inline-grid;place-items:center;border:1px solid var(--color-border)}
+.tabbar .badge{position:absolute;inset-block-start:6px;inset-inline-start:calc(50% + 6px)}
+.fab{position:fixed;z-index:21;inset-inline-end:var(--space-16);bottom:calc(var(--tabbar-h) + var(--space-16));border-radius:var(--radius-chip)!important;box-shadow:var(--elevation-popover)}
+main{padding:var(--space-16) var(--space-16) calc(var(--tabbar-h) + 96px);max-width:var(--content-max);width:100%;margin-inline:auto}
+main:focus{outline:none}
+@media (min-width:900px){
+  .app{grid-template-columns:var(--sidebar-w) minmax(0,1fr)}
+  .topbar,.tabbar,.app~.fab,.btn.fab{display:none}
+  .side{display:flex;flex-direction:column;gap:var(--space-4);position:sticky;top:0;height:100dvh;padding:var(--space-24) var(--space-16);border-inline-end:1px solid var(--color-border);background:var(--color-background)}
+  .side .brand{margin-block-end:var(--space-24);padding-inline:var(--space-8)}
+  .side .btn{margin-block-end:var(--space-16)}
+  .nav a{display:flex;align-items:center;gap:var(--space-12);min-height:var(--button-min-height);padding-inline:var(--space-12);border-radius:var(--radius-button);text-decoration:none;color:var(--color-text-muted);font-weight:400}
+  .nav a:hover{background:var(--color-surface-sunken);color:var(--color-text)}
+  .nav a[aria-current=page]{background:var(--color-primary-tint);color:var(--color-text);font-weight:600}
+  .nav a[aria-current=page] svg{color:var(--color-primary)}
+  .nav .badge{margin-inline-start:auto}
+  .side hr{border:0;border-block-start:1px solid var(--color-border);margin:var(--space-12) 0;width:100%}
+  main{padding:var(--space-32) var(--space-32) var(--space-48)}
+}
+
+/* ============ SHARED COMPONENTS ============ */
+.btn{min-height:var(--button-min-height);display:inline-flex;align-items:center;justify-content:center;gap:var(--space-8);padding-inline:var(--space-16);border-radius:var(--radius-button);border:1px solid var(--color-border-strong);background:var(--color-surface);color:var(--color-text);font-weight:600;cursor:pointer;text-decoration:none;transition:background var(--motion-fast) var(--ease-standard)}
+.btn:hover{background:var(--color-surface-sunken)}
+.btn.primary{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-on-primary)}
+.btn.primary:hover{background:var(--color-primary-hover)}
+.btn.text{border-color:transparent;background:transparent;color:var(--color-primary);padding-inline:var(--space-8)}
+.btn.text:hover{background:var(--color-surface-sunken)}
+.btn.danger{color:var(--color-error)}
+.btn.icon{width:var(--button-min-height);padding:0;border-color:transparent;background:transparent}
+.btn.icon:hover{background:var(--color-surface-sunken)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);padding:var(--space-16)}
+.card>h2,.card>header h2{font-size:var(--text-h3-size)}
+.card>header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-8);margin-block-end:var(--space-12)}
+@media (min-width:900px){.card{padding:var(--space-24)}}
+.stack{display:grid;gap:var(--space-24)}
+.pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--space-12) var(--space-16);margin-block-end:var(--space-24)}
+.pagehead .sub{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4) var(--space-12);margin-block-start:var(--space-4)}
+.updated{display:inline-flex;align-items:center;gap:var(--space-4);font-size:var(--text-small-size);color:var(--color-text-muted)}
+.updated svg{width:16px;height:16px}
+.month{display:inline-flex;align-items:center;gap:var(--space-4)}
+.month output{font-weight:600;min-width:9ch;text-align:center}
+.chip{display:inline-flex;align-items:center;gap:var(--space-4);min-height:28px;padding-inline:var(--space-8) var(--space-12);border-radius:var(--radius-chip);background:var(--color-surface-sunken);color:var(--color-text);font-size:var(--text-small-size);white-space:nowrap}
+.chip svg{width:16px;height:16px}
+.chip.ok svg{color:var(--color-success)} .chip.warn svg{color:var(--color-warning)} .chip.err svg{color:var(--color-error)} .chip.info svg{color:var(--color-info)} .chip.gold svg{color:var(--color-accent-text)}
+.chip.remove{cursor:pointer;border:1px solid var(--color-border-strong);background:var(--color-surface);min-height:var(--button-min-height)}
+.notice{display:flex;gap:var(--space-12);align-items:flex-start;padding:var(--space-12) var(--space-16);border-radius:var(--radius-card);border:1px solid var(--color-border);background:var(--color-surface)}
+.notice>svg{margin-block-start:2px}
+.notice.warn>svg{color:var(--color-warning)} .notice.err>svg{color:var(--color-error)} .notice.info>svg{color:var(--color-info)} .notice.ok>svg{color:var(--color-success)}
+.notice .body{flex:1;display:grid;gap:var(--space-4)}
+.notice .acts{display:flex;gap:var(--space-8);flex-wrap:wrap;margin-block-start:var(--space-4)}
+.meter{height:8px;border-radius:var(--radius-chip);background:var(--color-surface-sunken);border:1px solid var(--color-border);overflow:hidden}
+.meter>span{display:block;height:100%;background:var(--color-primary);border-radius:inherit}
+/* list rows: one component for transactions, subscriptions, review, settings, attention */
+.list{list-style:none;margin:0;padding:0}
+.list>li+li{border-block-start:1px solid var(--color-border)}
+.row{display:flex;align-items:center;gap:var(--space-12);min-height:64px;padding-block:var(--space-8);width:100%;text-align:start;background:none;border:0;cursor:pointer;color:inherit;text-decoration:none;border-radius:var(--radius-button)}
+.row:hover{background:var(--color-surface-sunken)}
+.row .main{flex:1;min-width:0;display:grid;gap:2px}
+.row .title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{font-size:var(--text-small-size);color:var(--color-text-muted);overflow:hidden;text-overflow:ellipsis}
+.row .end{flex:none;display:grid;justify-items:end;gap:var(--space-4);text-align:end}
+.row .meta{white-space:normal}
+.row .chev{color:var(--color-text-muted)}
+@media (max-width:599px){.row .chev{display:none}}
+.list.pad .row{padding-inline:var(--space-8)}
+/* avatar / logo tile (subscription logo slot, merchant logo, category icon, letter) */
+.avatar{width:var(--avatar-size);height:var(--avatar-size);flex:none;border-radius:var(--radius-icon-tile);display:grid;place-items:center;background:var(--color-surface-sunken);border:1px solid var(--color-border);overflow:hidden;color:var(--color-text);font-weight:600}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar.lg{--avatar-size:64px;font-size:var(--text-h2-size)}
+.avatar.lg svg{width:28px;height:28px}
+.empty{display:grid;justify-items:center;text-align:center;gap:var(--space-8);padding:var(--space-32) var(--space-16)}
+.empty>svg{width:32px;height:32px;color:var(--color-text-muted)}
+.empty p{max-width:42ch}
+.skel{background:var(--color-surface-sunken);border-radius:var(--radius-button)}
+.field{display:grid;gap:var(--space-4)}
+.field label,.field legend{font-weight:600;font-size:var(--text-small-size)}
+.field .help{font-size:var(--text-small-size);color:var(--color-text-muted)}
+.input,select.input,textarea.input{min-height:var(--button-min-height);width:100%;padding:var(--space-8) var(--space-12);border-radius:var(--radius-button);border:1px solid var(--color-border-strong);background:var(--color-surface);color:var(--color-text);font:inherit}
+.search{position:relative}
+.search svg{position:absolute;inset-inline-start:var(--space-12);inset-block-start:12px;color:var(--color-text-muted)}
+.search .input{padding-inline-start:40px}
+.seg{display:inline-flex;padding:var(--space-4);gap:var(--space-4);border-radius:var(--radius-button);background:var(--color-surface-sunken);border:1px solid var(--color-border);flex-wrap:wrap}
+.seg button{min-height:36px;padding-inline:var(--space-12);border:0;border-radius:8px;background:transparent;cursor:pointer;color:var(--color-text-muted)}
+.seg button[aria-pressed=true],.seg button[aria-selected=true]{background:var(--color-surface);color:var(--color-text);font-weight:600;box-shadow:0 0 0 1px var(--color-border-strong)}
+.seg .count{font-family:var(--font-mono);margin-inline-start:var(--space-4)}
+.switch{position:relative;width:44px;height:26px;border-radius:var(--radius-chip);border:1px solid var(--color-border-strong);background:var(--color-surface-sunken);cursor:pointer;flex:none}
+.switch::after{content:"";position:absolute;inset-block-start:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:var(--color-border-strong);transition:inset-inline-start var(--motion-fast) var(--ease-standard)}
+.switch[aria-checked=true]{background:var(--color-primary);border-color:var(--color-primary)}
+.switch[aria-checked=true]::after{inset-inline-start:21px;background:var(--color-on-primary)}
+.swlabel{display:inline-flex;align-items:center;gap:var(--space-8);min-height:var(--button-min-height);font-size:var(--text-small-size)}
+details.disc{border-block-start:1px solid var(--color-border)}
+details.disc>summary{list-style:none;cursor:pointer;min-height:56px;display:flex;align-items:center;gap:var(--space-12);font-weight:600}
+details.disc>summary::-webkit-details-marker{display:none}
+details.disc>summary .chev{margin-inline-start:auto;transition:transform var(--motion-base) var(--ease-standard)}
+details.disc[open]>summary .chev{transform:rotate(90deg)}
+[dir=rtl] details.disc[open]>summary .chev{transform:scaleX(-1) rotate(90deg)}
+details.disc>.inner{padding-block-end:var(--space-16)}
+table.data{width:100%;border-collapse:collapse;font-size:var(--text-small-size)}
+table.data th{text-align:start;font-weight:600;color:var(--color-text-muted);padding:var(--space-8);border-block-end:1px solid var(--color-border)}
+table.data td{padding:var(--space-8);border-block-end:1px solid var(--color-border);min-height:44px}
+table.data .end{text-align:end}
+.toast{position:fixed;z-index:60;inset-inline:var(--space-16);bottom:calc(var(--tabbar-h) + var(--space-16));margin-inline:auto;max-width:480px;display:flex;align-items:center;gap:var(--space-12);padding:var(--space-8) var(--space-8) var(--space-8) var(--space-16);border-radius:var(--radius-button);background:var(--color-text);color:var(--color-background);box-shadow:var(--elevation-popover)}
+.toast:empty,.toast[hidden]{display:none}
+.toast .btn.text{color:var(--color-background);text-decoration:underline}
+.toast .btn.text:hover{background:transparent}
+@media (min-width:900px){.toast{bottom:var(--space-24)}}
+dialog{border:1px solid var(--color-border);border-radius:var(--radius-card);background:var(--color-surface);color:var(--color-text);padding:0;width:min(560px,100% - 32px);max-height:85dvh;box-shadow:var(--elevation-popover)}
+dialog::backdrop{background:color-mix(in srgb,var(--color-text) 40%,transparent)}
+dialog form{display:grid;max-height:85dvh}
+dialog .dh{display:flex;align-items:center;justify-content:space-between;gap:var(--space-8);padding:var(--space-16) var(--space-16) var(--space-8) var(--space-24)}
+dialog .db{padding:var(--space-8) var(--space-24) var(--space-16);overflow:auto;display:grid;gap:var(--space-16)}
+dialog .df{display:flex;justify-content:flex-end;gap:var(--space-8);padding:var(--space-12) var(--space-24) var(--space-16);border-block-start:1px solid var(--color-border);flex-wrap:wrap}
+dialog .df .lead{margin-inline-end:auto}
+@media (max-width:899px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:var(--radius-card) var(--radius-card) 0 0}}
+.inline-warn{font-size:var(--text-small-size);display:flex;gap:var(--space-8);align-items:center}
+.inline-warn svg{color:var(--color-warning)}
+/* ============ NEW IN TASK 199 (all from existing tokens) ============ */
+.wrap{max-width:var(--content-max);margin-inline:auto;padding:var(--space-16) var(--space-16) var(--space-48)}
+@media (min-width:900px){.wrap{padding:var(--space-32)}}
+.topline{display:flex;align-items:center;gap:var(--space-8);margin-block-end:var(--space-16);font-weight:600}
+.topline svg.i{width:28px;height:28px}
+.dlgsrc{display:flex;align-items:center;gap:var(--space-16)}
+.dlgsrc .state{display:grid;gap:var(--space-4);min-width:0}
+.dlgsrc .state b{font-weight:600}
+.row2{display:grid;gap:var(--space-12)}
+@media (min-width:600px){.row2.two{grid-template-columns:1fr 1fr}}
+.input[readonly]{background:var(--color-surface-sunken);border-color:var(--color-border)}
+.input[aria-invalid=true]{border:2px solid var(--color-error)}
+.err{display:flex;gap:var(--space-8);align-items:center;font-size:var(--text-small-size)}
+.err svg{color:var(--color-error);width:16px;height:16px}
+.hint{display:flex;gap:var(--space-8);align-items:flex-start;font-size:var(--text-small-size);color:var(--color-text-muted)}
+.hint svg{width:16px;height:16px;margin-block-start:3px}
+.icons{display:flex;flex-wrap:wrap;gap:var(--space-8);border:0;padding:0;margin:0}
+.icons label{position:relative}
+.icons input{position:absolute;opacity:0}
+.icons .face{width:44px;height:44px;display:grid;place-items:center;border-radius:var(--radius-button);border:1px solid var(--color-border-strong);cursor:pointer;font-weight:600}
+.icons input:checked+.face{background:var(--color-primary-tint);border:2px solid var(--color-primary)}
+.icons input:focus-visible+.face{outline:3px solid var(--color-primary);outline-offset:2px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.sub-detail{display:grid;gap:var(--space-4);font-size:var(--text-small-size);color:var(--color-text-muted)}
+.sub-detail dt{display:inline}.sub-detail dd{display:inline;margin:0}
+.legendbox{display:grid;gap:var(--space-8)}
+.legendbox ol{margin:0;padding-inline-start:var(--space-24)}
+.row .title bdi{unicode-bidi:isolate}
+.skip-note{font-size:var(--text-small-size)}
+dialog form{grid-template-columns:minmax(0,1fr)}
+dialog .db{grid-template-columns:minmax(0,1fr)}
+.field{min-width:0}.seg{max-width:100%}
+.sub-detail .amt{white-space:normal;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="proto" role="region" aria-label="Prototype controls (not part of the app)">
+  <b>PROTOTYPE</b>
+  <span class="grp">Language <span class="seg"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="ar" aria-pressed="false">AR</button></span></span>
+  <span class="grp">Theme <span class="seg"><button type="button" data-theme-set="light" aria-pressed="true">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button></span></span>
+  <span class="grp">List state <span class="seg" id="stateSeg"><button type="button" data-state="normal" aria-pressed="true">Normal</button><button type="button" data-state="loading" aria-pressed="false">Loading</button><button type="button" data-state="empty" aria-pressed="false">Empty</button><button type="button" data-state="error" aria-pressed="false">Error</button></span></span>
+</div>
+<div class="wrap"><main id="main" tabindex="-1"></main></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const P={ // 24px stroke icons, one set
+  plus:'M12 5v14M5 12h14',chev:'m9 6 6 6-6 6',x:'M18 6 6 18M6 6l12 12',clock:'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18',
+  alert:'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0',
+  info:'M12 16v-4M12 8h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18',link:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7',
+  pause:'M10 4H6v16h4zM18 4h-4v16h4z',trash:'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14',up:'m6 15 6-6 6 6',
+  shield:'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z',music:'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  cloud:'M17.5 19a4.5 4.5 0 1 0-1-8.9A6 6 0 0 0 4 12a4 4 0 0 0 1 7z',dumb:'M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12',
+  tv:'M3 6h18v12H3zM8 21h8',book:'M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4zM4 16a4 4 0 0 1 4-4h12',check:'m5 12 5 5 9-10',pencil:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'};
+const ico=(n,cls='')=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+/* ---------- i18n ---------- */
+const TXT={en:{
+ skip:'Skip to content',title:'Subscriptions',latest:'Latest bank SMS: today, 09:14',add:'Add subscription',
+ all:'All',needs:'Needs a look',attn:n=>`${n} subscriptions need a look: a price changed, a plan looks stopped, or a charge is not linked to an app.`,show:'Show them',
+ loading:'Loading subscriptions',emptyT:'No subscriptions yet',emptyB:'Subscriptions appear here after the next Mac sync, or add one you pay for in the App Store.',
+ errT:'Could not load subscriptions',errB:'Showing the last list we have. Try again.',retry:'Try again',
+ per:{Weekly:'a week',Monthly:'a month','Quarterly':'a quarter','Half-yearly':'6 months',Yearly:'a year'},
+ cyc:{Weekly:'Weekly',Monthly:'Monthly',Quarterly:'Quarterly','Half-yearly':'Half-yearly',Yearly:'Yearly'},
+ renews:(d,dt)=>d===0?`Renews today · ${dt}`:`Renews in ${d} ${d===1?'day':'days'} · ${dt}`,renewsLater:dt=>`Renews ${dt}`,
+ nosince:dt=>`No charge since ${dt}`,nocharge:'Waiting for the first charge',
+ chip:{stopped:'Probably stopped',price:'Price differs from plan',unlinked:'Not linked to an app',nocharge:'No charge seen yet'},
+ lastcharge:a=>`last charge ${a}`,aboutEgp:a=>`about ${a}`,
+ openRow:n=>`Edit ${n}`,openLink:n=>`Link ${n} to an app`,
+ mEdit:n=>`Edit merchant name and website for ${n}`,mT:'Edit merchant',mName:'Merchant name',mNameH:'Leave empty to show the bank name.',mDom:'Merchant website',mDomH:'For example example.com. Leave empty for no logo. Used when the merchant is not shared by several subscriptions.',mHint:'The logo appears after the next Mac sync.',
+ dEdit:'Edit subscription',dLink:'Link to an app',dNew:'Add an App Store subscription',close:'Close',cancel:'Cancel',save:'Save',saved:'Saved',
+ showing:'Showing',s_srcLink:'App logo from the link',s_srcMerchant:'Merchant logo',s_srcLetter:'First letter (no logo yet)',
+ s_pending:'Logo is on its way. It appears after the next Mac sync.',
+ name:'Name',nameH:'The name you want to see in the list.',plan:'Plan (optional)',planH:'For example Family, Pro, 200 GB.',
+ price:'Price',currency:'Currency',currencyLock:'Currency comes from the bank charge and cannot change.',cycle:'Billing cycle',cycleDetected:'Use the detected cycle',
+ renewal:'Next renewal (optional)',renewalH:'Leave empty to use the date we work out from the charges.',
+ domain:'App website (optional)',domainH:'For example example.com. Only this website name leaves your Mac, to fetch the logo. Nothing about your spending is sent.',
+ note:'Note (optional)',noteH:'Only you see this. Up to 500 characters.',
+ raw:'Bank charge name',lastC:'Last charge',lastCfmt:(a,d)=>`${a} on ${d}`,
+ pdiffT:a=>`The last charge was ${a}.`,pdiffB:p=>`Your plan says ${p}. Use the new price to match the next charges.`,useNew:a=>`Use ${a}`,
+ unlinkT:'This charge is not linked to an app yet',unlinkB:'Name it and add the plan and renewal date. The totals will use what you enter.',
+ nochargeT:'No bank charge matches this plan yet',nochargeB:'It shows here from what you entered. It links itself when a charge with the same price arrives.',
+ del:'Remove link',deleted:'Link removed',undo:'Undo',undone:'Link restored',
+ e_name:'Enter a name.',e_name_len:'Name can be at most 80 characters.',e_price:'Enter a price above 0, for example 149.99.',e_dom:'Enter a website such as example.com, without https:// or a path.',e_dom_len:'Website can be at most 253 characters.',e_note:'Note can be at most 500 characters.',
+ dirty:'You have unsaved changes. Use Cancel to discard them or Save to keep them.',
+ sum:'Totals are unchanged by this design: they use the link price when there is a link.'
+},ar:{
+ skip:'تخطَّ إلى المحتوى',title:'الاشتراكات',latest:'آخر رسالة بنكية: اليوم، 09:14',add:'إضافة اشتراك',
+ all:'الكل',needs:'يحتاج نظرة',attn:n=>`${n} اشتراكات تحتاج نظرة: تغيّر سعر، أو خطة تبدو متوقفة، أو رسم غير مرتبط بتطبيق.`,show:'اعرضها',
+ loading:'جارٍ تحميل الاشتراكات',emptyT:'لا توجد اشتراكات بعد',emptyB:'تظهر الاشتراكات هنا بعد المزامنة التالية على الماك، أو أضف اشتراكًا تدفعه في App Store.',
+ errT:'تعذّر تحميل الاشتراكات',errB:'نعرض آخر قائمة لدينا. حاول مرة أخرى.',retry:'حاول مرة أخرى',
+ per:{Weekly:'أسبوعيًا',Monthly:'شهريًا','Quarterly':'كل 3 أشهر','Half-yearly':'كل 6 أشهر',Yearly:'سنويًا'},
+ cyc:{Weekly:'أسبوعي',Monthly:'شهري',Quarterly:'ربع سنوي','Half-yearly':'نصف سنوي',Yearly:'سنوي'},
+ renews:(d,dt)=>d===0?`يتجدد اليوم · ${dt}`:`يتجدد بعد ${d} ${d<=10&&d>2?'أيام':'يومًا'} · ${dt}`,renewsLater:dt=>`يتجدد ${dt}`,
+ nosince:dt=>`لا رسوم منذ ${dt}`,nocharge:'في انتظار أول رسم',
+ chip:{stopped:'يبدو متوقفًا',price:'السعر يختلف عن الخطة',unlinked:'غير مرتبط بتطبيق',nocharge:'لم يُرَ رسم بعد'},
+ lastcharge:a=>`آخر رسم ${a}`,aboutEgp:a=>`حوالي ${a}`,
+ openRow:n=>`تعديل ${n}`,openLink:n=>`ربط ${n} بتطبيق`,
+ mEdit:n=>`تعديل اسم التاجر وموقعه لـ ${n}`,mT:'تعديل التاجر',mName:'اسم التاجر',mNameH:'اتركه فارغًا لعرض اسم البنك.',mDom:'موقع التاجر',mDomH:'مثل example.com. اتركه فارغًا لعدم عرض شعار. يُستخدم عندما لا يشترك عدة اشتراكات في التاجر نفسه.',mHint:'يظهر الشعار بعد المزامنة التالية على الماك.',
+ dEdit:'تعديل الاشتراك',dLink:'الربط بتطبيق',dNew:'إضافة اشتراك من App Store',close:'إغلاق',cancel:'إلغاء',save:'حفظ',saved:'تم الحفظ',
+ showing:'المعروض',s_srcLink:'شعار التطبيق من الرابط',s_srcMerchant:'شعار التاجر',s_srcLetter:'الحرف الأول (لا شعار بعد)',
+ s_pending:'الشعار في الطريق. يظهر بعد المزامنة التالية على الماك.',
+ name:'الاسم',nameH:'الاسم الذي تريد رؤيته في القائمة.',plan:'الخطة (اختياري)',planH:'مثل عائلية أو احترافية أو 200 جيجابايت.',
+ price:'السعر',currency:'العملة',currencyLock:'العملة تأتي من رسم البنك ولا يمكن تغييرها.',cycle:'دورة الفوترة',cycleDetected:'استخدم الدورة المكتشفة',
+ renewal:'التجديد القادم (اختياري)',renewalH:'اتركه فارغًا لاستخدام التاريخ المحسوب من الرسوم.',
+ domain:'موقع التطبيق (اختياري)',domainH:'مثل example.com. اسم الموقع فقط هو ما يغادر جهازك لجلب الشعار. لا يُرسَل شيء عن إنفاقك.',
+ note:'ملاحظة (اختياري)',noteH:'أنت فقط ترى هذا. حتى 500 حرف.',
+ raw:'اسم رسم البنك',lastC:'آخر رسم',lastCfmt:(a,d)=>`${a} في ${d}`,
+ pdiffT:a=>`آخر رسم كان ${a}.`,pdiffB:p=>`خطتك تقول ${p}. استخدم السعر الجديد ليطابق الرسوم القادمة.`,useNew:a=>`استخدم ${a}`,
+ unlinkT:'هذا الرسم غير مرتبط بتطبيق بعد',unlinkB:'سمِّه وأضف الخطة وتاريخ التجديد. ستستخدم الإجماليات ما تدخله.',
+ nochargeT:'لا رسم بنكي يطابق هذه الخطة بعد',nochargeB:'يظهر هنا مما أدخلته. يرتبط تلقائيًا عند وصول رسم بنفس السعر.',
+ del:'إزالة الربط',deleted:'تمت إزالة الربط',undo:'تراجع',undone:'تمت استعادة الربط',
+ e_name:'أدخل اسمًا.',e_name_len:'الاسم لا يزيد على 80 حرفًا.',e_price:'أدخل سعرًا أكبر من 0، مثل 149.99.',e_dom:'أدخل موقعًا مثل example.com، بدون https:// أو مسار.',e_dom_len:'الموقع لا يزيد على 253 حرفًا.',e_note:'الملاحظة لا تزيد على 500 حرف.',
+ dirty:'لديك تغييرات غير محفوظة. استخدم إلغاء للتخلص منها أو حفظ للاحتفاظ بها.',
+ sum:''
+}};
+let lang='en',theme='light',state='normal',filter='all';
+const t=(k,...a)=>{const v=TXT[lang][k];return typeof v==='function'?v(...a):v};
+
+/* ---------- made-up data (no real merchants, amounts or SMS) ---------- */
+const TODAY=new Date('2026-12-01T00:00:00');
+const SUBS=[
+ {id:1,name:'Tunely Music',plan:'Family',cycle:'Monthly',amt:149.99,cur:'EGP',renew:'2026-12-03',last:'2026-11-03',raw:'APPLE.COM/BILL 0001',linked:true,dom:'tunely.example',logoLink:['#6250d6','T'],kind:'ok'},
+ {id:2,name:'CloudBox',plan:'200 GB',cycle:'Monthly',amt:2.99,cur:'USD',renew:'2026-12-14',last:'2026-11-14',raw:'CLOUDBOX*STORAGE',linked:true,dom:'',logoMerchant:['#2a78d6','C'],kind:'ok'},
+ {id:3,name:'Orbit VPN',plan:'Annual',cycle:'Yearly',amt:39.99,cur:'USD',renew:'2027-03-09',last:'2026-03-09',raw:'APPLE.COM/BILL 0002',linked:true,dom:'',logoMerchant:['#555555','A'],shared:true,kind:'ok'},
+ {id:4,name:'Lumen Notes',plan:'Plus',cycle:'Yearly',amt:29.99,cur:'USD',renew:'2027-01-15',last:null,raw:null,linked:true,dom:'lumennotes.example',kind:'nocharge'},
+ {id:5,name:'Pixel Studio',plan:'Pro',cycle:'Monthly',amt:145.00,newAmt:179.00,cur:'EGP',renew:'2026-12-22',last:'2026-11-22',raw:'APPLE.COM/BILL 0003',linked:true,dom:'',kind:'price'},
+ {id:6,name:'Fitly Gym',plan:'Monthly pass',cycle:'Monthly',amt:450.00,cur:'EGP',renew:null,last:'2026-08-12',raw:'FITLY*GYM CAIRO',linked:true,dom:'',kind:'stopped'},
+ {id:7,name:'STOREPAY*APPS',plan:'',cycle:'Monthly',amt:4.99,cur:'USD',renew:'2026-12-19',last:'2026-11-19',raw:'STOREPAY*APPS',linked:false,dom:'',kind:'unlinked'}
+];
+const RATE=51.2;
+const fakeCache={};
+function fakeLogo([bg,l]){const k=bg+l;if(fakeCache[k])return fakeCache[k];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,64,64);g.fillStyle='#fff';g.beginPath();g.arc(32,32,18,0,7);g.fill();g.fillStyle=bg;g.font='600 22px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(l,32,33);return fakeCache[k]=c.toDataURL('image/png')}
+
+/* ---------- THE shared avatar: link logo -> merchant logo -> picked icon -> first letter ---------- */
+const LOGO_OK=/^data:image\/(png|x-icon|gif|jpeg|webp);base64,/;
+function avatar({linkLogo,merchantLogo,name},size=''){ // merchantLogo is passed only when the merchant is not shared by several links
+  const img=s=>`<span class="avatar ${size}"><img alt="" src="${s}"></span>`;
+  if(LOGO_OK.test(linkLogo||''))return{html:img(linkLogo),src:'s_srcLink'};
+  if(LOGO_OK.test(merchantLogo||''))return{html:img(merchantLogo),src:'s_srcMerchant'};
+  const ch=[...(name||'?').replace(/[^\p{L}\p{N}]/gu,'')][0]||'?';
+  return{html:`<span class="avatar ${size}" aria-hidden="true">${esc(ch.toUpperCase())}</span>`,src:'s_srcLetter'};
+}
+const av=(s,size)=>avatar({linkLogo:s.logoLink&&fakeLogo(s.logoLink),merchantLogo:!s.shared&&s.logoMerchant?fakeLogo(s.logoMerchant):null,name:s.name},size);
+
+/* ---------- formatting ---------- */
+const money=(n,c)=>`<bdi dir="ltr" class="amt"><span class="cur">${c}</span> ${n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</bdi>`;
+const moneyTxt=(n,c)=>`${c} ${n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+const fdate=(iso,o={day:'numeric',month:'short'})=>new Date(iso+'T00:00:00').toLocaleDateString(lang==='ar'?'ar-EG-u-nu-latn':'en-GB',o);
+const days=iso=>Math.round((new Date(iso+'T00:00:00')-TODAY)/864e5);
+const chip=(kind,icon,text)=>`<span class="chip ${kind}">${ico(icon)}${esc(text)}</span>`;
+const notice=(kind,icon,title,body,acts='',role='')=>`<div class="notice ${kind}" ${role?`role="${role}"`:''}>${ico(icon)}<div class="body"><p><b>${esc(title)}</b></p>${body?`<p class="small muted">${esc(body)}</p>`:''}${acts?`<div class="acts">${acts}</div>`:''}</div></div>`;
+
+/* ---------- row ---------- */
+const CHIP={stopped:['warn','pause'],price:['warn','alert'],unlinked:['info','link'],nocharge:['info','clock']};
+function rowHtml(s){
+  const meta1=[s.plan,t('cyc')[s.cycle]].filter(Boolean).join(' · ');
+  let meta2;
+  if(s.kind==='nocharge')meta2=t('nocharge')+(s.renew?` · ${t('renewsLater',fdate(s.renew))}`:'');
+  else if(s.kind==='stopped')meta2=t('nosince',fdate(s.last,{day:'numeric',month:'short',year:'numeric'}));
+  else if(s.kind==='price')meta2=`${t('lastcharge',moneyTxt(s.newAmt,s.cur))} · ${t('renewsLater',fdate(s.renew))}`;
+  else if(s.renew){const d=days(s.renew);meta2=d<=7?t('renews',d,fdate(s.renew)):t('renewsLater',fdate(s.renew))}
+  const about=s.cur==='USD'?`<span class="caption muted">${t('aboutEgp',moneyTxt(Math.round(s.amt*RATE*100)/100,'EGP'))}</span>`:'';
+  const c=CHIP[s.kind];
+  const a=av(s);
+  const name=t(s.linked?'openRow':'openLink',s.name);
+  return `<li style="display:flex;align-items:center"><button class="row" style="flex:1;min-width:0" type="button" data-open="${s.id}" aria-label="${esc(name)}">${a.html}
+   <span class="main"><span class="title"><bdi>${esc(s.name)}</bdi></span><span class="meta">${esc(meta1)}</span><span class="meta">${esc(meta2||'')}</span></span>
+   <span class="end">${money(s.amt,s.cur)}<span class="caption muted">${t('per')[s.cycle]}</span>${about}${c?chip(c[0],c[1],t('chip')[s.kind]):''}</span>${ico('chev','chev flip')}</button>${s.raw?`<button class="btn icon" type="button" data-merch="${s.id}" aria-label="${esc(t('mEdit',s.name))}">${ico('pencil')}</button>`:'<span style="width:var(--button-min-height);flex:none"></span>'}</li>`;
+}
+
+/* ---------- screen ---------- */
+const needs=SUBS.filter(s=>['stopped','price','unlinked'].includes(s.kind));
+function render(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.dataset.theme=theme;
+  const head=`<div class="pagehead"><div><h1>${t('title')}</h1><div class="sub"><span class="updated">${ico('clock')}${t('latest')}</span></div></div><button class="btn" type="button" id="addBtn">${ico('plus')}${t('add')}</button></div>`;
+  let body='';
+  if(state==='loading')body=`<div role="status"><span class="sr">${t('loading')}</span><div class="card">${[0,1,2,3].map(()=>`<div style="display:flex;gap:12px;padding-block:12px"><div class="skel" style="width:40px;height:40px"></div><div style="flex:1;display:grid;gap:8px"><div class="skel" style="height:16px;width:40%"></div><div class="skel" style="height:14px;width:65%"></div></div></div>`).join('')}</div></div>`;
+  else if(state==='empty')body=`<div class="card empty">${ico('clock')}<h2>${t('emptyT')}</h2><p class="muted">${t('emptyB')}</p><button class="btn primary" type="button" id="addBtn2">${t('add')}</button></div>`;
+  else{
+    const list=filter==='needs'?needs:SUBS;
+    body=(state==='error'?notice('err','alert',t('errT'),t('errB'),`<button class="btn" type="button" data-retry>${t('retry')}</button>`,'alert'):'')
+     +notice('warn','alert',t('attn',needs.length),'',`<button class="btn" type="button" data-show>${t('show')}</button>`)
+     +`<div style="margin-block:16px"><span class="seg" role="group" aria-label="${t('title')}"><button type="button" data-f="all" aria-pressed="${filter==='all'}">${t('all')}<span class="count">${SUBS.length}</span></button><button type="button" data-f="needs" aria-pressed="${filter==='needs'}">${t('needs')}<span class="count">${needs.length}</span></button></span></div>`
+     +`<div class="card" style="padding-block:var(--space-8)"><ul class="list pad">${list.map(rowHtml).join('')}</ul></div>`;
+  }
+  $('#main').innerHTML=head+body;
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
+  document.querySelectorAll('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeSet===theme));
+  document.querySelectorAll('[data-state]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===state));
+}
+
+/* ---------- toast ---------- */
+let tt;const toastEl=$('#toast');
+function toast(msg,undo){clearTimeout(tt);toastEl.innerHTML=`<span style="flex:1">${esc(msg)}</span>${undo?`<button class="btn text" type="button" id="undoBtn">${t('undo')}</button>`:''}`;if(undo)$('#undoBtn').onclick=()=>{undo();toast(t('undone'))};tt=setTimeout(()=>toastEl.innerHTML='',6000)}
+
+/* ---------- dialog ---------- */
+const dlg=$('#dlg');let opener=null,dirty=false;
+function openDialog(title,body,foot,mount){
+  opener=document.activeElement;dirty=false;
+  dlg.innerHTML=`<form method="dialog" novalidate><div class="dh"><h2 id="dlgT">${esc(title)}</h2><button class="btn icon" type="button" data-close aria-label="${t('close')}">${ico('x')}</button></div><div class="db">${body}<p class="inline-warn" id="dirtyMsg" hidden role="alert">${ico('alert')}${t('dirty')}</p></div><div class="df">${foot}</div></form>`;
+  dlg.setAttribute('aria-labelledby','dlgT');
+  dlg.querySelector('form').addEventListener('input',()=>dirty=true);
+  dlg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dlg.close());
+  dlg.showModal();mount&&mount();
+}
+dlg.addEventListener('close',()=>{if(opener&&document.contains(opener))opener.focus();else $('#main').focus()});
+dlg.addEventListener('click',e=>{if(e.target!==dlg)return;if(dirty)$('#dirtyMsg').hidden=false;else dlg.close()});
+
+/* ---------- link form (one dialog for edit, link and add) ---------- */
+const segRadio=(name,opts,val)=>`<span class="seg" role="radiogroup">${opts.map(([v,l])=>`<button type="button" role="radio" data-seg="${name}" data-v="${v}" aria-checked="${v===val}" aria-pressed="${v===val}">${esc(l)}</button>`).join('')}</span>`;
+const fieldErr=(id,msg)=>{const f=$('#'+id);f.setAttribute('aria-invalid','true');let e=$('#'+id+'E');if(!e){e=document.createElement('p');e.id=id+'E';e.className='err';e.setAttribute('role','alert');f.closest('.field').append(e)}e.innerHTML=ico('alert')+esc(msg);f.setAttribute('aria-describedby',id+'E');f.focus()};
+function openForm(s){ // s null = add without a charge
+  const isNew=!s,unl=s&&!s.linked;
+  const cur=s?s.cur:'EGP',cycle=s&&s.cycle||'';
+  
+  const title=isNew?t('dNew'):unl?t('dLink'):t('dEdit');
+  const model=s||{name:'',plan:'',amt:'',cur,dom:'',cycle:'Monthly',kind:'new'};
+  const a=avatar({linkLogo:model.logoLink&&fakeLogo(model.logoLink),merchantLogo:!model.shared&&model.logoMerchant?fakeLogo(model.logoMerchant):null,name:model.name||'?'},'lg');
+  const pending=model.dom&&!model.logoLink&&a.src==='s_srcLetter';
+  const noticeHtml=!s?'':s.kind==='price'?notice('warn','alert',t('pdiffT',moneyTxt(s.newAmt,s.cur)),t('pdiffB',moneyTxt(s.amt,s.cur)),`<button class="btn" type="button" id="useNew">${t('useNew',moneyTxt(s.newAmt,s.cur))}</button>`)
+    :s.kind==='unlinked'?notice('info','link',t('unlinkT'),t('unlinkB'))
+    :s.kind==='nocharge'?notice('info','clock',t('nochargeT'),t('nochargeB')):'';
+  const body=`
+   <div class="dlgsrc"><span id="avSlot">${a.html}</span><div class="state"><span class="small muted">${t('showing')}</span><b id="srcName">${t(a.src)}</b>${pending?`<span class="small muted">${t('s_pending')}</span>`:''}</div></div>
+   ${noticeHtml}
+   ${s&&s.raw?`<p class="sub-detail"><span>${t('raw')}: <bdi dir="ltr" class="amt">${esc(s.raw)}</bdi></span>${s.last?`<span>${t('lastC')}: ${t('lastCfmt',moneyTxt(s.kind==='price'?s.newAmt:s.amt,s.cur),fdate(s.last,{day:'numeric',month:'short',year:'numeric'}))}</span>`:''}</p>`:''}
+   <div class="field"><label for="fName">${t('name')}</label><input class="input" id="fName" dir="auto" maxlength="90" value="${esc(model.name==='STOREPAY*APPS'?'':model.name)}" autocomplete="off"><span class="help">${t('nameH')}</span></div>
+   <div class="field"><label for="fPlan">${t('plan')}</label><input class="input" id="fPlan" dir="auto" maxlength="80" value="${esc(model.plan||'')}"><span class="help">${t('planH')}</span></div>
+   <div class="field row2 two"><div class="field"><label for="fAmt">${t('price')}</label><input class="input amt" id="fAmt" inputmode="decimal" dir="ltr" value="${model.amt===''?'':model.amt.toFixed(2)}" ${''}></div>
+     <div class="field"><span class="lbl" style="font-weight:600;font-size:var(--text-small-size)" id="curL">${t('currency')}</span>${s?`<input class="input amt" readonly dir="ltr" value="${s.cur}" aria-labelledby="curL" aria-describedby="curH"><span class="help" id="curH">${t('currencyLock')}</span>`:segRadio('cur',[['EGP','EGP'],['USD','USD'],['EUR','EUR']],'EGP')}</div></div>
+   <div class="field"><span style="font-weight:600;font-size:var(--text-small-size)" id="cycL">${t('cycle')}</span><span role="radiogroup" aria-labelledby="cycL">${segRadio('cycle',[['',t('cycleDetected')],...Object.entries(t('cyc'))],cycle)}</span></div>
+   <div class="field"><label for="fRen">${t('renewal')}</label><input class="input" type="date" id="fRen" value="${s&&s.kind!=='stopped'&&s.renew||''}" dir="ltr"><span class="help">${t('renewalH')}</span></div>
+   <div class="field"><label for="fDom">${t('domain')}</label><input class="input" id="fDom" dir="ltr" inputmode="url" autocapitalize="off" maxlength="260" value="${esc(model.dom||'')}"><span class="help">${t('domainH')}</span></div>
+   <div class="field"><label for="fNote">${t('note')}</label><textarea class="input" id="fNote" rows="2" dir="auto"></textarea><span class="help">${t('noteH')}</span></div>`;
+  const foot=`${s&&s.linked?`<button class="btn text danger lead" type="button" id="delBtn">${ico('trash')}${t('del')}</button>`:''}<button class="btn" type="button" data-close>${t('cancel')}</button><button class="btn primary" type="submit" id="saveBtn">${t('save')}</button>`;
+  openDialog(title,body,foot,()=>{
+    const f=dlg.querySelector('form');
+    const refreshAvatar=()=>{const name=$('#fName').value||'?';
+      const r=avatar({linkLogo:model.logoLink&&fakeLogo(model.logoLink),merchantLogo:!model.shared&&model.logoMerchant?fakeLogo(model.logoMerchant):null,name},'lg');
+      $('#avSlot').innerHTML=r.html;$('#srcName').textContent=t(r.src)};
+    f.addEventListener('input',refreshAvatar);
+    f.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{f.querySelectorAll(`[data-seg=${b.dataset.seg}]`).forEach(x=>{x.setAttribute('aria-checked',x===b);x.setAttribute('aria-pressed',x===b)});dirty=true});
+    const un=$('#useNew');if(un)un.onclick=()=>{$('#fAmt').value=s.newAmt.toFixed(2);dirty=true;$('#fAmt').focus()};
+    const del=$('#delBtn');if(del)del.onclick=()=>{dlg.close();toast(t('deleted'),()=>{});};
+    f.addEventListener('submit',e=>{e.preventDefault();
+      f.querySelectorAll('.err').forEach(x=>x.remove());f.querySelectorAll('[aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));
+      const nm=$('#fName').value.trim(),p=parseFloat($('#fAmt').value.replace(',','.')),d=$('#fDom').value.trim().toLowerCase(),n=$('#fNote').value;
+      if(!nm)return fieldErr('fName',t('e_name'));
+      if(nm.length>80)return fieldErr('fName',t('e_name_len'));
+      if(!(p>0))return fieldErr('fAmt',t('e_price'));
+      if(d.length>253)return fieldErr('fDom',t('e_dom_len'));
+      if(d&&!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d))return fieldErr('fDom',t('e_dom'));
+      if(n.length>500)return fieldErr('fNote',t('e_note'));
+      dirty=false;dlg.close();toast(t('saved'));
+    });
+  });
+  setTimeout(()=>$('#fName')&&$('#fName').focus(),0);
+}
+
+/* ---------- merchant dialog (existing merchant-edit.js: name + website) ---------- */
+function openMerchant(s){
+  openDialog(t('mT'),`<p class="sub-detail"><span>${t('raw')}: <bdi dir="ltr" class="amt">${esc(s.raw)}</bdi></span></p>
+   <div class="field"><label for="mName">${t('mName')}</label><input class="input" id="mName" dir="auto" maxlength="80" value="${esc(s.name)}"><span class="help">${t('mNameH')}</span></div>
+   <div class="field"><label for="mDom">${t('mDom')}</label><input class="input" id="mDom" dir="ltr" inputmode="url" maxlength="260" value="${esc(s.dom||'')}"><span class="help">${t('mDomH')}</span></div>
+   <p class="hint">${ico('info')}<span>${t('mHint')}</span></p>`,
+   `<button class="btn" type="button" data-close>${t('cancel')}</button><button class="btn primary" type="submit">${t('save')}</button>`,()=>{
+    dlg.querySelector('form').addEventListener('submit',e=>{e.preventDefault();dlg.querySelectorAll('.err').forEach(x=>x.remove());
+      const d=$('#mDom').value.trim().toLowerCase();
+      if($('#mName').value.trim().length>80)return fieldErr('mName',t('e_name_len'));
+      if(d.length>253)return fieldErr('mDom',t('e_dom_len'));
+      if(d&&!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d))return fieldErr('mDom',t('e_dom'));
+      dirty=false;dlg.close();toast(t('saved'))});$('#mName').focus()});
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.lang){lang=b.dataset.lang;render()}
+  else if(b.dataset.themeSet){theme=b.dataset.themeSet;render()}
+  else if(b.dataset.state){state=b.dataset.state;render()}
+  else if(b.dataset.f){filter=b.dataset.f;render()}
+  else if(b.hasAttribute('data-show')){filter='needs';render()}
+  else if(b.hasAttribute('data-retry')){state='normal';render()}
+  else if(b.id==='addBtn'||b.id==='addBtn2')openForm(null);
+  else if(b.dataset.merch)openMerchant(SUBS.find(s=>s.id==b.dataset.merch));
+  else if(b.dataset.open)openForm(SUBS.find(s=>s.id==b.dataset.open));
+});
+const q=new URLSearchParams(location.search);lang=q.get('lang')==='ar'?'ar':'en';theme=q.get('theme')==='dark'?'dark':'light';state=['loading','empty','error'].includes(q.get('state'))?q.get('state'):'normal';
+render();
+if(q.get('merchant'))openMerchant(SUBS.find(s=>s.id==q.get('merchant')));
+else if(q.get('open'))openForm(SUBS.find(s=>s.id==q.get('open'))||null);
+</script></body></html>

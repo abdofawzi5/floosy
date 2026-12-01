@@ -5,8 +5,8 @@ import { lang, t } from '../i18n.js';
 import { money, date, cairoToday } from '../format.js';
 import { categoryIcon, CATEGORY_ICONS } from '../icons.js';
 import { colorField } from '../color-field.js';
-import { openIconPicker } from '../dialogs/icon-picker.js';
-import { openDialog, toast, tagChip, dataChanged, stateError, dialogShell, field, errorBanner } from '../ui.js';
+import { iconPicker } from '../dialogs/icon-picker.js';
+import { openDialog, toast, tagChip, dataChanged, stateError, dialogShell, dialogFooter, field, errorBanner, disclosure } from '../ui.js';
 import { load, name, pickable, userCategories } from '../data.js';
 import { tr as ctr, dlg, colored, cut, activeLinks, must, failToast, nameBlock, row, byDisabled } from './settings-common.js';
 
@@ -44,7 +44,7 @@ const T = {
     tg_rm: 'Tag “{g}” removed from {c}.',
     cat_added: 'Category “{n}” added.',
     cat_saved: 'Category saved.',
-    failed_tags: 'Category added, but its tags couldn’t be applied: {m}' },
+    failed_tags: 'Category added, but its tags couldn’t be applied. Try again.' },
   ar: { cats_t: 'التصنيفات',
     cats_h: 'التصنيفات المعطّلة تختفي من القوائم. وتبقى على المعاملات القديمة وفي السجل والرسوم. يمكنك تفعيلها من جديد.',
     add_cat: 'إضافة تصنيف',
@@ -78,7 +78,7 @@ const T = {
     tg_rm: 'تمت إزالة الوسم «{g}» من {c}.',
     cat_added: 'تمت إضافة التصنيف «{n}».',
     cat_saved: 'تم حفظ التصنيف.',
-    failed_tags: 'تمت إضافة التصنيف، لكن تعذّر تطبيق وسومه: {m}' },
+    failed_tags: 'تمت إضافة التصنيف، لكن تعذّر تطبيق وسومه. حاول مرة أخرى.' },
 };
 const tr = (k, v) => (k in T[lang()] ? t(T, k, v) : ctr(k, v));
 
@@ -121,8 +121,14 @@ async function openCategory(cat, links) {
   const cf = colorField({ name: 'c-color', labelId: 'c-color-l', color: color0, hex: cat?.color_hex, others });
   const iconLabel = () => ICON_NAMES[icon]?.[lang() === 'ar' ? 1 : 0] ?? icon;
   const iconFace = h('span', { class: 'face' }), iconName = h('strong', { class: 'grow' });
-  const iconBtn = h('button', { class: 'btn btn-secondary', type: 'button', 'aria-haspopup': 'dialog',
-    on: { click: () => openIconPicker({ current: icon, trigger: iconBtn, onPick: v => { icon = v; drawIcon(); refresh(); } }) } });
+  const iconBtn = h('button', { class: 'btn btn-secondary', type: 'button' });
+  // Inline picker (A:D-2): built on first open, closes after a pick.
+  const iconPanel = h('div', { class: 'ip-wrap', hidden: true });
+  let picker;
+  disclosure(iconBtn, iconPanel, { onToggle: open => {
+    if (open && !picker) { picker = iconPicker({ current: icon, onPick: v => { icon = v; drawIcon(); refresh(); iconBtn.click(); iconBtn.focus(); } }); iconPanel.append(picker.node); }
+    if (open) picker?.start();
+  } });
   const drawIcon = () => {
     iconFace.replaceChildren(categoryIcon(icon)); iconName.textContent = iconLabel();
     iconBtn.textContent = tr('pk_choose'); iconBtn.setAttribute('aria-label', tr('pk_change', { n: iconLabel() }));
@@ -177,7 +183,7 @@ async function openCategory(cat, links) {
     const q = edit ? db.from('categories').update(rec).eq('id', cat.id).select('id') : db.from('categories').insert(rec).select('id');
     const { data, error } = await q;
     saveBtn.disabled = false;
-    if (error || !data?.length) return status.replaceChildren(errorBanner(tr('fail', { m: error?.message || '' })));
+    if (error || !data?.length) { console.error(error); return status.replaceChildren(errorBanner(tr('fail'))); }
     dlg().close();
     toast(tr(edit ? 'cat_saved' : 'cat_added', { n: nEn }));
     if (!edit && draft.size) { // a new category has no past: tags apply from now on
@@ -190,12 +196,12 @@ async function openCategory(cat, links) {
   });
 
   form.append(preview, fEn.node, fAr.node,
-    h('div', { class: 'field' }, h('span', { class: 'lbl', id: 'c-icon-l', text: tr('f_icon') }), h('div', { class: 'icofield' }, iconFace, iconName, iconBtn)),
+    h('div', { class: 'field' }, h('span', { class: 'lbl', id: 'c-icon-l', text: tr('f_icon') }), h('div', { class: 'icofield' }, iconFace, iconName, iconBtn), iconPanel),
     h('div', { class: 'field' }, h('span', { class: 'lbl', id: 'c-color-l', text: tr('f_color') }), cf.node),
     fBud.node,
     h('div', { class: 'field' }, h('span', { class: 'lbl', id: 'ct-l', text: tr('ct') }), h('span', { class: 'help', text: `${tr('ct_h')} ${tr(edit ? 'ct_edit' : 'ct_new')}` }), tagBox),
     status,
-    h('div', { class: 'dlg-f' }, h('button', { class: 'btn btn-secondary', type: 'button', text: tr('cancel'), on: { click: () => dlg().close() } }), saveBtn));
+    dialogFooter(dlg(), { primary: saveBtn }));
   dialogShell(dlg(), tr(edit ? 'cat_edit' : 'cat_add'), form);
   refresh(); drawTags();
   openDialog(dlg());

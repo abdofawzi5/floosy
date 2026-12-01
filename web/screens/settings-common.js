@@ -18,7 +18,7 @@ const T = {
     off: '“{n}” disabled. Hidden from pickers; old transactions keep it.',
     on: '“{n}” enabled.',
     disabled: 'Disabled',
-    fail: 'Couldn’t save: {m}' },
+    fail: 'Couldn’t save. Try again.' },
   ar: { edit: 'تعديل',
     cancel: 'إلغاء',
     save: 'حفظ',
@@ -30,7 +30,7 @@ const T = {
     off: 'تم تعطيل «{n}». اختفى من القوائم وتحتفظ به المعاملات القديمة.',
     on: 'تم تفعيل «{n}».',
     disabled: 'معطّل',
-    fail: 'تعذّر الحفظ: {m}' },
+    fail: 'تعذّر الحفظ. حاول مرة أخرى.' },
 };
 export const tr = (k, v) => t(T, k, v);
 
@@ -41,7 +41,7 @@ export const cut = (rows, key, id) => rows.filter(r => r[key] === id);
 export const activeLinks = (links, today = cairoToday()) => links.filter(l => !l.until || l.until > today);
 
 export const must = ({ error }) => { if (error) throw new Error(error.message); };
-export const failToast = (e, key = 'fail') => { console.error(e); toast(tr(key, { m: e.message })); };
+export const failToast = (e, key = 'fail') => { console.error(e); toast(tr(key)); };
 
 export const nameBlock = (item, l = lang()) => {
   const other = l === 'ar' ? item.name : item.name_ar;

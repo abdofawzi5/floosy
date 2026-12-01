@@ -5,6 +5,7 @@ import { lang, setLang, t } from '../i18n.js';
 import { getTheme, effectiveTheme, setTheme } from '../prefs.js';
 import { load, defaultCurrency, isOn, flagsAvailable } from '../data.js';
 import { segmented, toast, dataChanged } from '../ui.js';
+import { combobox } from '../combobox.js';
 
 const T = {
   en: { look: 'Appearance',
@@ -47,23 +48,19 @@ export async function render(el) {
   const usdOff = flagsAvailable() && !isOn('usd_view');
   const curItems = [{ value: 'EGP', label: tr('egp') }, { value: 'USD', label: tr('usd'), disabled: usdOff }];
   let savedCur = defaultCurrency();
-  const cur = segmented(curItems, savedCur, async v => {
+  const cur = combobox({ label: tr('cur_l'), options: curItems, value: savedCur, searchMin: 99, onChange: async v => {
     if (v === savedCur) return;
     const { error } = await db.from('settings').update({ default_currency: v }).eq('id', true);
-    if (error) {
-      // segmented() already flipped aria-pressed on click; put it back on the saved currency.
-      [...cur.children].forEach((b, i) => b.setAttribute('aria-pressed', String(curItems[i].value === savedCur)));
-      return toast(tr('fail'));
-    }
+    if (error) { toast(tr('fail')); return render(el); } // redraw so the picker shows the saved currency again
     savedCur = v; toast(tr('cur_saved', { c: v })); dataChanged();
-  }, { label: tr('cur_l') });
-  cur.setAttribute('aria-describedby', 'set-cur-h');
+  } });
+  cur.querySelector('.cb-trigger').setAttribute('aria-describedby', 'set-cur-h');
 
   el.replaceChildren(
     h('section', { class: 'card', 'aria-labelledby': 'h-look' }, h('h2', { id: 'h-look', text: tr('look') }),
       row(tr('lang'), segmented([{ value: 'en', label: 'English', lang: 'en' }, { value: 'ar', label: 'العربية', lang: 'ar' }], lang(), setLang, { label: tr('lang') })),
       row(tr('theme'), segmented([{ value: 'light', label: tr('light') }, { value: 'dark', label: tr('dark') }], getTheme() ?? effectiveTheme(), pickTheme, { label: tr('theme') }))),
     h('section', { class: 'card', 'aria-labelledby': 'h-cur' }, h('h2', { id: 'h-cur', text: tr('cur_t') }),
-      h('div', { class: 'field' }, h('span', { class: 'lbl', text: tr('cur_l') }), cur, h('span', { class: 'help', id: 'set-cur-h', text: tr('cur_h') }),
+      h('div', { class: 'field' }, cur, h('span', { class: 'help', id: 'set-cur-h', text: tr('cur_h') }),
         usdOff && h('div', { class: 'help' }, ico('info'), ' ', tr('usd_off'), ' ', h('a', { href: '#settings?tab=features', text: tr('usd_link') })))));
 }

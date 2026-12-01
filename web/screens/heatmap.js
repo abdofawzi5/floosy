@@ -1,6 +1,7 @@
 // "Spending heatmap" insight card (flag heatmap): daily spending calendar, Monday first, and no-spend streaks.
 import { h } from '../dom.js';
 import { lang, t } from '../i18n.js';
+import { card, dataTable } from '../ui.js';
 import { date, cairoMonth } from '../format.js';
 import { dayTotals } from './overview-calc.js';
 import { heat, startOffset } from './heatmap-calc.js';
@@ -20,7 +21,7 @@ const marks = l => (l ? '▪'.repeat(l) : '·');
 
 // ctx: { isCur, today 'YYYY-MM-DD', dim, rows (v_spending of the shown month), M: egp -> node }. No extra query: reuses the month rows.
 export function render(ctx) {
-  const sec = (...kids) => h('section', { class: 'card insight full heatmap', 'aria-labelledby': 'in-heat' }, h('h2', { id: 'in-heat', text: tr('title') }), ...kids);
+  const sec = (...kids) => card({ title: tr('title'), cls: 'insight full heatmap' }, ...kids);
   const month = ctx.isCur ? ctx.today.slice(0, 7) : ctx.rows[0] && cairoMonth(ctx.rows[0].occurred_at);
   if (!month || !ctx.rows.length) return sec(h('p', { class: 'small muted', text: tr('empty') }));
   const l = lang(), last = ctx.isCur ? Number(ctx.today.slice(8)) : ctx.dim;
@@ -44,9 +45,8 @@ export function render(ctx) {
   }
 
   const body = [];
-  for (let d = 1; d <= last; d++) body.push(h('tr', {}, h('th', { scope: 'row', text: date(`${month}-${String(d).padStart(2, '0')}`, l) }), h('td', { class: 'end', text: spent[d - 1] ? egp(spent[d - 1]) : tr('none') })));
-  const table = h('div', { class: 'tbl-wrap', hidden: true }, h('table', { class: 'tbl' },
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: tr('day') }), h('th', { scope: 'col', class: 'end', text: tr('spent') }))), h('tbody', {}, ...body)));
+  for (let d = 1; d <= last; d++) body.push([date(`${month}-${String(d).padStart(2, '0')}`, l), spent[d - 1] ? ctx.M(spent[d - 1]) : tr('none')]);
+  const table = h('div', { class: 'tbl-wrap', hidden: true }, dataTable({ caption: tr('title'), heads: [tr('day'), tr('spent')], rows: body, numericCols: [1] }));
 
   const toggle = h('button', { type: 'button', class: 'btn btn-secondary', 'aria-pressed': 'false', text: tr('as_table') });
   const cal = h('div', {}, grid, sel);

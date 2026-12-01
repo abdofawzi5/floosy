@@ -1,0 +1,114 @@
+// The one subscription-link dialog (link a detected charge, edit a link, or add one with no charge yet), in the shared #dlg.
+import { h } from '../dom.js';
+import { db } from '../api.js';
+import { lang, t } from '../i18n.js';
+import { money } from '../format.js';
+import { dialogShell, dialogFooter, field, notice, errorBanner, segmented, avatar, openDialog, toast, dataChanged, bidi } from '../ui.js';
+import { merchantName } from '../data.js';
+
+const T = {
+  en: { link_t: 'Link to an app', edit_t: 'Edit subscription', add_t: 'Add subscription', show: 'Showing:', s_link: 'App logo from the link', s_merchant: 'Merchant logo',
+    s_letter: 'First letter (no logo yet)', way: 'Logo is on its way. It appears after the next Mac sync.', n_unlinked: 'Not linked to an app yet', n_unlinked_b: 'Give it the name and plan you know it by.',
+    n_wait: 'No charge seen yet', n_wait_b: 'This shows the details you entered until a bank message arrives.', n_diff: 'Price differs from plan', n_diff_b: 'The last charge was {a}. Your plan says {b}.', use: 'Use {a}',
+    bank: 'Bank charge name', last: 'Last charge', name: 'Name', plan: 'Plan (optional)', price: 'Price', cur: 'Currency', cycle: 'Billing cycle', c_det: 'Use the detected cycle',
+    Weekly: 'Weekly', Monthly: 'Monthly', Quarterly: 'Quarterly', 'Half-yearly': 'Half-yearly', Yearly: 'Yearly', renew: 'Next renewal (optional)', renew_h: 'Empty uses the date worked out from charges.',
+    dom: 'App website (optional)', dom_h: 'Example: example.com. Only this website name leaves your Mac, to fetch the logo. Nothing about your spending is sent.', note: 'Note (optional)',
+    save: 'Save', remove: 'Remove link', removed: 'Link removed', undo: 'Undo', restore_fail: 'Couldn’t restore the link.', saved: 'Saved',
+    e_name: 'Enter a name up to 80 characters.', e_plan: 'Plan can be at most 80 characters.', e_price: 'Enter a price above 0.', e_cycle: 'Choose how often it is billed.', e_dom: 'Enter a website such as example.com, without https:// or a path.',
+    e_dom_len: 'Website can be at most 253 characters.', e_note: 'Note can be at most 500 characters.', fail: 'Couldn’t save. Nothing was changed. Try again.', rm_fail: 'Couldn’t remove the link. Try again.' },
+  ar: { link_t: 'ربط بتطبيق', edit_t: 'تعديل الاشتراك', add_t: 'إضافة اشتراك', show: 'المعروض:', s_link: 'شعار التطبيق من الرابط', s_merchant: 'شعار التاجر',
+    s_letter: 'الحرف الأول (لا يوجد شعار بعد)', way: 'الشعار في الطريق. يظهر بعد المزامنة التالية على الماك.', n_unlinked: 'غير مرتبط بتطبيق بعد', n_unlinked_b: 'أعطه الاسم والخطة التي تعرفه بها.',
+    n_wait: 'لم تُرصد أي عملية خصم بعد', n_wait_b: 'تظهر التفاصيل التي أدخلتها إلى أن تصل رسالة من البنك.', n_diff: 'السعر يختلف عن الخطة', n_diff_b: 'آخر خصم كان {a}. خطتك تقول {b}.', use: 'استخدم {a}',
+    bank: 'اسم الخصم في البنك', last: 'آخر خصم', name: 'الاسم', plan: 'الخطة (اختياري)', price: 'السعر', cur: 'العملة', cycle: 'دورة الفوترة', c_det: 'استخدم الدورة المكتشفة',
+    Weekly: 'أسبوعي', Monthly: 'شهري', Quarterly: 'ربع سنوي', 'Half-yearly': 'نصف سنوي', Yearly: 'سنوي', renew: 'التجديد القادم (اختياري)', renew_h: 'إن تُرك فارغًا يُستخدم التاريخ المحسوب من الخصومات.',
+    dom: 'موقع التطبيق (اختياري)', dom_h: 'مثل example.com. اسم الموقع فقط يغادر جهازك لجلب الشعار. لا يُرسل شيء عن إنفاقك.', note: 'ملاحظة (اختياري)',
+    save: 'حفظ', remove: 'إزالة الرابط', removed: 'أُزيل الرابط', undo: 'تراجع', restore_fail: 'تعذّرت استعادة الرابط.', saved: 'تم الحفظ',
+    e_name: 'أدخل اسمًا حتى 80 حرفًا.', e_plan: 'الخطة لا تزيد على 80 حرفًا.', e_price: 'أدخل سعرًا أكبر من 0.', e_cycle: 'اختر دورة الفوترة.', e_dom: 'أدخل موقعًا مثل example.com، بدون https:// أو مسار.',
+    e_dom_len: 'الموقع لا يزيد على 253 حرفًا.', e_note: 'الملاحظة لا تزيد على 500 حرف.', fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.', rm_fail: 'تعذّرت إزالة الرابط. حاول مرة أخرى.' },
+};
+const tr = (k, v) => t(T, k, v);
+const DOMAIN = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/; // same as migrations 010 and 021
+const CYCLES = ['Weekly', 'Monthly', 'Quarterly', 'Half-yearly', 'Yearly'];
+const len = s => [...s].length, CTRL = /[\u0000-\u001F\u007F-\u009F]/;
+const dlg = () => document.getElementById('dlg');
+
+// row: a screen row ({ link, differs, shared, merchant_id, currency, amount, orphan }) or null to add one with no charge.
+// merchantLogo: the merchant's logo data (used only when the merchant is not shared by several links).
+export function open({ row = null, merchantLogo = null } = {}) {
+  const link = row?.link ?? null, detected = !!row && !row.orphan, mid = row ? (row.merchant_id ?? row.id) : null;
+  const cur = link?.currency ?? row?.currency ?? 'EGP';
+  const text = (id, label, val, { help, ...attrs } = {}) => {
+    const input = h(attrs.rows ? 'textarea' : 'input', { class: attrs.rows ? 'input textarea' : 'input', id, ...(attrs.rows ? {} : { type: 'text' }), ...attrs });
+    input.value = val ?? '';
+    if (help) input.setAttribute('aria-describedby', `${id}-h`);
+    return { input, ...field(id, label, input, { help }) };
+  };
+  const fName = text('sl-name', tr('name'), link?.name ?? (detected ? merchantName(mid) : ''), { autocomplete: 'off', dir: 'auto' });
+  const fPlan = text('sl-plan', tr('plan'), link?.plan, { autocomplete: 'off', dir: 'auto' });
+  const fPrice = text('sl-price', tr('price'), link?.amount ?? row?.amount ?? '', { inputmode: 'decimal', dir: 'ltr', autocomplete: 'off' });
+  const fRenew = h('input', { class: 'input', id: 'sl-renew', type: 'date', value: link?.next_renewal ?? '' });
+  const renew = field('sl-renew', tr('renew'), fRenew, { help: tr('renew_h') });
+  const fDom = text('sl-dom', tr('dom'), link?.app_domain, { help: tr('dom_h'), dir: 'ltr', inputmode: 'url', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
+  const fNote = text('sl-note', tr('note'), link?.note, { rows: 3, dir: 'auto' });
+  let currency = cur, cycle = link?.cycle ?? '';
+  const curCtl = detected || link ? h('p', { class: 'raw', dir: 'ltr', text: cur })
+    : segmented(['EGP', 'USD', 'EUR'].map(c => ({ value: c, label: c })), cur, v => { currency = v; }, { label: tr('cur') });
+  // With no matching charge there is nothing to detect the cycle from, so the user must pick one.
+  const cycleCtl = segmented([...(detected ? [{ value: '', label: tr('c_det') }] : []), ...CYCLES.map(c => ({ value: c, label: tr(c) }))], cycle, v => { cycle = v; }, { label: tr('cycle') });
+
+  // Logo preview and the line that says which level shows. The letter follows the name as it is typed.
+  const level = () => link?.logo_data ? 'link' : merchantLogo && !row?.shared ? 'merchant' : 'letter';
+  const preview = h('div', { class: 'dlgsrc' });
+  const paint = () => preview.replaceChildren(
+    avatar({ linkLogo: link?.logo_data, merchantLogo: row?.shared ? null : merchantLogo, name: fName.input.value || fName.input.placeholder }, { size: 'lg' }),
+    h('p', { class: 'muted' }, tr('show'), ' ', tr(`s_${level()}`), level() === 'letter' && link?.app_domain && h('span', {}, ' ', tr('way'))));
+  fName.input.addEventListener('input', paint); paint();
+
+  const note = !row ? null : row.differs
+    ? notice({ kind: 'warn', title: tr('n_diff'), body: tr('n_diff_b', { a: money(row.amount, row.currency, lang()), b: money(link.amount, link.currency, lang()) }),
+      actions: [h('button', { class: 'btn btn-secondary', type: 'button', text: tr('use', { a: money(row.amount, row.currency, lang()) }), on: { click: () => { fPrice.input.value = String(row.amount); fPrice.show(''); } } })] })
+    : row.orphan ? notice({ kind: 'info', title: tr('n_wait'), body: tr('n_wait_b') })
+    : !link ? notice({ kind: 'info', title: tr('n_unlinked'), body: tr('n_unlinked_b') }) : null;
+
+  const status = h('div');
+  const save = h('button', { class: 'btn btn-primary', type: 'submit', text: tr('save') });
+  const remove = link && h('button', { class: 'btn btn-ghost', type: 'button', text: tr('remove'), on: { click: async () => {
+    const { id, ...rec } = link; delete rec.logo_data; delete rec.logo_checked_at; delete rec.updated_at;
+    const { error } = await db.from('subscription_links').delete().eq('id', id);
+    if (error) return status.replaceChildren(errorBanner(error.message || tr('rm_fail')));
+    dlg().close(); dataChanged();
+    toast(tr('removed'), { action: { label: tr('undo'), onClick: async () => {
+      const r = await db.from('subscription_links').insert(rec);
+      if (r.error) toast(tr('restore_fail')); else dataChanged();
+    } } });
+  } } });
+
+  const form = h('form', { class: 'stack', novalidate: true, on: { submit: async e => {
+    e.preventDefault();
+    for (const f of [fName, fPlan, fPrice, fDom, fNote]) f.show('');
+    status.replaceChildren();
+    const name = fName.input.value.trim(), plan = fPlan.input.value.trim(), price = Number(fPrice.input.value.trim().replace(',', '.'));
+    const dom = fDom.input.value.trim().toLowerCase(), memo = fNote.input.value.trim();
+    const bad = !name || len(name) > 80 || CTRL.test(name) ? [fName, 'e_name']
+      : len(plan) > 80 || CTRL.test(plan) ? [fPlan, 'e_plan']
+      : !(price > 0) || price >= 1e12 ? [fPrice, 'e_price']
+      : dom.length > 253 ? [fDom, 'e_dom_len'] : dom && !DOMAIN.test(dom) ? [fDom, 'e_dom']
+      : len(memo) > 500 ? [fNote, 'e_note'] : null;
+    if (!bad && !detected && !cycle) { status.replaceChildren(errorBanner(tr('e_cycle'))); return; }
+    if (bad) return (bad[0].show(tr(bad[1])), bad[0].input.focus());
+    const rec = { name, plan: plan || null, amount: Math.round(price * 100) / 100, cycle: cycle || null, next_renewal: fRenew.value || null, app_domain: dom || null, note: memo || null };
+    save.disabled = true;
+    const q = db.from('subscription_links');
+    const { error } = link ? await q.update(rec).eq('id', link.id) : await q.insert({ ...rec, currency, merchant_id: mid });
+    save.disabled = false;
+    if (error) return status.replaceChildren(errorBanner(error.message || tr('fail')));
+    dlg().close(); toast(tr('saved')); dataChanged();
+  } } },
+  preview, note,
+  detected && h('p', { class: 'raw' }, tr('bank'), ': ', bidi(mid), ' · ', tr('last'), ': ', bidi(money(row.amount, row.currency, lang()))),
+  fName.node, fPlan.node, fPrice.node, h('div', { class: 'field' }, h('span', { class: 'lbl', text: tr('cur') }), curCtl),
+  h('div', { class: 'field' }, h('span', { class: 'lbl', text: tr('cycle') }), cycleCtl), renew.node, fDom.node, fNote.node, status,
+  dialogFooter(dlg(), { primary: save, lead: remove }));
+  dialogShell(dlg(), tr(link ? 'edit_t' : detected ? 'link_t' : 'add_t'), form);
+  openDialog(dlg());
+}

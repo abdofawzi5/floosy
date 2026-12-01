@@ -125,7 +125,7 @@ async function openTag(tag, ranges = [], dated = false) {
     let rErr = null;
     if (!error && data?.length && dates) rErr = (await saveRange(data[0].id, mine, from.value, to.value)).error;
     saveBtn.disabled = false;
-    if (rErr || error || !data?.length) return status.replaceChildren(errorBanner(tr('fail', { m: (rErr || error)?.message || '' })));
+    if (rErr || error || !data?.length) { console.error(rErr || error); return status.replaceChildren(errorBanner(tr('fail'))); }
     dlg().close(); toast(tr(wasEdit ? 'tag_saved' : 'tag_added', { n: nEn })); dataChanged();
   });
   form.append(preview, fEn.node, fAr.node,

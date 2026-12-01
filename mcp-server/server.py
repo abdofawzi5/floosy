@@ -466,6 +466,73 @@ def undo_statement_import(a):
     return {'deleted': n}
 
 
+# ---- 194: subscription links (contract: migration 021). RLS gates the owner; limits mirror the table checks. ----
+LINK_CYCLES = ['Weekly', 'Monthly', 'Quarterly', 'Half-yearly', 'Yearly']
+LINK_NAME = re.compile(r'^\S(?:[^\x00-\x1f\x7f]*\S)?$')  # trimmed, no control chars (021 name check)
+LINK_DOMAIN = re.compile(r'^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$')
+LINK_FIELDS = ['merchant_id', 'currency', 'amount', 'name', 'plan', 'cycle', 'next_renewal', 'app_domain', 'note']
+
+
+def _link_fields(a):
+    """Validated link columns that were given. An optional column given as null is cleared."""
+    b = {}
+    if _str(a, 'merchant_id', None, 120): b['merchant_id'] = a['merchant_id'].strip()
+    if _str(a, 'currency', CURRENCY, 3): b['currency'] = a['currency']
+    if _num(a, 'amount', 0, 1e11) is not None:
+        if round(a['amount'], 2) != a['amount']:
+            raise ToolError('Bad amount: at most 2 decimals')
+        b['amount'] = a['amount']
+    if 'name' in a:
+        if a['name'] is None:
+            raise ToolError('name cannot be null')
+        b['name'] = _str(a, 'name', LINK_NAME)
+    for k in ('plan', 'cycle', 'next_renewal', 'app_domain', 'note'):
+        if k in a and a[k] is None: b[k] = None
+    if _str(a, 'plan', LINK_NAME): b['plan'] = a['plan']
+    if a.get('cycle') is not None:
+        if a['cycle'] not in LINK_CYCLES:
+            raise ToolError('Bad cycle: one of ' + ', '.join(LINK_CYCLES))
+        b['cycle'] = a['cycle']
+    if _date(a, 'next_renewal'): b['next_renewal'] = a['next_renewal'].strip()
+    if _str(a, 'app_domain', LINK_DOMAIN, 253): b['app_domain'] = a['app_domain']
+    if a.get('note') is not None:
+        if not isinstance(a['note'], str) or len(a['note']) > 500:
+            raise ToolError('Bad note: at most 500 chars')
+        b['note'] = a['note']
+    return b
+
+
+def list_subscription_links(a):
+    _no_extra(a, [])
+    return supa.get('subscription_links', {'select': '*', 'order': 'id'})
+
+
+def set_subscription_link(a):
+    """Update by id; else by (merchant_id, currency, amount); else insert. Partial index blocks PostgREST on_conflict."""
+    _no_extra(a, ['id'] + LINK_FIELDS)
+    lid, b = _int(a, 'id', 1, 2**53), _link_fields(a)
+    if lid is not None:
+        if not b:
+            raise ToolError('Nothing to change')
+        return _one(supa.patch('subscription_links', b, {'id': f'eq.{lid}'}), 'Subscription link')
+    for k in ('currency', 'amount', 'name'):
+        if k not in b:
+            raise ToolError(f'{k} is required')
+    if 'merchant_id' in b:
+        key = {'merchant_id': 'eq.' + b['merchant_id'], 'currency': 'eq.' + b['currency'], 'amount': f"eq.{b['amount']}"}
+        if supa.get('subscription_links', {**key, 'select': 'id', 'limit': '1'}):
+            return _one(supa.patch('subscription_links', b, key), 'Subscription link')
+    return supa.post('subscription_links', b)
+
+
+def delete_subscription_link(a):
+    _no_extra(a, ['id'])
+    lid = _int(a, 'id', 1, 2**53)
+    if lid is None:
+        raise ToolError('id is required')
+    return _one(supa.delete('subscription_links', {'id': f'eq.{lid}'}), 'Subscription link')
+
+
 def _obj(props=None, required=None):
     return {'type': 'object', 'properties': props or {}, 'additionalProperties': False, **({'required': required} if required else {})}
 
@@ -547,6 +614,19 @@ TOOLS = {
             ['date', 'amount', 'currency', 'kind', 'ref'])}}, ['account_id', 'rows'])),
     'undo_statement_import': (undo_statement_import, 'Delete every row of one statement import (by batch id). Whole batch only.'
         + ASK, _obj({'batch': S('Batch id (uuid) returned by import_statement_rows')}, ['batch'])),
+    'list_subscription_links': (list_subscription_links, 'List the owner\'s subscription links (name, plan, price, cycle, next renewal, logo domain), '
+        'including App Store subscriptions that have no SMS charge yet.', _obj()),
+    'set_subscription_link': (set_subscription_link, 'Create or update a subscription link. Give id to update that row. Without id, a row for the same '
+        'merchant_id, currency and amount is updated, else a new one is made (omit merchant_id for an App Store subscription with no SMS). '
+        'With id, give only the fields to change; without id, name, currency and amount are required. Null clears plan, cycle, next_renewal, app_domain or note.' + ASK, _obj({
+        'id': {'type': 'integer', 'minimum': 1}, 'merchant_id': S('Existing merchant id'),
+        'currency': S('3-letter code, e.g. EGP', pattern='^[A-Z]{3}$'), 'amount': {'type': 'number', 'exclusiveMinimum': 0, 'description': 'Current price'},
+        'name': S('Name, 1 to 80 chars'), 'plan': {'type': ['string', 'null'], 'description': 'Plan, 1 to 80 chars'},
+        'cycle': {'type': ['string', 'null'], 'enum': LINK_CYCLES + [None]}, 'next_renewal': {**DATE_S, 'type': ['string', 'null']},
+        'app_domain': {'type': ['string', 'null'], 'description': 'Domain for the logo, e.g. example.com'},
+        'note': {'type': ['string', 'null'], 'maxLength': 500}})),
+    'delete_subscription_link': (delete_subscription_link, 'Delete a subscription link by id.' + ASK, _obj({
+        'id': {'type': 'integer', 'minimum': 1}}, ['id'])),
 }
 
 

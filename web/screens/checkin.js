@@ -3,8 +3,8 @@
 import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
-import { money, date, cairoToday } from '../format.js';
-import { bidi, errorBanner, stateLoading, stateEmpty, stateError, toast, dataChanged, categoryChip, tagToggles } from '../ui.js';
+import { date, cairoToday } from '../format.js';
+import { card, chipOf, errorBanner, moneyNode, notice, pageHeader, stateLoading, stateEmpty, stateError, toast, dataChanged, categoryChip, tagToggles } from '../ui.js';
 import { combobox } from '../combobox.js';
 import { ratingToggle, SPEND_KINDS } from '../rating.js';
 import { load, category, tag, isOn, pickable, userCategories, merchantName, rowLabel } from '../data.js';
@@ -30,7 +30,7 @@ const T = {
     done_h: 'تمت المراجعة عن {r}', done_b: 'المراجعة التالية من {d}.', load_fail: 'تعذّر تحميل معاملات هذا الأسبوع.', loading: 'جارٍ تحميل أسبوعك', again: 'حاول مرة أخرى', later: 'ليس الآن' },
 };
 const tr = (k, v) => t(T, k, v);
-const egp = v => bidi(money(v, 'EGP', lang()));
+const egp = v => moneyNode(v, 'EGP');
 const rangeTxt = w => tr('range', { a: date(w.start, lang(), { weekday: 'long', day: 'numeric', month: 'short' }), b: date(w.end, lang(), { weekday: 'long', day: 'numeric', month: 'short' }) });
 const catOpt = c => ({ value: c.id, label: c.name, labelAr: c.name_ar || c.name, icon: c.icon, color: c.color, colorHex: c.color_hex });
 const throwIf = ({ error }) => { if (error) throw error; };
@@ -46,7 +46,7 @@ export async function render(container) {
   const keep = () => { try { localStorage.setItem(key, JSON.stringify(status)); } catch { /* private mode: resume is best effort */ } };
 
   const body = h('div', { class: 'ci-wrap' });
-  container.replaceChildren(h('div', { class: 'page-h' }, h('h1', { text: tr('title') })), body);
+  container.replaceChildren(pageHeader({ title: tr('title') }), body);
   stateLoading(body, { rows: 2 });
   let rows, done;
   try {
@@ -64,7 +64,7 @@ export async function render(container) {
   const snap = new Map(); // id -> state when its card was first shown (Back restores it)
   const hand = r => { const inh = new Set(r.inherited_tag_ids); return new Set(r.tag_ids.filter(x => !inh.has(x))); };
   const streakN = () => streak(done, w.start);
-  const streakChip = n => n > 0 && h('span', { class: 'streak' }, ico('sparkle'), h('span', { text: tr('streak', { n }) }));
+  const streakChip = n => n > 0 && chipOf('', 'sparkle', tr('streak', { n }));
   const name = r => rowLabel(r) || '';
   const left = () => rows.filter(r => !status[r.id]).length;
 
@@ -119,7 +119,7 @@ export async function render(container) {
     const skip = h('button', { class: 'btn btn-ghost', type: 'button', text: tr('skip'), on: { click: act(() => advance(r, 'skp')) } });
     let cb;
     const pnl = panel && h('div', { class: 'panel' },
-      cb = combobox({ label: tr('cat'), value: r.category_override || '',
+      cb = combobox({ label: tr('cat'), value: r.category_override || '', searchMin: 0,
         options: [{ value: '', label: tr('auto'), labelAr: tr('auto') }, ...pickable(userCategories(), r.category_override).map(catOpt)],
         onChange: act(async v => { await upd(r, { category_override: v || null }); draw(); }) }),
       h('div', { class: 'grp' }, h('span', { class: 'lbl', text: tr('tags') }),
@@ -129,8 +129,8 @@ export async function render(container) {
       h('div', { class: 'who' }, h('h2', { class: 'nm', dir: 'auto', text: name(r) })),
       h('div', { class: 'big' }, egp(r.kind === 'refund' ? -Number(r.amount_egp ?? r.amount) : Number(r.amount_egp ?? r.amount))),
       h('div', { class: 'meta' }, h('span', { text: date(r.occurred_at, lang(), { weekday: 'short', day: 'numeric', month: 'short' }) }),
-        r.currency !== 'EGP' && bidi(money(Number(r.amount), r.currency, lang())),
-        uncat ? h('span', { class: 'chip warn', text: tr('unsorted') }) : categoryChip(cat, lang())),
+        r.currency !== 'EGP' && moneyNode(Number(r.amount), r.currency),
+        uncat ? chipOf('warn', 'warn', tr('unsorted')) : categoryChip(cat, lang())),
       !uncat && !r.category_override && h('p', { class: 'help', text: tr('from_rule') }),
       worthOn && h('div', { class: 'grp' }, h('span', { class: 'lbl', text: tr('worth') }),
         ratingToggle({ value: r.worth_it, label: tr('worth'), yes: tr('yes'), no: tr('no'), onChange: async v => { // throws when busy so the toggle puts the old value back
@@ -143,15 +143,16 @@ export async function render(container) {
 
   const progress = () => h('div', { class: 'prog', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': rows.length, 'aria-valuenow': i, 'aria-label': tr('of', { i: Math.min(i + 1, rows.length), n: rows.length }) },
     h('div', { class: 't' }, h('span', { text: tr('of', { i: Math.min(i + 1, rows.length), n: rows.length }) })),
-    h('div', { class: 'dots' }, ...rows.map((r, k) => h('i', { class: status[r.id] ? { ok: 'ok', chg: 'chg', skp: 'skp' }[status[r.id]] : k === i ? 'cur' : '' }))));
+    h('div', { class: 'dots', 'aria-hidden': 'true' }, ...rows.map((r, k) => h('i', { class: status[r.id] ? { ok: 'ok', chg: 'chg', skp: 'skp' }[status[r.id]] : k === i ? 'cur' : '' }))),
+    h('p', { class: 'small muted', text: [['ok', 'reviewed'], ['chg', 'changed'], ['skp', 'skipped']].map(([k, w]) => `${tr(w)}: ${rows.filter(r => status[r.id] === k).length}`).join(' · ') }));
   const topBar = () => h('div', { class: 'sec-h' },
     h('button', { class: 'btn btn-ghost back', type: 'button', disabled: i === 0, on: { click: back } }, ico('chev', 'pv'), tr('back')),
     h('a', { class: 'btn btn-ghost', href: '#overview' }, ico('x'), tr('close')));
 
   const intro = () => {
     const need = rows.filter(r => r.category_id === 'uncategorised').length, n = streakN(), l = left();
-    return h('div', { class: 'card ci' }, h('h2', { text: rangeTxt(w) }), h('p', { class: 'muted', text: tr('intro') }),
-      h('div', { class: 'meta' }, h('span', { class: 'chip', text: tr('n_tx', { n: rows.length }) }), need > 0 && h('span', { class: 'chip warn', text: tr('n_need', { n: need }) }), streakChip(n)),
+    return card({ title: rangeTxt(w), cls: 'ci' }, h('p', { class: 'muted', text: tr('intro') }),
+      h('div', { class: 'meta' }, chipOf('', null, tr('n_tx', { n: rows.length })), need > 0 && chipOf('warn', 'warn', tr('n_need', { n: need })), streakChip(n)),
       h('div', { class: 'acts' }, h('button', { class: 'btn btn-primary', type: 'button', text: l < rows.length ? `${tr('cont')} (${tr('left', { n: l })})` : tr('start'),
         on: { click: () => { i = rows.findIndex(r => !status[r.id]); if (i < 0) i = rows.length; phase = 'cards'; draw(true); } } }),
         h('a', { class: 'btn btn-ghost', href: '#overview', text: tr('later') })));
@@ -174,16 +175,16 @@ export async function render(container) {
       done = [...done, w.start]; try { localStorage.removeItem(key); } catch { /* ignore */ }
       toast(tr('finished', { n: streakN() })); dataChanged(); location.hash = '#overview';
     };
-    return h('div', { class: 'stack' }, h('div', { class: 'card ci' }, h('h2', { text: tr('sum_h') }), h('p', { class: 'muted', text: rangeTxt(w) }),
+    return h('div', { class: 'stack' }, card({ title: tr('sum_h'), cls: 'ci' }, h('p', { class: 'muted', text: rangeTxt(w) }),
       h('div', { class: 'stats' }, stat(s.reviewed, tr('reviewed')), stat(s.changed, tr('changed')), stat(s.skipped, tr('skipped')),
         worthOn ? stat(s.notWorth, tr('nw')) : stat(egp(s.spend), tr('spend'))),
       worthOn && h('p', { class: 'muted' }, `${tr('spend')}: `, egp(s.spend), ` · ${tr('nw')}: `, egp(s.notWorthEgp)),
       streakChip(streakN() + 1),
       worthOn && regretSlot,
-      s.skipped > 0 && h('div', { class: 'notice info', role: 'status' }, ico('info'), h('p', { class: 'grow', text: tr('n_skipped', { n: s.skipped }) }),
+      s.skipped > 0 && notice({ kind: 'info', role: 'status', body: tr('n_skipped', { n: s.skipped }), actions: [
         h('button', { class: 'btn btn-secondary', type: 'button', text: tr('review_skipped'), on: { click: () => {
           for (const r of rows) if (status[r.id] === 'skp') delete status[r.id];
-          keep(); i = rows.findIndex(r => !status[r.id]); phase = 'cards'; draw(true); } } })),
+          keep(); i = rows.findIndex(r => !status[r.id]); phase = 'cards'; draw(true); } } })] }),
       h('div', { class: 'acts' }, finish)));
   };
 
@@ -191,7 +192,7 @@ export async function render(container) {
     if (done.includes(w.start)) return stateEmpty(body, { title: tr('done_h', { r: rangeTxt(w) }), body: `${tr('streak', { n: streakN() })}. ${tr('done_b', { d: date(w.next, lang(), { weekday: 'long', day: 'numeric', month: 'short' }) })}`, icon: 'check' });
     if (!rows.length) { // an empty week needs no answers: one Finish keeps the streak
       summaryView();
-      return body.replaceChildren(h('div', { class: 'card empty' }, h('div', { class: 'ill' }, ico('check')), h('h2', { text: tr('empty') }), h('p', { class: 'muted', text: tr('empty_b') }), h('div', { class: 'acts' }, finish)));
+      return stateEmpty(body, { title: tr('empty'), body: tr('empty_b'), action: finish });
     }
     if (phase === 'cards' && i >= rows.length) phase = 'summary';
     if (phase === 'intro') return body.replaceChildren(intro());

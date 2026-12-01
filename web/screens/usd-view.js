@@ -2,8 +2,8 @@
 import { h } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
-import { money, rate, monthLabel } from '../format.js';
-import { bidi } from '../ui.js';
+import { rate, monthLabel } from '../format.js';
+import { bidi, card, chipOf, dataTable, moneyNode, stateEmpty, stateError } from '../ui.js';
 import { monthRate } from '../data.js';
 import { convert, rateNotice } from './overview-calc.js';
 
@@ -19,25 +19,21 @@ const tr = (k, v) => t(T, k, v);
 
 // Rates are already cached by data.js load(); only the totals need a query (sent only when the flag is on).
 export async function render() {
-  const sec = (...kids) => h('section', { class: 'card insight usd-view', 'aria-labelledby': 'in-usd' }, h('h2', { id: 'in-usd', text: tr('title') }), ...kids);
+  const sec = (...kids) => card({ title: tr('title'), cls: 'insight usd-view' }, ...kids);
   const { data, error } = await db.from('v_monthly_totals').select('month, spent_egp').order('month', { ascending: false }).limit(4);
-  if (error) return sec(h('p', { class: 'small muted', text: tr('err') }));
-  if (!data.length) return sec(h('p', { class: 'small muted', text: tr('empty') }));
+  if (error) { const b = h('div'), c = sec(b); stateError(b, { title: tr('err'), onRetry: async () => c.replaceWith(await render()) }); return c; }
+  if (!data.length) { const b = h('div'), c = sec(b); stateEmpty(b, { title: tr('empty'), compact: true }); return c; }
   const l = lang();
   let anyEst = false;
   const rows = data.map(r => {
     const mr = monthRate(r.month), state = rateNotice(mr), usd = convert(r.spent_egp, mr?.egp_per_usd);
     anyEst ||= state === 'estimated';
+    const est = chipOf('', 'info', tr('est')); est.title = tr('est_tip');
     const usdCell = state === 'missing'
-      ? h('td', { class: 'end' }, h('span', { class: 'chip warn', text: tr('none') }), ' ', h('a', { href: '#settings?tab=rates', text: tr('add') }))
-      : h('td', { class: 'end' }, bidi(money(usd, 'USD', l)),
-        state === 'estimated' ? [' ', h('span', { class: 'chip gold', title: tr('est_tip'), text: tr('est') })] : []);
-    return h('tr', {}, h('th', { scope: 'row', text: monthLabel(r.month, l) }), h('td', { class: 'end' }, bidi(money(Number(r.spent_egp ?? 0), 'EGP', l))),
-      h('td', { class: 'end' }, state === 'missing' ? '' : bidi(rate(mr.egp_per_usd))), usdCell);
+      ? h('span', {}, chipOf('warn', 'warn', tr('none')), ' ', h('a', { href: '#settings?tab=rates', text: tr('add') }))
+      : h('span', {}, moneyNode(usd, 'USD'), state === 'estimated' ? [' ', est] : []);
+    return [monthLabel(r.month, l), moneyNode(Number(r.spent_egp ?? 0), 'EGP'), state === 'missing' ? '' : bidi(rate(mr.egp_per_usd)), usdCell];
   });
-  return sec(
-    h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
-      h('thead', {}, h('tr', {}, ...['month', 'egp', 'rate', 'usd'].map((k, i) => h('th', { scope: 'col', class: i ? 'end' : '', text: tr(k) })))),
-      h('tbody', {}, ...rows))),
+  return sec(h('div', { class: 'tbl-wrap' }, dataTable({ caption: tr('title'), heads: ['month', 'egp', 'rate', 'usd'].map(tr), rows, numericCols: [1, 2, 3] })),
     anyEst ? h('p', { class: 'small muted', text: tr('foot') }) : null);
 }

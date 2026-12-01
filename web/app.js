@@ -10,12 +10,12 @@ const T = {
   en: {
     over: 'Overview', tx: 'Transactions', review: 'Review', subs: 'Subscriptions', checkin: 'Check-in', settings: 'Settings', add: 'Add transaction', out: 'Sign out',
     toDark: 'Switch to dark theme', toLight: 'Switch to light theme', langBtn: 'العربية', langAria: 'Switch to Arabic', main: 'Main',
-    loading: 'Loading',
+    loading: 'Loading', skip: 'Skip to content',
   },
   ar: {
     over: 'نظرة عامة', tx: 'المعاملات', review: 'المراجعة', subs: 'الاشتراكات', checkin: 'المراجعة الأسبوعية', settings: 'الإعدادات', add: 'إضافة معاملة', out: 'تسجيل الخروج',
     toDark: 'التبديل إلى المظهر الداكن', toLight: 'التبديل إلى المظهر الفاتح', langBtn: 'EN', langAria: 'التبديل إلى الإنجليزية', main: 'القائمة الرئيسية',
-    loading: 'جارٍ التحميل',
+    loading: 'جارٍ التحميل', skip: 'تخطَّ إلى المحتوى',
   },
 };
 const tr = k => t(T, k);
@@ -63,14 +63,14 @@ function renderShell() {
     h('a', { class: 'brand', href: '#overview', 'aria-label': 'floosy' }, logo(), wordmark()),
     h('button', { class: 'btn btn-primary block', type: 'button', on: { click: openCash } }, ico('plus'), tr('add')),
     h('nav', { class: 'nav', 'aria-label': tr('main') }, ...navLinks([...TABS, ...(checkinOn ? ['checkin'] : []), 'settings'])),
-    h('div', { class: 'foot' }, ...tools(),
+    h('div', { class: 'foot' },
       h('button', { class: 'icon-btn nav-btn', type: 'button', on: { click: () => signOut() } }, ico('logout', 'flip'), h('span', { text: tr('out') }))));
   $('top').replaceChildren(
     h('a', { class: 'brand', href: '#overview', 'aria-label': 'floosy' }, logo(), h('span', { class: 'wm' }, wordmark())),
     h('span', { class: 'grow' }),
     h('a', { class: 'icon-btn', href: '#settings', 'aria-label': tr('settings'), 'aria-current': current === 'settings' ? 'page' : null }, ico('sliders')),
-    ...tools(),
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': tr('out'), on: { click: () => signOut() } }, ico('logout', 'flip')));
+  $('skip').textContent = tr('skip');
   $('tabs').setAttribute('aria-label', tr('main'));
   $('tabs').replaceChildren(...navLinks(TABS));
   $('fab').replaceChildren(ico('plus'), tr('add'));
@@ -97,7 +97,7 @@ function route() {
   if (!session && name !== 'login') { go('#login'); name = 'login'; }
   if (session && !SCREENS[name]) { go('#overview'); name = 'overview'; }
   const login = name === 'login';
-  $('app').hidden = $('tabs').hidden = $('fab').hidden = login;
+  $('app').hidden = $('tabs').hidden = $('fab').hidden = $('skip').hidden = login;
   $('login-root').hidden = !login;
   const changed = name !== current;
   current = name;
@@ -117,6 +117,7 @@ async function refreshBadge() {
 
 /* ---------- wiring ---------- */
 applyTheme();
+$('skip').addEventListener('click', e => { e.preventDefault(); $('main').focus(); }); // a hash link would trigger the router
 $('fab').addEventListener('click', openCash);
 addEventListener('hashchange', route);
 addEventListener('floosy:lang', route);

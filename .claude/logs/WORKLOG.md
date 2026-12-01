@@ -1323,3 +1323,291 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: added .github/workflows/deploy.yml (tests on push/PR; push to main deploys web/ to Vercel prod).
 - Result: needs VERCEL_TOKEN repo secret; then merge web-wave-2 to main and push.
 - Next: watch first Actions run, check https://floosy-tau.vercel.app.
+
+## 2026-12-01 03:23 — manager — 039 CI/CD live
+- Did: VERCEL_TOKEN repo secret set; reran Actions run 46550609795.
+- Result: tests + deploy green; https://floosy-tau.vercel.app serves c27c713 (edit-calc.js matches, tests/ 404, headers OK).
+- Next: owner browser check of edit form (184); revoke the Supabase PAT that was pasted as VERCEL_TOKEN earlier.
+
+## 2026-12-01 03:46 — planner — tasks 187–230 (load fix, App Store links, sub logos, UI/UX standards+audit+redesign, smart data)
+- Did: wrote 44 task files .claude/tasks/187–230. Decision: App Store links go in a new owner-owned table (migration 021) because subscriptions is rebuilt each sync; link logos reuse the Mac sync logo pipeline (migration 022), no hotlinking. Private App Store list referenced by scratchpad path only, never copied.
+- Result: order 187-190 fix; 191-198 links; 199-206 logos; 207-223 UI/UX; 224-230 smart data. Owner approvals: 190, 193, 196, 199, 202, 206, 212, 223, 224, 230.
+- Next: run 187 (executor, opus).
+
+## 2026-12-01 03:53 — executor — 187 fix overview/transactions load
+- Did: Root cause: combobox.js set search/clear to false when not searchable; false?.addEventListener threw, so monthPicker (searchMin Infinity) broke Overview and Transactions. Fixed with ternary to null; added web/tests/combobox-render.test.mjs.
+- Result: Test fails on the old code and passes on the new; node --test web/tests/ 37/37. Bug dates from cd7ce92, not c27c713. Not committed.
+- Next: Review (189) and verify (190); owner checks the live site after deploy.
+
+## 2026-12-01 03:55 — tester — 188 screens smoke test
+- Did: web/tests/screens-smoke.test.mjs (render every SCREENS module with stub db/DOM; import-deployed check)
+- Result: 45 pass; reverting 187 fix fails overview+transactions
+- Next: review
+
+## 2026-12-01 03:55 — reviewer — 189 review load fix
+- Did: reviewed combobox.js null fix + 2 new tests
+- Result: Approved, 4 minors, 45 tests pass
+- Next: 190 verify
+
+## 2026-12-01 03:56 — verifier — 190 verify load fix
+- Did: checked 187 and 188 criteria. Ran node --test web/tests/ (45 pass, 0 fail) and check.mjs scripts (all pass). Revert check in scratchpad copy: pre-fix combobox.js makes combobox-render and screens-smoke tests fail with search?.addEventListener TypeError. Grepped combobox callers vs 187 list.
+- Result: PASS. Live site check on Overview and Transactions is owner-pending (not a fail).
+- Next: owner loads https://floosy-tau.vercel.app after deploy. Fix still uncommitted (web/combobox.js + new tests).
+
+## 2026-12-01 03:57 — executor — 207 ui-ux-standards skill
+- Did: wrote .claude/skills/ui-ux-standards/SKILL.md (standards, style catalogue, review checklist)
+- Result: done; from knowledge, no web fetch; CLAUDE.md listing is owner step
+- Next: reviewer/verifier use its section 10 checklist (task 208)
+
+## 2026-12-01 03:58 — verifier — 208 verify ui-ux-standards skill
+- Did: checked 207 criteria against .claude/skills/ui-ux-standards/SKILL.md (144 lines); token names and style.css rules checked against web/tokens.css and web/style.css; WCAG SC numbers checked from knowledge (no live fetch).
+- Result: FAIL on 2 of 7 criteria (item 4: unlabelled house-rule numbers and an unsupported 25-30% attribution in sec 3/6/8); other criteria pass. Status left todo.
+- Next: executor fixes 207 (label house rules, drop or re-source the 25-30% claim, set 207 Status done); re-run 208.
+
+## 2026-12-01 03:59 — executor — 207 fix after verify 208
+- Did: labelled house-rule numbers, dropped 25-30% claim, named shadow/gradient exceptions, set chart time-axis rule, Status done
+- Result: no web tools available, so no URLs fetched (stated in skill and task)
+- Next: re-verify 208
+
+## 2026-12-01 03:59 — executor — 191 migration 021 subscription_links
+- Did: wrote supabase/migrations/021_subscription_links.sql (owner-only table, checks, partial unique match index, column grants), live/021_check.sql, rls_check.sql section K + embed, ARCHITECTURE Data model/Security (not applied yet).
+- Result: embeds byte-identical; mac-sync and web tests green. SQL not executed (no local DB; not applied).
+- Next: 192 review, 193 apply (run 021_check.sql first).
+
+## 2026-12-01 04:00 — executor — 194 MCP subscription link tools
+- Did: list/set/delete_subscription_link in mcp-server/server.py, tests, ARCHITECTURE row
+- Result: 50 tests pass; live check waits on migration 021
+- Next: 195 tests, 193 apply
+
+## 2026-12-01 04:01 — reviewer — 192 review migration 021
+- Did: read-only security/correctness review of 021_subscription_links.sql, 021_check.sql, rls_check.sql and ARCHITECTURE.md diffs.
+- Result: Approved; no critical/major. 4 minor notes (loose error expectations in rls_check K, cosmetic run() call, weak last assertion, note escaping in UI). Executor open questions all OK.
+- Next: 193 apply migration 021.
+
+## 2026-12-01 04:02 — research — 207 sources
+- Did: checked ui-ux-standards claims against W3C, NN/g, Android/M3, Wikimedia pages; added URLs and section 8b.
+- Result: 30 unique URLs, SKILL.md 159 lines; fixed SC 3.3.8 wording, heuristic names, relabelled unconfirmed M3/HIG claims as house rules.
+- Next: re-verify 208
+
+## 2026-12-01 04:02 — main — 021 live check
+- Did: ran supabase/tests/live/021_check.sql via execute_sql (embedded 021, rolled back; weak "only made-up rows" assertion omitted).
+- Result: 021 PASS: 47 assertions, 0 FAIL. After: table absent, no ZZTEST merchants, owner_uid unchanged.
+- Next: owner approves 193 apply.
+
+## 2026-12-01 04:04 — verifier — 208 re-verify 207
+- Did: re-checked all 7 criteria of 207 against SKILL.md (159 lines); token and style refs in web/tokens.css and web/style.css; all 30 cited URLs HTTP 200; spot-checked NN/g, W3C numbers and SC levels.
+- Result: FAIL on criterion 4 (unlabelled "90
+## 2026-12-01 04:04 — verifier — 208 re-verify 207 (corrected entry; the entry above was cut off by a format-string error)
+- Did: re-checked all 7 criteria of 207 against SKILL.md (159 lines); token and style refs in web/tokens.css and web/style.css; all 30 cited URLs HTTP 200; spot-checked NN/g, W3C numbers and SC levels.
+- Result: FAIL on criterion 4 (unlabelled 90% figure at SKILL.md line 71; sec 5 and a few other house practices lack inline source labels). Criteria 1, 2, 3, 5, 6, 7 PASS. 208 Status left todo.
+- Next: executor labels line 71 and sec 5 as house rules, then re-run 208.
+
+## 2026-12-01 04:05 — executor (opus) — 207 skill ui-ux-standards fix round 3
+- Did: escalated sonnet->opus; dropped 90% figure; scope lines on sec 3/5/6/8/9; labelled letter-spacing, 16px iOS, 45-75 chars, 8px gap, 1080px, 44px rows as house rules; removed ~30% checklist number; one type-weight rule in sec 7.
+- Result: SKILL.md 164 lines, every number has a URL/SC or a house-rule label.
+- Next: re-run 208 verify.
+
+## 2026-12-01 04:06 — verifier — 208 verify ui-ux-standards skill
+- Did: third verification of 207 against its criteria (SKILL.md 165 lines).
+- Result: PASS; "90%" removed, house-rule convention at top covers remaining unsourced numbers, weights reconciled. 208 Status done.
+- Next: owner adds ui-ux-standards to CLAUDE.md Tools installed.
+
+## 2026-12-01 04:09 — designer — 210 ui audit B
+- Did: audited Review, Settings, insight cards, check-in, login, tabs against ui-ux-standards sec 10; wrote docs/design/ui-audit/screens-b.md.
+- Result: P0 0, P1 4, P2 29, P3 27; 15 duplicated-UI items; code-only (no browser), gaps listed in the doc.
+- Next: planner picks fixes; audit A (209) by another designer.
+
+## 2026-12-01 04:10 — designer — 209 UI audit A (Overview, Transactions, Subscriptions, dialogs)
+- Did: audited from code against ui-ux-standards sec 10; wrote docs/design/ui-audit/screens-a.md
+- Result: 0 P0, 4 P1, 21 P2, 22 P3, 10 duplicated-UI items; contrast tables computed; no browser checks done
+- Next: task 211 summary, then 212 redesign; browser pass at 320/375/1280 in EN and AR still owed
+
+## 2026-12-01 04:12 — designer — 211 UI audit AUDIT.md
+- Did: merged screens-a and screens-b into docs/design/ui-audit/AUDIT.md (top 10, themes, build split, P1-P3, duplicates, needs-a-browser)
+- Result: 0 P0, 6 P1, about 38 P2, about 40 P3; code-only, nothing rendered
+- Next: 212 design calm redesign
+
+## 2026-12-01 04:19 — main — 193 apply 021
+- Did: owner approved; applied 021_subscription_links via apply_migration.
+- Result: success; RLS on, 4 policies, anon 0 grants, 0 rows. Fix 187 pushed to main (422ebab) -> Vercel deploy.
+- Next: 195 test link tools live.
+
+## 2026-12-01 04:20 — tester — 195 subscription link tools
+- Did: added unknown-merchant unit test; live round-trip via owner session with ZZTEST row (insert, patch, FK error, delete, delete-missing).
+- Result: 51 unit tests OK; live all as expected; table back to 0 rows.
+- Next: 197 review.
+
+## 2026-12-01 04:21 — executor — 196 phase 1
+- Did: read-only match of Apple charges to the owner list; proposal kept outside the repo.
+- Result: 15 items, 14 matched (8 detected rows, 6 charge-only), 1 unlinkable, 1 ambiguous, 4 unmatched active Apple charges/rows; 0 DB writes.
+- Next: owner approves table, then phase 2 writes.
+
+## 2026-12-01 04:26 — designer — 212 design calm redesign
+- Did: Calm minimal direction, token diff, component inventory (incl. avatar logo slot for 199), per-screen notes, build split; clickable prototype (EN/AR, light/dark, 4 states) in docs/design/redesign/; updated 213-220 path and scope, 199 context line.
+- Result: Contrast AA pass for all token pairs both themes (100% of pairs); no 320px overflow; flows scripted in headless Chrome. Awaiting owner approval.
+- Next: owner reviews docs/design/redesign/prototype.html and answers 5 open questions; then 199, then 213.
+
+## 2026-12-01 12:11 — main — 196 phase 2
+- Did: owner approved; ran the 14-link write (cycle case fixed) from scratchpad.
+- Result: 14 rows in subscription_links; privacy grep 0 hits; 1 item awaits owner price.
+- Next: 197 review.
+
+## 2026-12-01 12:12 — reviewer — 197 review subscription links
+- Did: reviewed 194/195 diff and 196 result; privacy grep of repo vs private list (counts only).
+- Result: no critical or major; 5 minors (cycle error message, key-path name required, amount decimals, null name, stale 021 docs); 0 privacy hits; tests 51 OK.
+- Next: executor may fix minors; verify 198.
+
+## 2026-12-01 12:13 — executor — 197 minors
+- Did: fixed 5 minors in server.py, test_subscription_links.py, ARCHITECTURE.md
+- Result: 51 tests OK (100% of discover run)
+- Next: none
+
+## 2026-12-01 12:15 — verifier — 198 verify subscription links (191-196)
+- Did: checked 191-196 criteria; live list_subscription_links count 14 (count only); mcp-server tests 51 OK; web tests 45 pass; anon REST denied (401); privacy grep 0 app-name hits (one 3-char hit was the column label "App"). Checked docs/ARCHITECTURE.md schema row.
+- Result: FAIL. 191, 194, 195, 196 pass. 193 open: no get_advisors result, no post-apply 021_check/rls_check result, ARCHITECTURE schema row still says 001-020 applied. Status left todo.
+- Next: main session records advisors and post-apply checks in 193, fixes ARCHITECTURE line 46 to 001-021, then re-run 198.
+
+## 2026-12-01 12:15 — main — 193 evidence for 198
+- Did: get_advisors (security, performance); ARCHITECTURE line 46 -> 001-021 applied; recorded post-apply evidence in 193.
+- Result: no new lint class for subscription_links; rls_check not re-run (size), 021_check used per 184 precedent.
+- Next: re-run 198.
+
+## 2026-12-01 12:15 — verifier — 198 verify subscription links
+- Did: re-checked 193 evidence gaps, ARCHITECTURE line 46, test suites
+- Result: PASS (mcp 51 OK, web 45/0; rls_check not re-run, 021_check 47/0 accepted per task 184 precedent)
+- Next: none
+
+## 2026-12-01 12:42 — designer — 212 revision 1 (owner feedback)
+- Did: lang/theme only in Settings>View and Login (Login added); Review no-undo kept, compact rows, shared combobox with icon+colour+search for all pickers; Subscriptions summary (monthly/yearly totals with cycle normalisation, yearly-billed note, next-7-days renewals, data sources); updated 213/214/217/218/220.
+- Result: contrast 0 fail (100% of pairs pass), no 320px overflow, flows re-run headless. Still awaiting owner approval; Q3-Q5 open.
+- Next: owner reviews docs/design/redesign/prototype.html again.
+
+## 2026-12-01 12:58 — main — 212 approved
+- Did: owner approved redesign prototype revision 1; decisions 3-5 on defaults.
+- Result: approval line at top of docs/design/redesign/DESIGN.md.
+- Next: 199 logo design and 213 tokens/base in parallel.
+
+## 2026-12-01 13:01 — executor — 213 redesign tokens and base
+- Did: new tokens (sunken, border-strong, type, space-12, motion, layout, elevation), base type/focus/scroll-padding/skip link, removed main aria-live and lang/theme switches from shell, deleted dead CSS, neutral chips, static skeleton, neutral Custom swatch, ui-ux-standards 6/7/10.
+- Result: node --test web/tests/ 45 pass, check.mjs pass; not browser-checked.
+- Next: 214 shared components; hero fill and screen layouts left to 215+.
+
+## 2026-12-01 13:02 — designer — 199 design subscription logos and links
+- Did: DESIGN.md + prototype.html in docs/design/subscription-logos/ (link dialog, row states, logo source decision, shared components). No production code.
+- Result: awaiting owner approval; 6 owner decisions listed in DESIGN.md (link replaces merchant edit, no chip on healthy rows, price-change merge rule, per-link icon column, Remove link with Undo, merchant logo for shared Apple merchant). 100% of required states drawn.
+- Next: owner approves or asks changes; then 200/202 (sync logo, migration 022) and 203 build.
+
+## 2026-12-01 13:04 — executor — 214 shared components
+- Did: ui.js gains notice, toast action, dirty-aware dialog, dialogFooter, chipOf, avatar, moneyNode, card, listRow, pageHeader, meter, dataTable; category pickers searchMin 0; no native select left.
+- Result: node --test web/tests/ 54/54 pass (9 new). No browser check.
+- Next: 215-220 switch screens to the new components (money wrappers, notices, cards, rows still local).
+
+## 2026-12-01 13:12 — designer — 199 owner decisions applied
+- Did: DESIGN.md and prototype revision 2: both edit dialogs kept (row pencil opens merchant dialog), icon choice dropped, avatar skips shared-merchant logo (link logo, then letter), price-change merge approved; scope lines of 199/200/203 updated.
+- Result: awaiting owner approval of revision 2 (Approved line not added).
+- Next: owner approves; then 200/202 and 203.
+
+## 2026-12-01 13:12 — main — 199 approved
+- Did: owner approved logo design revision 2.
+- Result: approval line at top of docs/design/subscription-logos/DESIGN.md.
+- Next: 200 migration 022 + sync logos.
+
+## 2026-12-01 13:14 — executor — 215 redesign Overview
+- Did: Overview rebuilt to approved design on shared components (pageHeader, card, listRow, meter, dataTable, moneyNode, notice, disclosure); donut and 6 months moved to More detail; insights capped at 2.
+- Result: node --test web/tests/ 54/54 green; not checked in a browser.
+- Next: visual check light/dark EN/AR; 216.
+
+## 2026-12-01 13:16 — executor — 200 sync link logos (migration 022)
+- Did: wrote 022_link_logos.sql (logo_data/logo_checked_at on subscription_links, reset trigger, link_logo_todo/set_link_logos fail-closed token RPCs, no icon column), generalised fill_logos over merchants+links, tests, 022_check.sql, ARCHITECTURE.
+- Result: mac-sync tests 34 OK; embed IDENTICAL; SQL not executed (no local Postgres); not applied.
+- Next: 201 review, then 202 runs 022_check.sql and applies.
+
+## 2026-12-01 13:17 — reviewer — 201 review migration 022 and sync logos
+- Did: security review of 022 RPCs, live check, sync.py diff, tests, ARCHITECTURE diff vs 010.
+- Result: Approved. 0 critical, 0 major, 3 minor (proconfig = vs @>, ARCHITECTURE header 004-020, tuple readability). Embed IDENTICAL, 34 unit tests OK.
+- Next: 202 apply migration 022 with owner go-ahead; optional minor fixes first.
+
+## 2026-12-01 13:17 — executor — 216 redesign Transactions
+- Did: toolbar + Filters sheet, removable chips, hash state, listRow rows with full aria-label, day groups, dialog footers, delete with Undo.
+- Result: node tests 54/54 pass; not checked in a browser.
+- Next: live check of Undo insert grants; review.
+
+## 2026-12-01 13:19 — main — 022 live check + 201 minors
+- Did: fixed 201 minors 1-2 (022_check proconfig =, ARCHITECTURE 004-022); ran 022_check.sql live via execute_sql (rolled back).
+- Result: 022 PASS 49 assertions, 0 FAIL. After: no logo_data column, no link_logo_todo, real ingest_token intact, 0 ZZTEST rows, 14 links.
+- Next: owner approves 202 apply + one sync.
+
+## 2026-12-01 13:19 — main — 202 apply 022
+- Did: owner approved; applied 022_link_logos.
+- Result: success; post-apply checks OK; 11 links await logos.
+- Next: owner runs python3 -I mac-sync/sync.py.
+
+## 2026-12-01 13:21 — executor — 203 web subscription logos and links
+- Did: matchLinks helper + test, subscription-link dialog, Subscriptions rows on listRow/avatar, pencil keeps merchant dialog, Add button.
+- Result: node --test web/tests/ 59/59; works before 022 (select *). Not browser-checked.
+- Next: 217 cleans dead panel CSS, filter, USD line, link-price totals.
+
+## 2026-12-01 13:22 — tester — 204 test subscription logos/links
+- Did: added 7 matchLinks cases and 1 avatar fallback-chain test; sync tests already adequate.
+- Result: web 67 pass, mac-sync OK, mcp-server OK.
+- Next: none.
+
+## 2026-12-01 13:23 — main — 202 done
+- Did: owner ran one sync after 022.
+- Result: link logos 7 saved, 4 none, 0 skipped.
+- Next: 205 review after 217.
+
+## 2026-12-01 13:27 — executor — 217 redesign subscriptions
+- Did: new sub-summary-calc.js + tests; rewrote Subscriptions view (What you pay table, 7-day renewals, notice, All/Needs a look filter, one list, shaped skeleton); removed dead CSS.
+- Result: node --test web/tests/ 74/74; not browser-checked.
+- Next: sub-group-calc.js deletion with its test later; review/verify.
+
+## 2026-12-01 13:28 — reviewer — 205 review subscription logos web + 217
+- Did: read-only review of subscriptions.js, sub-links-calc, sub-summary-calc, subscription-link dialog, tests (74/74 pass).
+- Result: no critical; 3 major (needsLook misses differs/unlinked, per_cycle ignored in costs, cycle-less orphan counted monthly) plus EUR shown as EGP in amt(); minors in task 205 Result. No innerHTML, logo check ok, one-component rule ok.
+- Next: executor fixes majors, then verifier 206.
+
+## 2026-12-01 13:31 — executor — fixes for 205
+- Did: fixed review 205 findings in Subscriptions files (needsLook, per_cycle cost, required cycle, currency format, chip order, a11y, parallel queries, removed sub-group-calc).
+- Result: node --test web/tests/ green; added tests.
+- Next: re-review/verify.
+
+## 2026-12-01 13:32 — verifier — 206 verify subscription logos
+- Did: checked 200/202/203/204 (+205 fixes, 217); ran node 76 pass, python 34 OK.
+- Result: PASS; nit: ARCHITECTURE line 77 still says 022 not applied. Owner visual check pending after deploy.
+- Next: main fixes doc line; owner checks live site.
+
+## 2026-12-01 13:32 — executor — 218 redesign Review
+- Did: rewrote web/screens/review.js to one card with compact rows (shared combobox, disclosure, field, card, pageHeader), no Undo, focus to next row; Review CSS replaced.
+- Result: node --test web/tests/ 76/76; not checked in a browser.
+- Next: browser check light/dark EN/AR; group UI removed (review-groups groupMerchants unused).
+
+## 2026-12-01 13:34 — executor — 219 redesign settings
+- Did: inline icon picker, currency combobox, rates via dataTable.
+- Result: web tests 76 pass; no browser check.
+- Next: visual check light/dark EN/AR.
+
+## 2026-12-01 13:37 — executor — 220 redesign feature screens
+- Did: moved check-in, cash check, fees, heatmap, left-today, letter, regret, USD view and login onto shared card/notice/meter/chipOf/moneyNode/dataTable/field; login focus + sending state + divider tools.
+- Result: web tests 76 pass; not browser-checked.
+- Next: visual check; owner to confirm Regret title; clean unused CSS.
+
+## 2026-12-01 13:39 — tester — 221 test redesign
+- Did: contrast.test.mjs (light/dark token pairs); extended screens-smoke with Settings tabs, insight cards, Review, no-innerHTML/inline-style scan
+- Result: node and python suites pass, no bugs found
+- Next: none
+
+## 2026-12-01 13:40 — reviewer — 222 review redesign
+- Did: reviewed redesign 213-221, read-only
+- Result: 0 critical, 2 major (raw error text in toasts/banners, review rule draft lost on reload), minors incl. dead CSS and dead groupMerchants
+- Next: executor fixes majors, remove dead code
+
+## 2026-12-01 13:42 — executor — 222 review fixes
+- Did: Settings error text fixed; review rule drafts to module scope + test; dead review-groups code and dead CSS removed
+- Result: node --test web/tests/ 160 pass
+- Next: re-verify
+
+## 2026-12-01 13:43 — verifier — 223 verify redesign
+- Did: ran node (160 pass) and python (34 ok) tests, greps for select/innerHTML/inline style/hex, checked 213-222 results
+- Result: PASS for checkable criteria; visual light/dark/EN/AR match owner-pending (not deployed)
+- Next: owner checks live site per 223 Result list

@@ -47,6 +47,8 @@
   --color-surface: #FFFFFF;
   --color-text: #17302B;
   --color-text-muted: #4F625D;
+  --color-border-strong: #7E8A84;
+  --color-surface-sunken: #F3EEE5;
   --color-border: #E4DED3;
   --color-success: #1E7A4C;
   --color-warning: #8A5A0B;
@@ -76,6 +78,9 @@
     --color-surface: #152A25;
     --color-text: #EDF3F0;
     --color-text-muted: #A9BDB7;
+    --color-border: #2A413B;
+    --color-border-strong: #6E8780;
+    --color-surface-sunken: #10231F;
     --color-primary: #5CC4AE;
     --color-accent: #E8B84A;
     --color-success: #86B69E;
@@ -106,6 +111,9 @@
   --color-surface: #152A25;
   --color-text: #EDF3F0;
   --color-text-muted: #A9BDB7;
+  --color-border: #2A413B;
+  --color-border-strong: #6E8780;
+  --color-surface-sunken: #10231F;
   --color-primary: #5CC4AE;
   --color-accent: #E8B84A;
   --color-success: #86B69E;
@@ -136,6 +144,9 @@
   --color-surface: #FFFFFF;
   --color-text: #17302B;
   --color-text-muted: #4F625D;
+  --color-border: #E4DED3;
+  --color-border-strong: #7E8A84;
+  --color-surface-sunken: #F3EEE5;
   --color-primary: #0B5D4F;
   --color-accent: #E8B84A;
   --color-primary-hover: #084539;
@@ -167,6 +178,17 @@
   --radius-button: 12px;
   --radius-card: 16px;
   --radius-icon-tile: 23%;
+  --radius-chip: 999px;
+  --elevation-popover: 0 8px 24px color-mix(in srgb, var(--color-text) 14%, transparent);
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --topbar-h: 56px;
+  --tabbar-h: 64px;
+  --sidebar-w: 240px;
+  --content-max: 1080px;
+  --reading-max: 720px;
+  --avatar-size: 40px;
 }
 
 /* === TYPOGRAPHY === */
@@ -176,18 +198,25 @@
   --font-body: var(--font-latin), var(--font-arabic);
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-  --text-h1-size-desktop: 36px;
-  --text-h1-size-mobile: 28px;
+  --text-h1-size-desktop: 28px;
+  --text-h1-size-mobile: 24px;
   --text-h1-weight: 600;
   --text-h1-line-height: 1.25;
-  --text-h2-size-desktop: 28px;
-  --text-h2-size-mobile: 24px;
+  --text-h2-size-desktop: 20px;
+  --text-h2-size-mobile: 18px;
   --text-h2-weight: 600;
   --text-h2-line-height: 1.3;
-  --text-h3-size-desktop: 20px;
-  --text-h3-size-mobile: 18px;
+  --text-h3-size-desktop: 16px;
+  --text-h3-size-mobile: 16px;
   --text-h3-weight: 600;
   --text-h3-line-height: 1.35;
+  --text-hero-size-desktop: 40px;
+  --text-hero-size-mobile: 32px;
+  --text-hero-weight: 600;
+  --text-hero-line-height: 1.15;
+  --text-kpi-size-desktop: 20px;
+  --text-kpi-size-mobile: 20px;
+  --text-kpi-weight: 600;
   --text-body-size-desktop: 16px;
   --text-body-size-mobile: 16px;
   --text-body-weight: 400;
@@ -207,8 +236,14 @@
 :root {
   --space-4: 4px;
   --space-8: 8px;
+  --space-12: 12px;
   --space-16: 16px;
   --space-24: 24px;
   --space-32: 32px;
   --space-48: 48px;
+}
+
+/* Reduced motion: durations go to zero, so every transition that uses them stops. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; --motion-base: 0ms; }
 }

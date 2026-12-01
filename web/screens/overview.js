@@ -3,11 +3,11 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, cairoToday, prevMonth, monthLabel } from '../format.js';
-import { bidi, stateLoading, stateEmpty, stateError, monthPicker } from '../ui.js';
+import { stateLoading, stateEmpty, stateError, monthPicker, notice, card, listRow, pageHeader, meter, dataTable, moneyNode, chipOf, disclosure } from '../ui.js';
 import { load, defaultCurrency, monthRate } from '../data.js';
 import { totals, delta, forecast, left, convert, rateNotice, daysIn, dayTotals } from './overview-calc.js';
-import { render as renderTrend } from './overview-charts-trend.js';
-import { render as renderCategory } from './overview-charts-category.js';
+import { paceChart, monthsBody } from './overview-charts-trend.js';
+import { whereCard, shareBody } from './overview-charts-category.js';
 import { mountInsights } from './overview-insights.js';
 
 const T = {
@@ -22,6 +22,7 @@ const T = {
     usd_info: 'Shown in US dollars at {r} EGP per 1 USD ({m} rate).', usd_open: 'Open Settings', add_rate: 'Add rate',
     est_t: 'No rate saved for {m}. Using the {m2} rate ({r}). Figures for this month are estimates.',
     miss_t: 'No rate for {m}', miss_b: 'This month cannot be shown in US dollars. Add a rate, or switch back to EGP.', switch: 'Switch to EGP',
+    needs: 'Needs a look', more: 'More detail', ideas: 'Ideas for this month', share: 'Share by category', m6: 'Last 6 months', of_sal: 'of {a} salary', see_tx: 'See these transactions',
     empty: 'No spending in {m}', empty_b: 'Spending appears here after the next sync or when you add a transaction.', add_cash: 'Add transaction' },
   ar: { title: 'نظرة عامة', spent: 'المصروف هذا الشهر', spent_in: 'المصروف في {m}', salary: 'الراتب', net: 'المتبقي بعد المصروفات', net_h: 'الراتب ناقص المصروفات. لا تُضاف التحويلات الواردة.',
     vs_up: 'أكثر بنسبة {p}% من {m}', vs_down: 'أقل بنسبة {p}% من {m}', vs_same: 'مثل {m}', pace: 'بهذا المعدل ستصل إلى {a} بنهاية الشهر', day_of: 'اليوم {d} من {n}', closed: 'الشهر مغلق',
@@ -34,89 +35,103 @@ const T = {
     usd_info: 'المبالغ بالدولار الأمريكي بسعر {r} جنيه لكل دولار ({m}).', usd_open: 'افتح الإعدادات', add_rate: 'أضف سعرًا',
     est_t: 'لا يوجد سعر محفوظ لشهر {m}. نستخدم سعر {m2} ({r}). أرقام هذا الشهر تقديرية.',
     miss_t: 'لا يوجد سعر لشهر {m}', miss_b: 'لا يمكن عرض هذا الشهر بالدولار. أضف سعرًا أو عد إلى الجنيه.', switch: 'التبديل إلى الجنيه',
+    needs: 'يحتاج إلى نظرة', more: 'مزيد من التفاصيل', ideas: 'أفكار لهذا الشهر', share: 'حصة كل تصنيف', m6: 'آخر 6 أشهر', of_sal: 'من راتب {a}', see_tx: 'عرض هذه المعاملات',
     empty: 'لا مصروفات في {m}', empty_b: 'تظهر المصروفات هنا بعد المزامنة التالية أو عند إضافة معاملة.', add_cash: 'إضافة معاملة' },
 };
 const tr = (k, v) => t(T, k, v);
 const num = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const get = async q => { const { data, error } = await q; if (error) throw new Error(error.message); return data; };
 
-const notice = (kind, icon, title, body, ...acts) => h('div', { class: `notice ${kind}`, role: 'note' }, ico(icon),
-  h('div', { class: 'grow' }, title && h('h3', { text: title }), body && h('p', { class: 'small', text: body }), h('div', { class: 'acts' }, ...acts)));
 const link = (cls, href, text) => h('a', { class: `btn ${cls}`, href, text });
+
+const cls = (n, c) => (n.classList.add(c), n);
+const go = hash => () => { location.hash = hash; };
+// One "More detail" item: a disclosure button over a panel. Starts closed.
+function more(title, content) {
+  const btn = h('button', { class: 'disc-btn', type: 'button' }, title, ico('chev')), panel = h('div', { class: 'disc-panel' }, content);
+  disclosure(btn, panel);
+  return h('div', { class: 'disc' }, btn, panel);
+}
 
 function view({ month, row, prev, rows, days, review, summary, months, categories }) {
   const usd = defaultCurrency() === 'USD', cur = usd ? 'USD' : 'EGP', mr = monthRate(month), rate = usd ? mr?.egp_per_usd : null;
   const m = monthLabel(month, lang());
   const mk = rateNotice(mr);
   if (usd && mk === 'missing') {
-    return notice('warn', 'warn', tr('miss_t', { m }), tr('miss_b'), link('btn-secondary', '#settings', tr('add_rate')), link('btn-ghost', '#settings', tr('switch')));
+    return notice({ kind: 'warn', icon: 'warn', title: tr('miss_t', { m }), body: tr('miss_b'), actions: [link('btn-secondary', '#settings', tr('add_rate')), link('btn-ghost', '#settings', tr('switch'))] });
   }
   const x = totals(row), p = prev ? totals(prev) : null;
-  const M = (v, o) => bidi(money(usd ? convert(v, rate) : v, cur, lang(), o));
+  const M = v => moneyNode(usd ? convert(v, rate) : v, cur);
   const today = cairoToday(), isCur = month === today.slice(0, 7), day = Number(today.slice(8)), dim = daysIn(month);
   const pct = p && delta(x.spent, p.spent), pm = p ? monthLabel(prevMonth(month), lang()) : '';
-  const chip = pct == null ? null : h('span', { class: 'chip' }, pct !== 0 && ico(pct < 0 ? 'down' : 'up'),
-    tr(pct === 0 ? 'vs_same' : pct < 0 ? 'vs_down' : 'vs_up', { p: Math.abs(pct), m: pm }));
-  const bar = h('i'); bar.style.setProperty('width', `${Math.min(day / dim, 1) * 100}%`);
+  const chip = pct == null ? null : chipOf('', pct === 0 ? null : pct < 0 ? 'down' : 'up', tr(pct === 0 ? 'vs_same' : pct < 0 ? 'vs_down' : 'vs_up', { p: Math.abs(pct), m: pm }));
   const pace = tr('pace', { a: '\u0000' }).split('\u0000');
   const net = left(x.salary, x.spent);
 
   const notices = [];
   if (usd) {
     notices.push(mk === 'estimated'
-      ? notice('warn', 'warn', tr('est_t', { m, m2: monthLabel(mr.rate_month, lang()), r: num(mr.egp_per_usd) }), '', link('btn-secondary', '#settings', tr('add_rate')), link('btn-ghost', '#settings', tr('usd_open')))
-      : notice('info', 'info', '', tr('usd_info', { r: num(mr.egp_per_usd), m }), link('btn-ghost', '#settings', tr('usd_open'))));
+      ? notice({ kind: 'warn', icon: 'warn', title: tr('est_t', { m, m2: monthLabel(mr.rate_month, lang()), r: num(mr.egp_per_usd) }), actions: [link('btn-secondary', '#settings', tr('add_rate')), link('btn-ghost', '#settings', tr('usd_open'))] })
+      : notice({ kind: 'info', icon: 'info', body: tr('usd_info', { r: num(mr.egp_per_usd), m }), actions: [link('btn-ghost', '#settings', tr('usd_open'))] }));
+  }
+  const needs = [];
+  if (review) {
+    const title = review === 1 ? tr('rev_t1') : tr('rev_t', { n: review });
+    needs.push(listRow({ lead: ico('review'), title, meta: tr('rev_b'), end: ico('chev'), onClick: go('#review'), label: `${title}. ${tr('rev_b')}` }));
   }
   if (x.pendingCount) {
     const amounts = Object.entries(x.pending).map(([c, a]) => `${c} ${num(Number(a))}`).join(', ');
-    notices.push(notice('info', 'info', x.pendingCount === 1 ? tr('pend_t1') : tr('pend_t', { n: x.pendingCount }), tr('pend_b', { a: amounts }),
-      link('btn-secondary', `#transactions?show=pend&month=${month}`, tr('set_rate'))));
+    const title = x.pendingCount === 1 ? tr('pend_t1') : tr('pend_t', { n: x.pendingCount }), body = tr('pend_b', { a: amounts });
+    needs.push(listRow({ lead: ico('info'), title, meta: body, end: ico('chev'), onClick: go(`#transactions?show=pend&month=${month}`), label: `${title}. ${body}` }));
   }
-  if (review) notices.push(notice('warn', 'review', review === 1 ? tr('rev_t1') : tr('rev_t', { n: review }), tr('rev_b'), link('btn-secondary', '#review', tr('go_review'))));
 
   // 048: "Dollar purchases" only when every foreign charge (rated or pending) is USD.
   const allUsd = rows.every(r => r.currency === 'EGP' || r.currency === 'USD') && Object.keys(x.pending).every(c => c === 'USD');
-  const kv = (k, v, hint, cls) => h('div', { class: cls }, h('span', { class: 'k' }, k, hint && h('small', { text: hint })), h('span', {}, v));
+  const lab = (k, hint) => h('span', {}, k, hint && h('small', { class: 'muted', text: ` ${hint}` }));
 
   const data = { month, lang: lang(), currency: cur, rate: rate ?? null, today, days, summary, categories,
     months6: months.slice(-6).map(r => ({ month: r.month, spent_egp: Number(r.spent_egp ?? 0), rate: usd ? monthRate(r.month)?.egp_per_usd ?? null : null })) };
-  const slot = fn => { const el = h('div', { class: 'full grid ov' }); try { fn(el, data); } catch { /* a chart failure must not break the totals */ } return el; };
+  const safe = (fn, cls) => { try { const n = fn(data); if (cls) n?.classList.add(cls); return n; } catch { return null; } }; // a chart failure must not break the totals
 
-  const ins = h('div', { class: 'full', hidden: true }); // insight cards (flag-gated); shown only if one renders
-  mountInsights({ isCur, today, dim, rows, categories, M: v => M(v) }).then(el => { if (el && ins.isConnected) { ins.hidden = false; ins.replaceChildren(el); } }).catch(() => {});
+  const ideas = more(tr('ideas'), h('div'));
+  ideas.hidden = true; // insight cards (flag-gated); shown only if one renders
+  mountInsights({ isCur, today, dim, rows, categories, M: v => M(v) }).then(el => { if (el && ideas.isConnected) { ideas.hidden = false; ideas.lastChild.replaceChildren(el); } }).catch(() => {});
+
+  const hero = card({ title: isCur ? tr('spent') : tr('spent_in', { m }), id: 'ov-spent' },
+    h('a', { class: 'big', href: `#transactions?month=${month}` }, M(x.spent)), chip && h('div', {}, chip),
+    h('div', { class: 'hero-left' }, h('p', { class: 'kv-row' }, h('span', { text: tr('net') }), h('strong', {}, M(net))),
+      x.salary > 0 && meter({ value: x.spent, max: x.salary, label: tr('net') }),
+      h('p', { class: 'small muted' }, tr('of_sal', { a: '\u0000' }).split('\u0000')[0], M(x.salary), tr('of_sal', { a: '\u0000' }).split('\u0000')[1],
+        isCur ? [' · ', pace[0], M(forecast(x.spent, day, dim)), pace[1], ` · ${tr('day_of', { d: day, n: dim })}`] : ` · ${tr('closed')}`)),
+    link('btn-ghost', `#transactions?month=${month}`, tr('see_tx')));
+  hero.classList.add('hero');
 
   return h('div', { class: 'grid ov' },
-    h('section', { class: 'card hero', 'aria-labelledby': 'ov-spent' },
-      h('p', { class: 'lab', id: 'ov-spent', text: isCur ? tr('spent') : tr('spent_in', { m }) }), h('p', { class: 'big' }, M(x.spent)), h('div', {}, chip),
-      isCur
-        ? [h('div', { class: 'pace', role: 'img', 'aria-label': tr('day_of', { d: day, n: dim }) }, bar),
-          h('p', { class: 'small' }, pace[0], M(forecast(x.spent, day, dim)), pace[1], ` · ${tr('day_of', { d: day, n: dim })}`)]
-        : h('p', { class: 'small', text: tr('closed') })),
-    h('div', { class: 'kpis' },
-      h('section', { class: 'card kpi' }, h('p', { class: 'small muted', text: tr('salary') }), h('p', { class: 'big' }, M(x.salary))),
-      h('section', { class: `card kpi ${net >= 0 ? 'pos' : 'neg'}` }, h('p', { class: 'small muted', text: tr('net') }), h('p', { class: 'big' }, M(net)), h('p', { class: 'cap muted', text: tr('net_h') }))),
     notices.length ? h('div', { class: 'stack full' }, ...notices) : null,
-    ins,
-    slot(renderTrend), slot(renderCategory),
-    h('section', { class: 'card span-half', 'aria-labelledby': 'ov-incl' }, h('h2', { id: 'ov-incl', text: tr('incl') }), h('div', { class: 'kv' },
-      kv(tr('i_card'), M(x.card)), kv(allUsd ? tr('i_usd') : tr('i_foreign'), M(x.foreign), x.foreignCount ? tr('i_foreign_h', { n: x.foreignCount }) : ''),
-      kv(tr('i_cash'), M(x.cash)), kv(tr('i_ref'), M(-x.refunds)), kv(tr('i_total'), M(x.spent), '', 'tot'))),
-    h('section', { class: 'card span-half', 'aria-labelledby': 'ov-mv' }, h('h2', { id: 'ov-mv', text: tr('moving') }), h('p', { class: 'small muted', text: tr('mv_note') }), h('div', { class: 'kv' },
-      kv(tr('m_atm'), M(x.withdrawn), tr('m_atm_h')), kv(tr('m_cash'), M(x.cash), tr('m_cash_h')), kv(tr('m_in'), M(x.xIn)), kv(tr('m_out'), M(x.xOut)), kv(tr('m_card'), M(x.repaid)))));
+    hero,
+    needs.length ? cls(card({ title: tr('needs') }, h('div', { class: 'lrows' }, ...needs)), 'span-narrow') : null,
+    safe(whereCard, 'span-wide'), safe(paceChart, 'span-narrow'),
+    cls(card({ title: tr('more') },
+      more(tr('incl'), dataTable({ numericCols: [1], rows: [
+        [tr('i_card'), M(x.card)], [lab(allUsd ? tr('i_usd') : tr('i_foreign'), x.foreignCount ? tr('i_foreign_h', { n: x.foreignCount }) : ''), M(x.foreign)],
+        [tr('i_cash'), M(x.cash)], [tr('i_ref'), M(-x.refunds)], [h('strong', { text: tr('i_total') }), h('strong', {}, M(x.spent))]] })),
+      more(tr('moving'), h('div', {}, h('p', { class: 'small muted', text: tr('mv_note') }), dataTable({ numericCols: [1], rows: [
+        [lab(tr('m_atm'), tr('m_atm_h')), M(x.withdrawn)], [lab(tr('m_cash'), tr('m_cash_h')), M(x.cash)], [tr('m_in'), M(x.xIn)], [tr('m_out'), M(x.xOut)], [tr('m_card'), M(x.repaid)]] }))),
+      more(tr('m6'), safe(monthsBody)), more(tr('share'), safe(shareBody)), ideas), 'full'));
 }
 
 export async function render(container, params = {}) {
   const body = h('div');
-  container.replaceChildren(h('div', { class: 'page-h' }, h('h1', { text: tr('title') })), body);
+  container.replaceChildren(pageHeader({ title: tr('title') }), body);
   stateLoading(body, { rows: 4 });
-  let all, shared;
+  let all, shared, latest = null;
   try {
-    [shared, all] = await Promise.all([load(), get(db.from('v_monthly_totals').select('*').order('month'))]);
+    [shared, all, latest] = await Promise.all([load(), get(db.from('v_monthly_totals').select('*').order('month')),
+      db.from('v_transactions').select('occurred_at').neq('source', 'manual').order('occurred_at', { ascending: false }).limit(1).then(r => r.data?.[0]?.occurred_at?.slice(0, 10) ?? null, () => null)]);
   } catch { return stateError(body, { onRetry: () => render(container, params) }); }
   const months = all.map(r => r.month);
   const now = cairoToday().slice(0, 7);
   const first = months.includes(params.month) ? params.month : months.includes(now) ? now : months.at(-1) ?? now;
-  const head = container.querySelector('.page-h');
   let seq = 0;
 
   async function draw(month) {
@@ -137,6 +152,6 @@ export async function render(container, params = {}) {
         months: all.filter(r => r.month <= month), categories: shared.categories }));
     } catch { if (mine === seq) stateError(body, { onRetry: () => draw(month) }); }
   }
-  if (months.length) head.append(monthPicker(months, first, draw));
+  container.replaceChildren(pageHeader({ title: tr('title'), month: months.length ? monthPicker(months, first, draw) : null, updated: latest }), body);
   draw(first);
 }

@@ -1,138 +1,151 @@
-// Subscriptions: one select, split in the browser. Rows expand to the merchant's transactions; the pencil edits name and app domain.
+// Subscriptions: one select plus the owner's links, split in the browser. A row opens the link dialog; the pencil edits the merchant.
 import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date, cairoToday } from '../format.js';
-import { bidi, stateLoading, stateEmpty, stateError, logoIcon, disclosure, chip } from '../ui.js';
-import { load, category, merchantName, isOn } from '../data.js';
+import { bidi, toast, stateLoading, stateEmpty, stateError, avatar, chipOf, listRow, moneyNode, pageHeader, card, notice, segmented, dataTable } from '../ui.js';
+import { load, merchantName, isOn, latestBankSms, monthRate } from '../data.js';
 import { open as openMerchant } from '../dialogs/merchant-edit.js';
-import { open as openTx } from '../dialogs/transaction-detail.js';
-import { groupStats } from './sub-group-calc.js';
+import { open as openLink } from '../dialogs/subscription-link.js';
+import { matchLinks } from './sub-links-calc.js';
 import { mountWatch } from './sub-watch.js';
+import { STOPPED, FAILING, plan, costs, noCycle, yearlyBilled, renewing, priceUp, needsLook, daysUntil, aboutEgp } from './sub-summary-calc.js';
 
 const T = {
-  en: { title: 'Subscriptions', cost: 'Monthly cost', cost_h: 'Yearly plans counted as one twelfth. Currencies are not added together.', no_cost: 'No active subscriptions.',
-    attn: 'Needs attention', inc: 'Price increases', d7: 'Renewing in the next 7 days', d30: 'Renewing in the next 30 days',
-    stopped: 'Probably stopped', failing: 'Failing (declined)', none_attn: 'Nothing needs attention.', none_inc: 'No price changes.',
-    none_7: 'Nothing renews this week.', none_30: 'Nothing else renews this month.', empty: 'No subscriptions found',
+  en: { title: 'Subscriptions', pay: 'What you pay', cur: 'Currency', mcost: 'Monthly cost', ycost: 'Yearly cost', usd_egp: 'US dollars in EGP', about: 'about {a}',
+    bill_a: 'Billed yearly: ', bill_b: '. Monthly cost counts 1/12 of their yearly price; yearly cost counts them once.',
+    left_out: 'Currencies are not added together. Subscriptions that probably stopped are left out.', no_cost: 'No active subscriptions.',
+    d7: 'Renewing in the next 7 days', none_7: 'Nothing renews in the next 7 days.', a_month: 'a month', a_year: 'a year',
+    look_n: '{n} subscriptions need a look', look_1: '1 subscription needs a look', show: 'Show them', f_all: 'All', f_look: 'Needs a look', f_label: 'Show subscriptions',
+    stopped: 'Probably stopped', failing: 'Failing (declined)', none_look: 'Nothing needs a look.', empty: 'No subscriptions found',
     empty_b: 'Repeating charges are found automatically after a sync.', month: '/ month', year: '/ year',
-    in_days: 'in {n} days', tomorrow: 'tomorrow', today: 'today', all: 'All subscriptions', none_all: 'No subscriptions.',
-    edit_x: 'Edit {n}', total: 'Total paid', changes: 'Price changes', txs: 'Transactions', g_empty: 'No transactions yet.', g_empty_b: 'Charges appear here after the next sync.',
-    g_fail: 'Could not load the transactions.', edit_t: 'Edit subscription', saved: 'Saved' },
-  ar: { title: 'الاشتراكات', cost: 'التكلفة الشهرية', cost_h: 'الخطط السنوية تُحتسب بجزء من اثني عشر. لا تُجمع العملات معًا.', no_cost: 'لا توجد اشتراكات نشطة.',
-    attn: 'تحتاج إلى انتباه', inc: 'زيادات الأسعار', d7: 'تتجدد خلال 7 أيام', d30: 'تتجدد خلال 30 يومًا',
-    stopped: 'يبدو أنه متوقف', failing: 'فشل (مرفوض)', none_attn: 'لا شيء يحتاج إلى انتباه.', none_inc: 'لا تغييرات في الأسعار.',
-    none_7: 'لا شيء يتجدد هذا الأسبوع.', none_30: 'لا شيء آخر يتجدد هذا الشهر.', empty: 'لا توجد اشتراكات',
+    in_days: 'in {n} days', tomorrow: 'tomorrow', today: 'today', none_all: 'No subscriptions.', edit_x: 'Edit {n}', ren_x: 'Rename {n}',
+    edit_t: 'Rename merchant', now_look: 'Showing the {n} that need a look', now_all: 'Showing all subscriptions', left_cyc: 'Left out, no billing cycle yet: ', saved: 'Saved', add: 'Add subscription', link_x: 'Link {n} to an app', renews: 'Renews {d}', wait: 'Waiting for the first charge',
+    lastc: 'Last charge {a}', c_none: 'No charge seen yet', c_diff: 'Price differs from plan', c_unl: 'Not linked to an app',
+    Weekly: 'Weekly', Monthly: 'Monthly', Quarterly: 'Quarterly', 'Half-yearly': 'Half-yearly', Yearly: 'Yearly' },
+  ar: { title: 'الاشتراكات', pay: 'ما تدفعه', cur: 'العملة', mcost: 'التكلفة الشهرية', ycost: 'التكلفة السنوية', usd_egp: 'الدولار بالجنيه', about: 'حوالي {a}',
+    bill_a: 'تُدفع سنويًا: ', bill_b: '. التكلفة الشهرية تحسب 1/12 من سعرها السنوي، والتكلفة السنوية تحسبها مرة واحدة.',
+    left_out: 'العملات لا تُجمع معًا. الاشتراكات المتوقفة غالبًا غير محسوبة.', no_cost: 'لا توجد اشتراكات نشطة.',
+    d7: 'تتجدد خلال 7 أيام', none_7: 'لا شيء يتجدد خلال 7 أيام.', a_month: 'شهريًا', a_year: 'سنويًا',
+    look_n: '{n} اشتراكات تحتاج نظرة', look_1: 'اشتراك واحد يحتاج نظرة', show: 'اعرضها', f_all: 'الكل', f_look: 'تحتاج نظرة', f_label: 'عرض الاشتراكات',
+    stopped: 'يبدو أنه متوقف', failing: 'فشل (مرفوض)', none_look: 'لا شيء يحتاج نظرة.', empty: 'لا توجد اشتراكات',
     empty_b: 'تُكتشف الرسوم المتكررة تلقائيًا بعد المزامنة.', month: '/ شهريًا', year: '/ سنويًا',
-    in_days: 'بعد {n} يومًا', tomorrow: 'غدًا', today: 'اليوم', all: 'كل الاشتراكات', none_all: 'لا توجد اشتراكات.',
-    edit_x: 'تعديل {n}', total: 'إجمالي المدفوع', changes: 'تغييرات السعر', txs: 'المعاملات', g_empty: 'لا توجد معاملات بعد.', g_empty_b: 'تظهر الرسوم هنا بعد المزامنة التالية.',
-    g_fail: 'تعذّر تحميل المعاملات.', edit_t: 'تعديل الاشتراك', saved: 'تم الحفظ' },
+    in_days: 'بعد {n} يومًا', tomorrow: 'غدًا', today: 'اليوم', none_all: 'لا توجد اشتراكات.', edit_x: 'تعديل {n}', ren_x: 'إعادة تسمية {n}',
+    edit_t: 'إعادة تسمية التاجر', now_look: 'عرض {n} تحتاج نظرة', now_all: 'عرض كل الاشتراكات', left_cyc: 'غير محسوبة لعدم تحديد دورة الفوترة: ', saved: 'تم الحفظ', add: 'إضافة اشتراك', link_x: 'ربط {n} بتطبيق', renews: 'يتجدد {d}', wait: 'بانتظار أول خصم',
+    lastc: 'آخر خصم {a}', c_none: 'لم تُرصد أي عملية خصم بعد', c_diff: 'السعر يختلف عن الخطة', c_unl: 'غير مرتبط بتطبيق',
+    Weekly: 'أسبوعي', Monthly: 'شهري', Quarterly: 'ربع سنوي', 'Half-yearly': 'نصف سنوي', Yearly: 'سنوي' },
 };
 const tr = (k, v) => t(T, k, v);
-const STOPPED = 'Probably stopped', FAILING = 'Failing (declined)';
-
-const dayDiff = (a, b) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 864e5);
-
-// Pure: rows (subscriptions table) and today ('YYYY-MM-DD' Cairo) -> the screen's sections.
-export function split(rows, today) {
-  const live = rows.filter(r => r.status !== STOPPED);
-  const cost = {};
-  for (const r of live) cost[r.currency] = (cost[r.currency] || 0) + Number(r.monthly_cost || 0);
-  const renew = (a, b) => live.filter(r => r.status !== FAILING && r.next_renewal && dayDiff(r.next_renewal, today) >= a && dayDiff(r.next_renewal, today) <= b)
-    .sort((x, y) => x.next_renewal.localeCompare(y.next_renewal));
-  return {
-    cost,
-    attention: rows.filter(r => r.status === STOPPED || r.status === FAILING),
-    increases: rows.filter(r => r.previous_price != null && Number(r.amount) > Number(r.previous_price)),
-    in7: renew(0, 7), in30: renew(8, 30),
-  };
-}
-
-const amt = (n, cur) => bidi(money(n, cur === 'USD' ? 'USD' : 'EGP', lang()));
-const when = (d, today) => { const n = dayDiff(d, today); return n <= 0 ? tr('today') : n === 1 ? tr('tomorrow') : tr('in_days', { n }); };
+const amt = (n, cur) => bidi(money(n, /^[A-Z]{3}$/.test(cur) ? cur : 'EGP', lang()));
+const when = (d, today) => { const n = daysUntil(d, today); return n <= 0 ? tr('today') : n === 1 ? tr('tomorrow') : tr('in_days', { n }); };
+const renewText = (d, today) => (daysUntil(d, today) < 0 ? date(d, lang()) : `${when(d, today)} · ${date(d, lang())}`);
 
 let meta = new Map(); // merchant id -> { app_domain, logo_data, category_id }, set per render
-const openIds = new Set(); // expanded merchants survive the re-render after an edit
+let usdRate = null; // EGP per 1 USD for the "about" figures, set per render
 
-async function loadPanel(panel, mid) {
-  stateLoading(panel, { rows: 3 });
-  const { data, error } = await db.from('v_transactions').select('*').eq('merchant_id', mid).order('occurred_at', { ascending: false });
-  if (error) return stateError(panel, { title: tr('g_fail'), body: ' ', onRetry: () => loadPanel(panel, mid) });
-  if (!data.length) return stateEmpty(panel, { title: tr('g_empty'), body: tr('g_empty_b') });
-  const { total, history } = groupStats(data);
-  const sum = Object.entries(total).sort(([a], [b]) => a.localeCompare(b));
-  panel.replaceChildren(
-    h('div', {}, h('h3', { text: tr('total') }), h('div', { class: 'totals' }, ...sum.map(([c, v]) => h('span', { class: 'big' }, amt(v, c))))),
-    history.length > 0 && h('div', {}, h('h3', { text: tr('changes') }), h('ul', { class: 'hist' },
-      ...history.map(x => h('li', {}, amt(x.from, x.currency), ' → ', amt(x.to, x.currency), h('span', { class: 'muted', text: date(x.at.slice(0, 10), lang()) }))))),
-    h('div', {}, h('h3', { text: tr('txs') }), h('ul', { class: 'gtxs' }, ...data.map(x => h('li', {},
-      h('button', { class: 'gtx', type: 'button', on: { click: () => openTx(x.id) } },
-        h('span', { class: 'd', text: date(x.occurred_at.slice(0, 10), lang()) }), x.kind === 'declined' && chip.declined(), x.edited && chip.edited(),
-        h('span', { class: 'a' }, amt(x.amount, x.currency)), ico('chev', 'flip')))))));
-}
-
-// The one row component: every section calls it, so each subscription can be expanded and edited.
+// The one row component: every section calls it. r: a subscriptions row from matchLinks (or an orphan link row).
+// Tap opens the link dialog; the pencil (only with a bank merchant) opens the merchant dialog.
 function line(r, chipEl) {
-  const mid = r.merchant_id ?? r.id, name = merchantName(mid), m = meta.get(mid) || {};
-  const per = r.cycle === 'Yearly' ? tr('year') : tr('month');
-  const panel = h('div', { class: 'panel' });
-  const main = h('button', { class: 'sub2-main', type: 'button' },
-    logoIcon(m.logo_data, category(m.category_id)),
-    h('span', { class: 'l' }, h('strong', { class: 'nm', text: name }), name !== mid && h('span', { class: 'raw', dir: 'ltr', text: mid }),
-      h('span', { class: 'small muted' }, amt(r.amount, r.currency), ` ${per}`, r.next_renewal && ` · ${date(r.next_renewal, lang())}`),
-      h('span', { class: 'chipline' }, chipEl)),
-    ico('chev', 'chev'));
-  let loaded = false;
-  disclosure(main, panel, { open: openIds.has(mid), onToggle: o => {
-    o ? openIds.add(mid) : openIds.delete(mid);
-    if (o && !loaded) { loaded = true; loadPanel(panel, mid); }
-  } });
-  const edit = h('button', { class: 'icon-btn sub2-edit', type: 'button', 'aria-label': tr('edit_x', { n: name }), on: { click: () => openMerchant(mid, { domain: true, appDomain: m.app_domain, title: tr('edit_t'), toast: tr('saved') }) } }, ico('edit'));
-  return h('div', { class: 'sub2w' }, h('div', { class: 'sub2' }, main, edit), panel);
+  const mid = r.merchant_id ?? r.id, L = r.link, m = meta.get(mid) || {}, name = L?.name || merchantName(mid);
+  const { amount: price, cycle, next } = plan(r);
+  const renews = next && tr('renews', { d: renewText(next, cairoToday()) });
+  const about = r.currency === 'USD' && aboutEgp(price, usdRate) != null && tr('about', { a: money(aboutEgp(price, usdRate), 'EGP', lang()) });
+  const l2 = r.orphan ? [tr('wait'), renews] : r.differs ? [tr('lastc', { a: money(r.amount, r.currency, lang()) }), renews] : [renews];
+  const own = r.orphan ? chipOf('info', 'info', tr('c_none')) : r.differs ? chipOf('warn', 'warn', tr('c_diff')) : null;
+  const given = [chipEl].flat(2).filter(Boolean);
+  const hard = r.status === STOPPED || r.status === FAILING; // Failing > Probably stopped > Price differs > No charge > Not linked
+  const shown = (hard && given.length ? given : own) || (given.length ? given : !L && chipOf('info', 'info', tr('c_unl')));
+  const row = listRow({
+    lead: avatar({ linkLogo: L?.logo_data, merchantLogo: r.shared ? null : m.logo_data, name }),
+    title: h('bdi', { text: name }),
+    meta: [h('span', { class: 'ln', text: [L?.plan, cycle && tr(cycle), about].filter(Boolean).join(' · ') }), h('span', { class: 'ln', text: l2.filter(Boolean).join(' · ') })],
+    end: moneyNode(price, r.currency),
+    chip: shown || null,
+    label: tr(L ? 'edit_x' : 'link_x', { n: name }),
+    onClick: () => openLink({ row: r, merchantLogo: m.logo_data }),
+  });
+  const edit = !r.orphan && mid && h('button', { class: 'icon-btn sub2-edit', type: 'button', 'aria-label': tr('ren_x', { n: merchantName(mid) }),
+    on: { click: () => openMerchant(mid, { domain: true, appDomain: m.app_domain, title: tr('edit_t'), toast: tr('saved') }) } }, ico('edit'));
+  return h('div', { class: 'sub2' }, row, edit);
 }
-const section = (title, rows, none) => h('section', { class: 'card' }, h('h2', { text: title }), rows.length ? rows : h('p', { class: 'muted', text: none }));
+const incChip = r => h('span', { class: 'chip warn' }, ico('up'),
+  h('span', {}, amt(r.previous_price, r.currency), ' → ', amt(r.amount, r.currency),
+    Number(r.previous_price) > 0 ? ` · ${Math.round((r.amount - r.previous_price) / r.previous_price * 100)}%` : ''));
+const status = r => r.status === FAILING ? chipOf('err', 'x', tr('failing')) : r.status === STOPPED ? chipOf('warn', 'warn', tr('stopped')) : priceUp(r) && incChip(r);
 
-function view(rows) {
-  const today = cairoToday(), s = split(rows, today);
-  const costs = Object.entries(s.cost).sort(([a], [b]) => a.localeCompare(b)).map(([cur, v]) =>
-    h('p', { class: 'kpi' }, h('span', { class: 'big' }, amt(v, cur))));
-  const status = r => r.status === STOPPED ? h('span', { class: 'chip warn' }, ico('warn'), tr('stopped'))
-    : r.status === FAILING ? h('span', { class: 'chip err' }, ico('x'), tr('failing'))
-    : r.next_renewal && h('span', { class: 'chip tint', text: when(r.next_renewal, today) });
-  const attn = s.attention.map(r => line(r, status(r)));
-  const incChip = r => h('span', { class: 'chip warn' }, ico('up'),
-    h('span', {}, amt(r.previous_price, r.currency), ' → ', amt(r.amount, r.currency),
-      Number(r.previous_price) > 0 ? ` · ${Math.round((r.amount - r.previous_price) / r.previous_price * 100)}%` : ''));
-  const inc = s.increases.map(r => line(r, incChip(r)));
+// "What you pay": per currency, monthly and yearly. The "about EGP" row is only for USD at the saved rate.
+function payCard(rows) {
+  const c = costs(rows), cur = Object.keys(c).sort((a, b) => (a === 'EGP' ? -1 : b === 'EGP' ? 1 : a.localeCompare(b)));
+  const usd = c.USD && aboutEgp(1, usdRate) != null;
+  const yearly = yearlyBilled(rows).map(r => { const p = plan(r); return [h('bdi', { text: r.link?.name || merchantName(r.merchant_id ?? r.id) }), ' (', amt(p.amount, p.currency), ')']; });
+  const sep = lang() === 'ar' ? '، ' : ', ';
+  const left = noCycle(rows).map(r => h('bdi', { text: r.link?.name || merchantName(r.merchant_id ?? r.id) }));
+  return card({ title: tr('pay') },
+    cur.length ? dataTable({ heads: [tr('cur'), tr('mcost'), tr('ycost')], numericCols: [1, 2], rows: [
+      ...cur.map(k => [k, moneyNode(c[k].month, k), moneyNode(c[k].year, k)]),
+      ...(usd ? [[h('span', { class: 'muted', text: tr('usd_egp') }), ...['month', 'year'].map(f => h('span', { class: 'muted', text: tr('about', { a: money(aboutEgp(c.USD[f], usdRate), 'EGP', lang()) }) }))]] : [])] })
+      : h('p', { class: 'muted', text: tr('no_cost') }),
+    yearly.length > 0 && h('p', { class: 'small muted' }, tr('bill_a'), ...yearly.flatMap((n, i) => (i ? [sep, ...n] : n)), tr('bill_b')),
+    h('p', { class: 'small muted' }, tr('left_out'), left.length > 0 && [' ', tr('left_cyc'), ...left.flatMap((n, i) => (i ? [sep, n] : [n]))]));
+}
+
+function soonCard(rows, today) {
+  const list = renewing(rows, today).map(r => {
+    const p = plan(r), name = r.link?.name || merchantName(r.merchant_id ?? r.id), m = meta.get(r.merchant_id ?? r.id) || {};
+    return listRow({ lead: avatar({ linkLogo: r.link?.logo_data, merchantLogo: r.shared ? null : m.logo_data, name }), title: h('bdi', { text: name }),
+      meta: h('span', { class: 'ln', text: renewText(p.next, today) }),
+      end: [moneyNode(p.amount, p.currency), h('span', { class: 'small muted', text: ` ${tr(p.cycle === 'Yearly' ? 'a_year' : 'a_month')}` })],
+      label: tr('edit_x', { n: name }), onClick: () => openLink({ row: r, merchantLogo: m.logo_data }) });
+  });
+  return card({ title: tr('d7') }, list.length ? list : h('p', { class: 'muted', text: tr('none_7') }));
+}
+
+function view(rows, orphans) {
+  const today = cairoToday(), every = [...rows, ...orphans];
   const watch = isOn('sub_watch'), watchHost = h('div', { class: 'stack' }); // flag off: no host content, no extra query
   if (watch) mountWatch(watchHost, { rows, today, line, nameOf: merchantName, amt, per: r => r.cycle === 'Yearly' ? tr('year') : tr('month') });
-  const ren = list => list.map(r => line(r, h('span', { class: 'chip tint', text: when(r.next_renewal, today) })));
-  const all = rows.slice().sort((a, b) => merchantName(a.merchant_id ?? a.id).localeCompare(merchantName(b.merchant_id ?? b.id))).map(r => line(r, [status(r), watch && s.increases.includes(r) && incChip(r)]));
-  return h('div', { class: 'stack' },
-    h('section', { class: 'card' }, h('h2', { text: tr('cost') }),
-      costs.length ? h('div', { class: 'kpis' }, ...costs) : h('p', { class: 'muted', text: tr('no_cost') }),
-      h('p', { class: 'small muted', text: tr('cost_h') })),
-    watch && watchHost, section(tr('attn'), attn, tr('none_attn')), !watch && section(tr('inc'), inc, tr('none_inc')),
-    section(tr('d7'), ren(s.in7), tr('none_7')), section(tr('d30'), ren(s.in30), tr('none_30')),
-    section(tr('all'), all, tr('none_all')));
+  const nm = r => r.link?.name || merchantName(r.merchant_id ?? r.id);
+  const looks = every.filter(needsLook);
+  let filter = 'all';
+  const noticeHost = h('div'), listHost = h('div', { tabindex: '-1' }); // focusable so "Show them" can move focus here
+  function draw() {
+    const shown = (filter === 'all' ? every : looks).slice().sort((a, b) => nm(a).localeCompare(nm(b)));
+    noticeHost.replaceChildren(looks.length && filter === 'all' ? notice({ kind: 'warn', title: tr(looks.length === 1 ? 'look_1' : 'look_n', { n: looks.length }),
+      actions: [h('button', { class: 'btn btn-secondary', type: 'button', text: tr('show'), on: { click: () => { filter = 'look'; seg.replaceWith(seg = mkSeg()); draw(); listHost.focus(); say(); } } })] }) : '');
+    listHost.replaceChildren(card({}, shown.length ? shown.map(r => line(r, status(r))) : h('p', { class: 'muted', text: tr(filter === 'all' ? 'none_all' : 'none_look') })));
+  }
+  const say = () => toast(tr(filter === 'look' ? 'now_look' : 'now_all', { n: looks.length }));
+  const mkSeg = () => segmented([{ value: 'all', label: tr('f_all'), count: every.length }, { value: 'look', label: tr('f_look'), count: looks.length }], filter,
+    v => { filter = v; draw(); say(); }, { label: tr('f_label') });
+  let seg = mkSeg();
+  draw();
+  return h('div', { class: 'stack' }, h('div', { class: 'subsum' }, payCard(rows.concat(orphans)), soonCard(every, today)),
+    watch && watchHost, noticeHost, seg, listHost);
 }
 
+
 export async function render(container) {
-  const head = h('div', { class: 'page-h' }, h('h1', { text: tr('title') }));
-  const body = h('div');
+  const add = h('button', { class: 'btn btn-secondary', type: 'button', text: tr('add'), on: { click: () => openLink() } });
+  const head = pageHeader({ title: tr('title'), actions: add });
+  const body = h('div', { class: 'stack' }), sk = [h('div'), h('div')];
   container.replaceChildren(head, body);
-  stateLoading(body, { rows: 4 });
-  let data;
+  stateLoading(sk[0], { shape: 'cards' }); stateLoading(sk[1], { rows: 4 }); body.replaceChildren(...sk);
+  let data, links, latest;
   try {
-    await load();
-    const r = await db.from('subscriptions').select('*');
+    const [, lt, r, lk] = await Promise.all([load(), latestBankSms(), db.from('subscriptions').select('*'),
+      db.from('subscription_links').select('*')]); latest = lt; // '*': logo_data is there once migration 022 is applied, absent before
     if (r.error) throw new Error(r.error.message);
     data = r.data;
-    const ids = [...new Set(data.map(x => x.merchant_id ?? x.id))];
+    if (lk.error) throw new Error(lk.error.message);
+    links = lk.data;
+    const ids = [...new Set([...data.map(x => x.merchant_id ?? x.id), ...links.map(x => x.merchant_id).filter(Boolean)])];
     const m = ids.length ? await db.from('merchants').select('id, app_domain, logo_data, category_id').in('id', ids) : { data: [] };
     if (m.error) throw new Error(m.error.message);
     meta = new Map(m.data.map(x => [x.id, x]));
+    const mr = Number(monthRate(cairoToday().slice(0, 7))?.egp_per_usd); usdRate = mr > 0 ? mr : null;
   } catch { return stateError(body, { onRetry: () => render(container) }); }
-  if (!data.length) return stateEmpty(body, { title: tr('empty'), body: tr('empty_b'), icon: 'sub' });
-  body.replaceChildren(view(data));
+  container.replaceChildren(pageHeader({ title: tr('title'), updated: latest, actions: add }), body);
+  const { rows, orphans } = matchLinks(data, links);
+  if (!rows.length && !orphans.length) return stateEmpty(body, { title: tr('empty'), body: tr('empty_b'), icon: 'sub' });
+  body.replaceChildren(view(rows, orphans));
 }

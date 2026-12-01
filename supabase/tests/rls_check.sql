@@ -1,5 +1,6 @@
 -- RLS / grants check for migrations 003_owner_rls.sql and 004..010 (cash/USD, categories/tags,
--- settings/fx_rates, FX sync RPCs, fail-closed token, custom colours/icons, merchant names/logos).
+-- settings/fx_rates, FX sync RPCs, fail-closed token, custom colours/icons, merchant names/logos),
+-- plus 021 (owner-owned subscription_links; needs only 001, 003 and 006, so it is embedded after 010).
 -- Runs on the live DB inside ONE transaction and never commits: everything is rolled back
 -- (or aborted by the final report). Send the whole file as one query (Supabase MCP execute_sql).
 --
@@ -1000,6 +1001,85 @@ $sql10$;
   perform set_config('rls_check.applied', current_setting('rls_check.applied') || ' 010:embedded', true);
 end $mig$;
 
+do $mig$
+begin
+  if to_regclass('public.subscription_links') is not null then
+    raise notice 'migration 021: already applied, testing live state';
+    perform set_config('rls_check.applied', current_setting('rls_check.applied') || ' 021:live', true);
+    return;
+  end if;
+  raise notice 'migration 021: not live, applying inside this transaction';
+  execute $sql021$
+-- 021: owner-owned subscription links: the owner's name, plan, price, cycle and next renewal for a
+-- detected subscription, or for an App Store subscription that has no SMS charge yet.
+-- NOT APPLIED by the task that wrote it (191). Task 193 applies it, after 020, with the owner's go-ahead.
+--
+-- Why a new table and not columns on subscriptions:
+--   * ingest() deletes and rebuilds subscriptions on every sync (001), so owner data there would be lost.
+--   * Every App Store charge has the same merchant (the Apple bill descriptor); the Mac sync splits it
+--     into one subscriptions row per amount. So a link matches a subscriptions row on
+--     (merchant_id, currency, amount), not on the merchant alone.
+--     shortcut: a price change stops the match until the link amount is updated; upgrade to a price
+--     history only if this happens often.
+--   * merchant_id null = an App Store subscription with no SMS yet (shown from the link alone).
+--
+-- Columns: id; merchant_id (FK merchants, nullable); currency (3 upper letters); amount (> 0, the
+-- current price); name (1..80, trimmed, no control chars); plan (same rule, optional); cycle (fixed
+-- list, optional: null = use the detected cycle); next_renewal (optional); app_domain (same check as
+-- 010, optional, for the logo); note (optional, at most 500 chars); updated_at (trigger-kept).
+-- One link per detected subscription: unique (merchant_id, currency, amount) where merchant_id is not null.
+--
+-- RLS on, owner-only select/insert/update/delete via (select public.is_owner()).
+-- Column grants: select, delete; insert and update only on the owner-editable columns (not id,
+-- not updated_at). Nothing granted to anon. ingest() and the sync token RPCs are not changed.
+-- Manual steps: none.
+
+create table public.subscription_links (
+  id           bigint generated always as identity primary key,
+  merchant_id  text references public.merchants(id),
+  currency     text not null check (currency ~ '^[A-Z]{3}$'),
+  amount       numeric(14,2) not null check (amount > 0),
+  name         text not null check (char_length(name) between 1 and 80
+                                    and name = btrim(name) and name !~ '[[:cntrl:]]'),
+  plan         text check (plan is null or (char_length(plan) between 1 and 80
+                                    and plan = btrim(plan) and plan !~ '[[:cntrl:]]')),
+  cycle        text check (cycle is null or cycle in ('Weekly','Monthly','Quarterly','Half-yearly','Yearly')),
+  next_renewal date,
+  app_domain   text check (app_domain is null
+                           or (char_length(app_domain) <= 253
+                               and app_domain ~ '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$')),
+  note         text check (note is null or char_length(note) <= 500),
+  updated_at   timestamptz not null default now()
+);
+
+create unique index subscription_links_match on public.subscription_links (merchant_id, currency, amount)
+  where merchant_id is not null;
+
+alter table public.subscription_links enable row level security;
+
+revoke all on public.subscription_links from anon, authenticated;  -- 003 default privileges already do this; explicit for clarity
+grant select, delete on public.subscription_links to authenticated;
+grant insert (merchant_id, currency, amount, name, plan, cycle, next_renewal, app_domain, note)
+  on public.subscription_links to authenticated;
+grant update (merchant_id, currency, amount, name, plan, cycle, next_renewal, app_domain, note)
+  on public.subscription_links to authenticated;
+
+create policy owner_select on public.subscription_links for select to authenticated
+  using ((select public.is_owner()));
+create policy owner_insert on public.subscription_links for insert to authenticated
+  with check ((select public.is_owner()));
+create policy owner_update on public.subscription_links for update to authenticated
+  using ((select public.is_owner())) with check ((select public.is_owner()));
+create policy owner_delete on public.subscription_links for delete to authenticated
+  using ((select public.is_owner()));
+
+-- updated_at is not in the update grant; touch_updated_at() is from 006.
+create trigger subscription_links_touch before update on public.subscription_links
+  for each row execute function public.touch_updated_at();
+$sql021$;
+  perform set_config('rls_check.applied', current_setting('rls_check.applied') || ' 021:embedded', true);
+end $mig$;
+
 -- ---------- 2. made-up test data (as the session role, i.e. postgres) ----------
 insert into private.config (key, value) values
   ('owner_uid',    '00000000-0000-4000-8000-00000000a001'),
@@ -1062,6 +1142,8 @@ insert into fx_rates (currency, month, egp_per_unit, source) values ('USD', '200
 on conflict (currency, month) do nothing;
 insert into subscriptions (id, merchant_id, cycle, per_cycle, currency, amount, monthly_cost, account_id, status, charges)
   values ('zztest-sub-1', 'ZZTEST SHOP 1', 'month', 1, 'EGP', 100.00, 100.00, 'ZZTEST:0000', 'active', 2);
+insert into subscription_links (merchant_id, currency, amount, name, cycle)
+  values ('ZZTEST SHOP 1', 'EGP', 100.00, 'ZZTEST Link 1', 'Monthly');
 
 -- objects created after 003 (as postgres) must not be reachable by anon/authenticated
 create table public.zztest_newtable (id int);
@@ -1118,7 +1200,7 @@ declare
   rel text;
   rels constant text[] := array['categories','rules','accounts','merchants','raw_sms','transactions',
     'subscriptions','v_transactions','v_spending','v_monthly_summary','v_monthly_totals','v_review',
-    'tags','transaction_tags','category_tags','settings','fx_rates','v_month_rates'];
+    'tags','transaction_tags','category_tags','settings','fx_rates','v_month_rates','subscription_links'];
   tbl_key constant text[][] := array[  -- table, where-clause matching only test data; owner delete denied
     ['categories','id = ''zz_test_a'''], ['rules','pattern = ''ZZTEST SHOP'''],
     ['accounts','id = ''ZZTEST:0000'''], ['merchants','id = ''ZZTEST SHOP 1'''],
@@ -1146,12 +1228,16 @@ declare
     $q$select count(*) from (select public.set_category_tag('zz_test_b', 'zztest-tag-1', true, true)) x$q$,
     $q$with u as (update merchants set display_name = 'ZZTEST x' where id = 'ZZTEST SHOP 1' returning 1) select count(*) from u$q$,
     $q$with u as (update merchants set app_domain = 'example.com' where id = 'ZZTEST SHOP 1' returning 1) select count(*) from u$q$,
-    $q$with u as (update merchants set logo_data = 'data:image/png;base64,AAAA' where id = 'ZZTEST SHOP 1' returning 1) select count(*) from u$q$];
+    $q$with u as (update merchants set logo_data = 'data:image/png;base64,AAAA' where id = 'ZZTEST SHOP 1' returning 1) select count(*) from u$q$,
+    $q$with i as (insert into subscription_links (currency, amount, name) values ('USD', 1, 'ZZTEST x') returning 1) select count(*) from i$q$,
+    $q$with u as (update subscription_links set name = 'x' where name = 'ZZTEST Link 1' returning 1) select count(*) from u$q$,
+    $q$with d as (delete from subscription_links where name = 'ZZTEST Link 1' returning 1) select count(*) from d$q$];
   write_names constant text[] := array['insert tags','update tags','insert transaction_tags','delete transaction_tags',
     'insert category_tags','update category_tags','delete category_tags','update settings','insert fx_rates',
     'update fx_rates','insert categories','update categories','insert manual transaction','update manual amount',
     'update fx_rate on USD row','delete manual transaction','set_category_tag add',
-    'update merchants.display_name','update merchants.app_domain','update merchants.logo_data'];
+    'update merchants.display_name','update merchants.app_domain','update merchants.logo_data',
+    'insert subscription_links','update subscription_links','delete subscription_links'];
   i int;
 begin
   -- A. anon reads nothing, writes nothing
@@ -1213,7 +1299,9 @@ begin
        and (select count(*) from transactions where id = 'zztest-manual-1' and amount = 30) = 1
        and (select count(*) from transactions where id = 'zztest-sms-usd1' and fx_rate is null) = 1
        and (select count(*) from fx_rates where month = '2000-02-01' and egp_per_unit = 45) = 1
-       and (select count(*) from tags where name like 'ZZTEST x%') = 0)::int$q$, 'positive');
+       and (select count(*) from tags where name like 'ZZTEST x%') = 0
+       and (select count(*) from subscription_links where name = 'ZZTEST Link 1') = 1
+       and (select count(*) from subscription_links where name = 'ZZTEST x') = 0)::int$q$, 'positive');
 
   -- C. owner reads every table and view (test data guarantees rows in each)
   perform pg_temp.chk('owner is_owner() is true', 'authenticated', owner_id, 'select public.is_owner()::int', 'positive');
@@ -1824,6 +1912,35 @@ begin
     $q$select count(*) from fx_rates where currency = 'USD' and month = '2000-01-01' and egp_per_unit = 30.5$q$, 'zero');
   perform pg_temp.chk('set_fx_rates kept the manual month', null, null,
     $q$select count(*) from fx_rates where currency = 'USD' and month = '2000-02-01' and source = 'manual' and egp_per_unit = 45$q$, 'positive');
+
+  -- K. subscription_links (021): owner writes editable columns only; table checks bind the owner
+  perform pg_temp.chk('owner insert subscription_link (no merchant, App Store only)', 'authenticated', owner_id,
+    $q$with i as (insert into subscription_links (currency, amount, name, plan, cycle, next_renewal, app_domain, note)
+       values ('USD', 4.99, 'ZZTEST Link 2', 'ZZTEST Plan', 'Yearly', '2000-06-01', 'example.com', 'ZZTEST note') returning 1) select count(*) from i$q$, 'positive');
+  perform pg_temp.chk('owner update subscription_links editable columns', 'authenticated', owner_id,
+    $q$with u as (update subscription_links set plan = 'ZZTEST Plan 2', cycle = 'Monthly', amount = 5.99 where name = 'ZZTEST Link 2' returning 1) select count(*) from u$q$, 'positive');
+  perform pg_temp.chk('owner update subscription_links.id denied', 'authenticated', owner_id,
+    $q$with u as (update subscription_links set id = default where name = 'ZZTEST Link 2' returning 1) select count(*) from u$q$, 'denied');
+  perform pg_temp.chk('owner update subscription_links.updated_at denied', 'authenticated', owner_id,
+    $q$with u as (update subscription_links set updated_at = now() where name = 'ZZTEST Link 2' returning 1) select count(*) from u$q$, 'denied');
+  perform pg_temp.chk('subscription_links duplicate merchant+currency+amount fails', 'authenticated', owner_id,
+    $q$with i as (insert into subscription_links (merchant_id, currency, amount, name) values ('ZZTEST SHOP 1', 'EGP', 100.00, 'ZZTEST dup') returning 1) select count(*) from i$q$, 'error');
+  perform pg_temp.chk('subscription_links amount 0 fails', 'authenticated', owner_id,
+    $q$with i as (insert into subscription_links (currency, amount, name) values ('USD', 0, 'ZZTEST x') returning 1) select count(*) from i$q$, 'error');
+  perform pg_temp.chk('subscription_links lowercase currency fails', 'authenticated', owner_id,
+    $q$with i as (insert into subscription_links (currency, amount, name) values ('usd', 1, 'ZZTEST x') returning 1) select count(*) from i$q$, 'error');
+  perform pg_temp.chk('subscription_links empty name fails', 'authenticated', owner_id,
+    $q$with i as (insert into subscription_links (currency, amount, name) values ('USD', 1, '') returning 1) select count(*) from i$q$, 'error');
+  perform pg_temp.chk('subscription_links control char in name fails', 'authenticated', owner_id,
+    $q$with i as (insert into subscription_links (currency, amount, name) values ('USD', 1, E'ZZTEST\tx') returning 1) select count(*) from i$q$, 'error');
+  perform pg_temp.chk('subscription_links unknown cycle fails', 'authenticated', owner_id,
+    $q$with i as (insert into subscription_links (currency, amount, name, cycle) values ('USD', 1, 'ZZTEST x', 'Daily') returning 1) select count(*) from i$q$, 'error');
+  perform pg_temp.chk('subscription_links bad app_domain fails', 'authenticated', owner_id,
+    $q$with i as (insert into subscription_links (currency, amount, name, app_domain) values ('USD', 1, 'ZZTEST x', 'https://example.com') returning 1) select count(*) from i$q$, 'error');
+  perform pg_temp.chk('owner delete subscription_link', 'authenticated', owner_id,
+    $q$with d as (delete from subscription_links where name = 'ZZTEST Link 2' returning 1) select count(*) from d$q$, 'positive');
+  perform pg_temp.chk('anon has no grant on subscription_links', null, null,
+    $q$select count(*) from information_schema.role_table_grants where table_name = 'subscription_links' and grantee = 'anon'$q$, 'zero');
 
   -- J. missing token row (008): everything token-gated raises, also with no token. Runs last.
   delete from private.config where key = 'ingest_token';
