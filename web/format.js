@@ -43,7 +43,7 @@ export function dayLabel(d, lang = 'en') {
   const tr = DAY[lang] || DAY.en;
   if (day === today) return tr.today;
   if (day === yest.toISOString().slice(0, 10)) return tr.yesterday;
-  return date(day, lang, { weekday: 'short', day: 'numeric', month: 'short' });
+  return date(day, lang, { weekday: 'short', day: 'numeric', month: 'short', ...(day.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) });
 }
 
 // ISO timestamp for 12:00 Africa/Cairo on 'YYYY-MM-DD'. Noon is far from DST switches (they happen at midnight).

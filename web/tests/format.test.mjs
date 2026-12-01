@@ -41,3 +41,11 @@ test('largestRemainder sums to 100', () => {
   assert.deepEqual(largestRemainder([50, 0, 50]), [50, 0, 50]);
   for (const v of [[3, 3, 3, 1], [1, 2, 3, 4, 5, 6, 7], [0.1, 0.2, 0.7]]) assert.equal(sum(largestRemainder(v)), 100);
 });
+
+test('dayLabel adds the year only outside the Cairo current year', async () => {
+  const { dayLabel, cairoToday } = await import('../format.js');
+  const thisYear = cairoToday().slice(0, 4);
+  assert.match(dayLabel(`${thisYear}-01-05`), /^[A-Z][a-z]{2},? 5 Jan$/);
+  assert.match(dayLabel('2001-08-09'), /^[A-Z][a-z]{2},? 9 Aug 2001$/);
+  assert.match(dayLabel('2001-08-09', 'ar'), /2001/);
+});

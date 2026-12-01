@@ -1905,3 +1905,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: applied 025, ran v_review checks (rolled back)
 - Result: pass; Review 396 -> 12 merchants
 - Next: none
+
+## 2026-12-01 20:52 — executor — 256 day label year
+- Did: dayLabel() in web/format.js adds the year when the day is not in the Cairo current year; test added in web/tests/format.test.mjs.
+- Result: node --test web/tests/ 250 pass, 0 fail. Not committed.
+- Next: commit and push with the other task changes; task example weekday for 9 Aug 2025 is wrong (it is Sat).
