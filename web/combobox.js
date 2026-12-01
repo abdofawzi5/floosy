@@ -1,4 +1,5 @@
 // Shared searchable dropdown (063/064). One component for every <select>: call sites pass options, labels and onChange.
+// Options: label (accessible name; hidden when chip), chip: compact row trigger (no visible label).
 // Option = { value, label, labelAr?, icon?, color?, colorHex?, chip?, disabled? }. Panel is a native popover (top layer),
 // so a surrounding <dialog> cannot clip it. Desktop: popover under the field; under 900px: bottom sheet.
 import { h, ico } from './dom.js';
@@ -30,7 +31,7 @@ export function nextEnabled(items, from, dir) {
 let uidN = 0;
 const MOBILE = '(max-width:899.98px)';
 
-export function combobox({ label = '', options = [], value = null, placeholder, onChange, searchMin = 7 } = {}) {
+export function combobox({ label = '', options = [], value = null, placeholder, onChange, searchMin = 7, chip = false } = {}) {
   const uid = `cb${++uidN}`, searchable = options.length > searchMin;
   let cur = value, isOpen = false, items = options, hi = -1;
   const byValue = v => options.find(o => o.value === v);
@@ -60,7 +61,7 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
   const panel = h('div', { class: 'cb-panel', popover: 'manual' },
     h('div', { class: 'cb-sheet-head' }, h('span', { class: 'cb-grab' }), h('span', { class: 'cb-title', text: label }), closeBtn),
     searchable && h('div', { class: 'cb-search' }, search, clear), list, live);
-  const root = h('div', { class: 'cb' }, labelEl, trigger, panel);
+  const root = h('div', { class: chip ? 'cb cb-chip' : 'cb' }, labelEl, trigger, panel);
 
   function paintTrigger() {
     const o = byValue(cur);

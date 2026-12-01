@@ -42,6 +42,7 @@ Rules:
 - Run steps in order. Only tasks that don't depend on each other and don't touch the same files may run in parallel.
 - Big or long tasks: run them in a separate session or git worktree (`claude --worktree` or a new session) with "Do `.claude/tasks/<file>`".
 - After each step, the agent updates its task file's `Status` and `Result` and appends one WORKLOG entry.
+- **Final step of every task:** once verified, the main session commits and pushes to `main` (no PR unless asked).
 - Unclear requirements → use the `grill-me` skill with the user before planning.
 
 ## Model routing: cheap models for simple work

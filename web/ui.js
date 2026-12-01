@@ -144,9 +144,9 @@ export function monthPicker(months, current, onChange) {
 }
 
 // The one generic chip: neutral fill, coloured icon. kind: '' | ok | warn | err | info | gold | tint. onRemove adds a 44px remove button (name: what it removes).
-export function chipOf(kind, icon, text, { onRemove, name = text } = {}) {
+export function chipOf(kind, icon, text, { onRemove, name = text, removeLabel = tr('remove', { f: name }) } = {}) {
   return h('span', { class: `chip ${kind} ${onRemove ? 'rm' : ''}`.trim() }, icon && ico(icon), text,
-    onRemove && h('button', { class: 'chip-x', type: 'button', 'aria-label': tr('remove', { f: name }), on: { click: onRemove } }, ico('x')));
+    onRemove && h('button', { class: 'chip-x', type: 'button', 'aria-label': removeLabel, on: { click: onRemove } }, ico('x')));
 }
 const chipEl = (cls, ...kids) => h('span', { class: `chip ${cls}`.trim() }, ...kids);
 export const chip = {

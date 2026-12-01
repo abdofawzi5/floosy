@@ -4,7 +4,7 @@ import { ico } from './dom.js';
 import { loadLibrary, libName } from './icon-lib.js';
 
 export const CATEGORY_ICONS = ['utensils', 'cart', 'car', 'zap', 'heart', 'bag', 'sub', 'terminal', 'calendar', 'gift', 'home', 'plane', 'book', 'coffee', 'phone', 'card'];
-export const UI_ICONS = ['over', 'list', 'review', 'sub', 'plus', 'sun', 'moon', 'chev', 'x', 'check', 'trash', 'edit', 'cash', 'card', 'down', 'up', 'usd', 'info', 'warn', 'out', 'logout', 'globe', 'sparkle', 'sliders', 'pipette'];
+export const UI_ICONS = ['over', 'list', 'review', 'sub', 'plus', 'sun', 'moon', 'chev', 'x', 'check', 'trash', 'edit', 'cash', 'card', 'down', 'up', 'usd', 'info', 'warn', 'out', 'logout', 'globe', 'sparkle', 'sliders', 'store', 'merge', 'pipette'];
 
 export const icon = (name, cls = '') => ico(name, cls);
 export const tagIcon = () => ico('tag');

@@ -1810,3 +1810,88 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: owner chose to skip local browser checks and review online.
 - Result: status done; 4 browser criteria (click-through, keyboard, Esc focus, RTL) left to owner.
 - Next: owner comments -> executor edits.
+
+## 2026-12-01 18:50 — planner — Merchants tab + merge (245-254)
+- Did: Planned the Merchants main tab and permanent merchant merge. FKs to merchants: transactions, subscriptions, subscription_links (unique merchant_id,currency,amount -> collision rule). The SMS guard freezes merchant_id, so 024 adds an app.merging flag like app.reapplying. Transactions has no merchant filter; 249 adds #transactions?merchant=.
+- Result: tasks 245 (migration 024 + live check, complex), 246 (security review, complex), 247 (apply + docs, normal, owner go-ahead), 248 (design, normal, owner approval), 249 (tx merchant filter), 250 (screen), 251 (merge dialog), 252 (tests), 253 (review), 254 (verify).
+- Next: run 245 and 248 in parallel.
+
+## 2026-12-01 18:55 — executor — 245 merge merchants migration
+- Did: wrote supabase/migrations/024_merge_merchants.sql (v_merchants, merge_merchants RPC, transactions_guard app.merging) and supabase/tests/live/024_check.sql (embed IDENTICAL); README line.
+- Result: not applied; live check NOT run (no DB access here). Deviation: app.merging also unfreezes statement-row merchant_id (else merge fails on statement rows). JS/Python tests green.
+- Next: 246 review, then 247 applies and runs 024_check.sql.
+
+## 2026-12-01 18:56 — designer — 248 design merchants tab
+- Did: DESIGN.md + clickable prototype (EN/AR, light/dark, mobile 5 tabs + desktop, all states, merge + confirm, toasts) in docs/design/merchants/.
+- Result: delivered, awaiting owner approval; 7 open questions listed in DESIGN.md.
+- Next: owner approves or changes; then 249, 250, 251.
+
+## 2026-12-01 18:58 — reviewer — 246 review merge_merchants migration
+- Did: static security/correctness review of 024_merge_merchants.sql and 024_check.sql (not executed).
+- Result: changes requested. 1 major: after a merge, the subscriptions-only ingest() call fails the FK on the merged-away merchant id, so incremental sync gets stuck (state not saved) until --full. Accepted the statement-row deviation. No client bypass of app.merging found. No syntax errors spotted.
+- Next: manager/owner decides the M1 fix (new migration: ingest creates missing merchants from p->subscriptions), then 245 is redone and re-reviewed before 247.
+
+## 2026-12-01 18:59 — executor — 249 transactions merchant filter
+- Did: merchant hash filter, chip, all-months note in web/screens/transactions.js
+- Result: web tests 227 pass
+- Next: test/review (252/253)
+
+## 2026-12-01 19:00 — executor — 249 follow-up
+- Did: sub-line, Back to Merchants, chip store icon + remove label (chipOf removeLabel), store sprite icon
+- Result: web tests 227 pass
+- Next: 250 reuses store icon
+
+## 2026-12-01 19:01 — executor — 245 follow-up (review 246 M1)
+- Did: 024 now redefines ingest() from 018 body; one change: subscriptions branch inserts its merchant ids (on conflict do nothing) before delete/insert. Header limit corrected. 024_check.sql: ingest-after-merge case, ingest grants assert, fingerprint now merchant_categories only; embed IDENTICAL.
+- Result: not applied, live check NOT run, not committed.
+- Next: 246 re-review of the ingest() change, then 247.
+
+## 2026-12-01 19:02 — reviewer — 246 re-review (M1 fix in 024)
+- Did: diffed the new ingest() in 024 against 018, checked the header/limit text and the new M1 check case (read-only, not executed).
+- Result: Approved. M1 closed; the only body change is the merchants insert from p->subscriptions; definer, search_path, token check and grants are unchanged; embed IDENTICAL. Two nits (merchants_added count; re-created empty merchants in the UI).
+- Next: 247 applies 024 and runs 024_check.sql.
+
+## 2026-12-01 19:08 — executor — 247 apply merge_merchants (paperwork)
+- Did: recorded owner go-ahead and live results for 024 in task 247 Result; updated docs/ARCHITECTURE.md (schema row 001–024, Data model 024 bullet, Security owner-rights sentence, 2026-12-01 Decision). No DB calls.
+- Result: 024 applied as merge_merchants; 024_check PASS (43 assertions, 0 FAIL). rls_check and views_check not run; one new WARN for merge_merchants (intended, owner to accept). Status partial.
+- Next: owner runs rls_check.sql and views_check.sql in SQL editor; then verifier.
+
+## 2026-12-01 19:10 — executor — 250 merchants screen
+- Did: Merchants tab (screen, calc, nav, css, tests).
+- Result: node --test web/tests/ 230 pass. Not checked in a browser.
+- Next: 251 merge dialog; 252 tests; visual check at 320/600px.
+
+## 2026-12-01 19:12 — executor — 251 merchant merge dialog
+- Did: web/dialogs/merchant-merge.js, merge row action in merchants.js, droppedLinks calc+test, merge icon, .mm-* css
+- Result: 231 tests pass; not browser-tested
+- Next: tester 252
+
+## 2026-12-01 19:15 — tester — 252 test merchants
+- Did: 10 tests in web/tests/screens-smoke.test.mjs (category revert, merge dialog, Transactions merchant filter)
+- Result: node --test web/tests/ 241 pass, 0 fail; mac-sync unittest OK. No production bug found; button text "Merge and delete {k}" gets a count, check vs design
+- Next: verifier, in a browser for focus, RTL, popover
+
+## 2026-12-01 19:16 — reviewer — 253 review merchants
+- Did: reviewed web diff for 249-252
+- Result: no critical, 2 major, 5 minor (see task)
+- Next: executor fixes majors (250, 251)
+
+## 2026-12-01 19:17 — executor — review 253 fixes
+- Did: category pick no dataChanged (invalidate only); combobox chip option; merge focus heading + name isolates; transactions plural; logo comment
+- Result: web tests pass
+- Next: verifier 254
+
+## 2026-12-01 19:18 — verifier — 254 verify merchants
+- Did: checked 245/247/249/250/251/252 against code, results, tests (241 web pass, mac-sync OK)
+- Result: partial; 252 test gaps (AR search, ties, Merchants empty/error/AR/row-tap smoke); rls/views checks, advisor WARN, browser checks open for owner
+- Next: tester fills 252 gaps; owner live checks
+
+## 2026-12-01 19:19 — tester — 252 follow-up
+- Did: 8 more tests (merchants-calc Arabic and ties; Merchants screen states, AR, tap; unknown merchant; merge dataChanged)
+- Result: node --test web/tests/ 249 pass, 0 fail
+- Next: verifier
+
+## 2026-12-01 19:40 — main — 254 verify
+- Did: 252 test gaps closed (249 pass); owner skipped browser check.
+- Result: partial; visual checks and 247 owner items open.
+- Next: owner runs rls_check/views_check, accepts merge_merchants advisor WARN; commit.

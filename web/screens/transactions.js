@@ -6,17 +6,17 @@ import { money, dayLabel, cairoMonth, prevMonth, monthLabel } from '../format.js
 import { chipOf, monthPicker, pageHeader, moneyNode, dialogShell, dialogFooter, openDialog, stateLoading, stateEmpty, stateError } from '../ui.js';
 import { txRow, EXPENSE } from '../tx-row.js';
 import { combobox } from '../combobox.js';
-import { load, category, tag, name, latestBankSms } from '../data.js';
+import { load, category, tag, name, merchantName, latestBankSms } from '../data.js';
 
 const T = {
-  en: { title: 'Transactions', filters: 'Filters', done: 'Done', clear_all: 'Clear all', search_c: 'Search', active: 'Active filters', search: 'Search merchant or note', show: 'Show', cat: 'Category', acct: 'Account', tag: 'Tag',
+  en: { title: 'Transactions', filters: 'Filters', done: 'Done', clear_all: 'Clear all', search_c: 'Search', active: 'Active filters', search: 'Search merchant or note', show: 'Show', cat: 'Category', acct: 'Account', tag: 'Tag', merchant: 'Merchant', rm_filter: 'Remove filter: {m}', back_m: 'Back to Merchants', m_sum_one: '{n} transaction', m_sum_other: '{n} transactions', all_months: 'All months. A merchant filter shows every month. Remove it to pick a month.',
     all: 'All activity', exp: 'Expenses', cash: 'Cash expenses', usd: 'Dollar charges', pend: 'Waiting for a rate', mov: 'Money moving', edited: 'Edited', hidden: 'Hidden', no_hidden: 'Nothing is hidden', no_hidden_b: 'Transactions you hide appear here, so you can unhide them.',
     all_cats: 'All categories', all_acc: 'All accounts', all_tags: 'All tags', no_tag: 'No tag', off: 'Disabled',
     n_shown: '{n} shown', tag_sum: 'Expenses shown: {a}', more: 'Load more', loading_more: 'Loading',
     empty: 'No transactions in {m}', empty_b: 'Add a transaction to get started.', add: 'Add transaction',
     none: 'No matching transactions', none_b: 'Try different filters.',
   },
-  ar: { title: 'المعاملات', filters: 'المرشحات', done: 'تم', clear_all: 'مسح الكل', search_c: 'بحث', active: 'المرشحات النشطة', search: 'ابحث في التاجر أو الملاحظة', show: 'عرض', cat: 'التصنيف', acct: 'الحساب', tag: 'الوسم',
+  ar: { title: 'المعاملات', filters: 'المرشحات', done: 'تم', clear_all: 'مسح الكل', search_c: 'بحث', active: 'المرشحات النشطة', search: 'ابحث في التاجر أو الملاحظة', show: 'عرض', cat: 'التصنيف', acct: 'الحساب', tag: 'الوسم', merchant: 'التاجر', rm_filter: 'إزالة المرشح: {m}', back_m: 'العودة إلى التجار', m_sum_one: 'معاملة واحدة', m_sum_two: 'معاملتان', m_sum_few: '{n} معاملات', m_sum_many: '{n} معاملة', m_sum_other: '{n} معاملة', all_months: 'كل الشهور. مرشح التاجر يعرض كل الشهور. أزله لاختيار شهر.',
     all: 'كل النشاط', exp: 'المصروفات', cash: 'مصروفات نقدية', usd: 'مشتريات بالدولار', pend: 'بانتظار السعر', mov: 'أموال منقولة', edited: 'معدّل', hidden: 'مخفية', no_hidden: 'لا شيء مخفي', no_hidden_b: 'المعاملات التي تخفيها تظهر هنا لتتمكن من إظهارها.',
     all_cats: 'كل التصنيفات', all_acc: 'كل الحسابات', all_tags: 'كل الوسوم', no_tag: 'بدون وسم', off: 'معطّل',
     n_shown: '{n} معروضة', tag_sum: 'المصروفات المعروضة: {a}', more: 'عرض المزيد', loading_more: 'جارٍ التحميل',
@@ -30,8 +30,8 @@ const PAGE = 100, SUM_PAGE = 1000, MONTHS_BACK = 24;
 const MOVING = ['atm', 'xfer_in', 'xfer_out', 'card_payment'];
 const SHOWS = ['all', 'exp', 'cash', 'usd', 'pend', 'mov', 'edited', 'hidden'];
 
-const blank = month => ({ month, q: '', show: 'all', cat: '', acct: '', tag: '' });
-const FILTER_KEYS = ['show', 'cat', 'acct', 'tag'];
+const blank = month => ({ month, q: '', show: 'all', cat: '', acct: '', tag: '', merchant: '' });
+const FILTER_KEYS = ['show', 'cat', 'acct', 'tag', 'merchant'];
 let f = null, paramsKey = null;
 addEventListener('hashchange', () => { if (!location.hash.startsWith('#transactions')) { f = null; paramsKey = null; } });
 
@@ -39,7 +39,7 @@ addEventListener('hashchange', () => { if (!location.hash.startsWith('#transacti
 const likePattern = q => `%${q.replace(/\*/g, '_').replace(/[\\%_]/g, '\\$&')}%`.replace(/[\\"]/g, '\\$&');
 
 function apply(q, f) {
-  q = q.eq('month', f.month);
+  q = f.merchant ? q.eq('merchant_id', f.merchant) : q.eq('month', f.month); // a merchant filter spans all months
   const s = f.q.trim().slice(0, 100);
   if (s) { const p = `"${likePattern(s)}"`; q = q.or(`merchant_id.ilike.${p},description.ilike.${p},note.ilike.${p}`); }
   if (f.cat) q = q.eq('category_id', f.cat);
@@ -53,7 +53,7 @@ function apply(q, f) {
   else if (f.show === 'edited') q = q.eq('edited', true);
   return q;
 }
-const isFiltered = f => !!(f.q.trim() || f.cat || f.acct || f.tag || f.show !== 'all');
+const isFiltered = f => !!(f.q.trim() || f.cat || f.acct || f.tag || f.merchant || f.show !== 'all');
 const URL_KEY = { cat: 'category', acct: 'account' }; // hash names; the others match their state key
 
 // Hidden rows are not in v_transactions; they are read from the table, all months, other filters off.
@@ -97,7 +97,7 @@ export async function render(container, params = {}) {
     paramsKey = key;
     f = blank(/^\d{4}-\d{2}$/.test(params.month) ? params.month : cur);
     if (SHOWS.includes(params.show)) f.show = params.show;
-    f.cat = params.category || ''; f.acct = params.account || ''; f.tag = params.tag || ''; f.q = (params.q || '').slice(0, 100);
+    f.cat = params.category || ''; f.acct = params.account || ''; f.tag = params.tag || ''; f.q = (params.q || '').slice(0, 100); f.merchant = (params.merchant || '').slice(0, 200);
   }
   const months = [cur]; while (months.length < MONTHS_BACK) months.unshift(prevMonth(months[0]));
   if (!months.includes(f.month)) { months.push(f.month); months.sort(); }
@@ -113,7 +113,7 @@ export async function render(container, params = {}) {
   // Filter state lives in the hash, so Back restores it. Typing replaces the entry instead of adding one per pause.
   const sync = replace => {
     const p = { ...(f.month !== cur && { month: f.month }), ...(f.show !== 'all' && { show: f.show }), ...(f.cat && { category: f.cat }),
-      ...(f.acct && { account: f.acct }), ...(f.tag && { tag: f.tag }), ...(f.q.trim() && { q: f.q.trim() }) };
+      ...(f.acct && { account: f.acct }), ...(f.tag && { tag: f.tag }), ...(f.merchant && { merchant: f.merchant }), ...(f.q.trim() && { q: f.q.trim() }) };
     const qs = new URLSearchParams(p).toString(), hash = `#transactions${qs ? `?${qs}` : ''}`;
     paramsKey = JSON.stringify(Object.fromEntries(new URLSearchParams(qs)));
     if (hash !== location.hash) history[replace ? 'replaceState' : 'pushState'](null, '', hash);
@@ -154,6 +154,7 @@ export async function render(container, params = {}) {
       const [page, spend] = await Promise.all([fetchPage(f, 0, true), f.show !== 'hidden' ? fetchSpend(f) : null]);
       if (mine !== token) return;
       rows = page.data; total = page.n ?? rows.length;
+      merchSum.textContent = f.merchant ? `${tr(`m_sum_${lang() === 'ar' ? new Intl.PluralRules('ar').select(total) : total === 1 ? 'one' : 'other'}`, { n: total })} · ${money(spend || 0, 'EGP', lang())}` : '';
       status.textContent = tr('n_shown', { n: total }) + (spend ? ` · ${tr('tag_sum', { a: money(spend, 'EGP', lang()) })}` : '');
       if (!total) {
         status.textContent = '';
@@ -173,20 +174,28 @@ export async function render(container, params = {}) {
     on: { input: e => { clearTimeout(timer); timer = setTimeout(() => change('q', e.target.value, true), 300); } } });
   const searchBox = h('div', { class: 'field search' }, search);
   const picker = monthPicker(months, f.month, m => { f.month = m; sync(); reload(); });
+  const backBtn = h('a', { class: 'btn btn-ghost back', href: '#merchants' }, ico('chev', 'pv'), tr('back_m'));
+  const merchSum = h('p', { class: 'small muted' });
+  const monthNote = h('p', { class: 'small muted', text: tr('all_months') });
   const filtersBtn = h('button', { class: 'btn btn-secondary', type: 'button', 'aria-haspopup': 'dialog', on: { click: openSheet } });
   const chipRow = h('div', { class: 'tx-chips', role: 'group', 'aria-label': tr('active') });
 
   const valueText = k => k === 'show' ? tr(f.show) : k === 'cat' ? name(category(f.cat) ?? { name: f.cat }, lang()) : k === 'tag' ? (f.tag === '_none' ? tr('no_tag') : name(tag(f.tag) ?? { name: f.tag }, lang()))
-    : k === 'acct' ? (accMap.get(f.acct)?.label || f.acct) : f.q.trim();
-  const LABEL = { show: 'show', cat: 'cat', acct: 'acct', tag: 'tag', q: 'search_c' };
+    : k === 'acct' ? (accMap.get(f.acct)?.label || f.acct) : k === 'merchant' ? merchantName(f.merchant) : f.q.trim();
+  const LABEL = { show: 'show', cat: 'cat', acct: 'acct', tag: 'tag', merchant: 'merchant', q: 'search_c' };
   const active = () => (f.show === 'hidden' ? ['show'] : [...FILTER_KEYS, 'q']).filter(k => (k === 'show' ? f.show !== 'all' : f[k] && String(f[k]).trim()));
   const paint = () => {
     const keys = active(), hidden = f.show === 'hidden', count = keys.filter(k => k !== 'q').length;
     filtersBtn.replaceChildren(ico('sliders'), tr('filters'), count > 0 && h('span', { class: 'badge', text: count }));
     chipRow.hidden = !keys.length;
-    chipRow.replaceChildren(...keys.map(k => chipOf('', null, `${tr(LABEL[k])}: ${valueText(k)}`, { onRemove: () => { change(k, k === 'show' ? 'all' : ''); filtersBtn.focus(); } })),
+    chipRow.replaceChildren(...keys.map(k => {
+      const onRemove = () => { change(k, k === 'show' ? 'all' : ''); filtersBtn.focus(); };
+      return k === 'merchant' ? chipOf('', 'store', valueText(k), { onRemove, removeLabel: tr('rm_filter', { m: valueText(k) }) })
+        : chipOf('', null, `${tr(LABEL[k])}: ${valueText(k)}`, { onRemove });
+    }),
       h('button', { class: 'btn btn-ghost', type: 'button', text: tr('clear_all'), on: { click: () => { clearAll(); filtersBtn.focus(); } } }));
-    for (const el of [picker, searchBox, ...sheetIdle.slice(1)]) el.hidden = hidden; // the Hidden list ignores month, search and the other filters
+    picker.hidden = hidden || !!f.merchant; monthNote.hidden = hidden || !f.merchant; backBtn.hidden = merchSum.hidden = !f.merchant;
+    for (const el of [searchBox, ...sheetIdle.slice(1)]) el.hidden = hidden; // the Hidden list ignores month, search and the other filters
   };
   function change(k, v, replace) { f[k] = v; if (k === 'q' && !v) search.value = ''; sync(replace); paint(); reload(); }
   function clearAll() { f = blank(f.month); search.value = ''; sync(); paint(); reload(); }
@@ -206,9 +215,9 @@ export async function render(container, params = {}) {
     openDialog(dlg);
   }
 
-  container.replaceChildren(pageHeader({ title: tr('title'), month: picker, updated: latest,
+  container.replaceChildren(backBtn, pageHeader({ title: tr('title'), month: picker, updated: latest,
     actions: h('button', { class: 'btn btn-secondary', type: 'button', on: { click: openAdd } }, ico('plus'), tr('add')) }),
-    h('div', { class: 'tx-bar', role: 'search' }, searchBox, filtersBtn), chipRow, status, list);
+    merchSum, h('div', { class: 'tx-bar', role: 'search' }, searchBox, filtersBtn), chipRow, monthNote, status, list);
   paint();
   reload();
 }

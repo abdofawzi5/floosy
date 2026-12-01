@@ -54,7 +54,7 @@ globalThis.innerWidth=1200; globalThis.innerHeight=800;
 
 const ROWS = {
   categories: [{ id: 'food', name: 'Food', name_ar: 'طعام', type: 'expense', color: 1, icon: 'food' }], tags: [], accounts: [{ id: 'a1', label: 'Card' }],
-  settings: { default_currency: 'EGP', features: { checkin: true } }, v_month_rates: [{ month: '2026-11', egp_per_usd: 50, estimated: false, rate_month: '2026-11' }, { month: '2026-10', egp_per_usd: 49, estimated: true, rate_month: '2026-09' }, { month: '2026-09', egp_per_usd: null, estimated: false, rate_month: null }], merchants: [{ id: 'SHOP X', display_name: 'Shop' }],
+  settings: { default_currency: 'EGP', features: { checkin: true } }, v_month_rates: [{ month: '2026-11', egp_per_usd: 50, estimated: false, rate_month: '2026-11' }, { month: '2026-10', egp_per_usd: 49, estimated: true, rate_month: '2026-09' }, { month: '2026-09', egp_per_usd: null, estimated: false, rate_month: null }], merchants: [{ id: 'SHOP X', display_name: 'Shop' }], v_merchants: [{ id: 'SHOP X', display_name: 'Shop', category_id: 'food', logo_data: null, tx_count: 3, spent_egp: 250, last_seen: '2026-11-03' }, { id: 'GONE Y', display_name: null, category_id: 'uncategorised', logo_data: null, tx_count: 0, spent_egp: 0, last_seen: null }],
   v_monthly_totals: [{ month: '2026-11', tx_count: 3, spent_egp: 300, card_egp: 300, fees_egp: 12, fee_count: 2 }],
   v_spending: [{ occurred_at: '2026-11-03T10:00:00Z', spend_amount: 100, currency: 'EGP', category_id: 'food' }],
   v_monthly_summary: [],
@@ -477,4 +477,246 @@ test('charges dialog 244: currency filter only when a currency is given', async 
     const shared = await run({ currency: 'EGP', shared: true, amount: 7 });
     assert.ok(shared.some(c => c[1] === 'amount' && c[2] === 7) && shared.some(c => c[1] === 'currency'));
   } finally { db.from = orig; }
+});
+
+// ---- 252: Merchants screen category revert, merge dialog, Transactions merchant filter (made-up merchants) ----
+const MM = [
+  { id: 'ALPHA SHOP', display_name: 'Alpha Shop', category_id: 'food', logo_data: null, tx_count: 3, spent_egp: 250, last_seen: '2026-11-03' },
+  { id: 'BETA CAFE', display_name: 'Beta Cafe', category_id: 'food', logo_data: null, tx_count: 2, spent_egp: 90, last_seen: '2026-11-02' },
+  { id: 'GAMMA MART', display_name: null, category_id: 'uncategorised', logo_data: null, tx_count: 1, spent_egp: 10, last_seen: '2026-10-02' },
+];
+const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
+const chain = res => { const q = new Proxy({}, { get: (_, k) => (k === 'then' ? (ok, bad) => Promise.resolve(res).then(ok, bad) : () => q) }); return q; };
+// Run fn with db.from/db.rpc stubbed; script(table) may return a result to override, or undefined for the default rows.
+async function stubbed(script, fn) {
+  const from = db.from, rpc = db.rpc, calls = [], rpcs = [];
+  db.from = t => script?.(t, calls) ?? from(t);
+  db.rpc = (name, args) => { rpcs.push([name, args]); return Promise.resolve(script?.rpc?.(name, args) ?? { data: { moved_tx: 3 }, error: null }); };
+  try { return await fn({ calls, rpcs }); } finally { db.from = from; db.rpc = rpc; }
+}
+const realFrom = db.from; // merchants reads keep the default rows; only update() is replaced
+const withUpdate = update => new Proxy(realFrom('merchants'), { get: (q, k) => (k === 'update' ? update : q[k]) });
+async function mountMerchants() {
+  const d = mkDlg(), box = new El('main'), toastEl = new El('div'); toastEl.id = 'toast'; body.append(toastEl);
+  const { render } = await import('../screens/merchants.js');
+  await render(box, {}); await tick();
+  return { d, box, toastEl };
+}
+const byText = (root, text, tag = 'BUTTON') => [...root.walk()].find(e => e.tagName === tag && e.textContent.startsWith(text));
+const pickOption = async (cb, text) => { press(cb.querySelector('.cb-trigger')); const o = [...cb.walk()].find(e => e.classList.contains('cb-opt') && e.textContent.startsWith(text)); assert.ok(o, `option ${text}`); press(o); await tick(); };
+const cbOf = box => [...box.walk()].find(e => e.classList.contains('cb') && e.querySelector('.cb-label')?.textContent === 'Category of Alpha Shop');
+
+test('merchants: failed category save reverts the picker and toasts, nothing else changes', async () => {
+  await withRows({ v_merchants: MM }, async () => {
+    const wrote = [];
+    await stubbed(t => t === 'merchants' ? withUpdate(v => (wrote.push(v), chain({ data: null, error: { message: 'denied' } }))) : undefined, async () => {
+      const { box, toastEl } = await mountMerchants();
+      const cb = cbOf(box);
+      assert.ok(cb, 'category combobox of the first row');
+      assert.equal(cb.querySelector('.cb-val').textContent, 'Food');
+      await pickOption(cb, 'No category');
+      assert.deepEqual(wrote, [{ category_id: 'uncategorised' }]);
+      assert.equal(cb.value, 'food', 'value reverted');
+      assert.equal(cb.querySelector('.cb-val').textContent, 'Food', 'trigger shows the old category again');
+      assert.ok(toastEl.textContent.includes('Couldn’t save'), toastEl.textContent);
+    });
+  });
+});
+
+test('merchants: successful category save keeps the new value and toasts the name', async () => {
+  await withRows({ v_merchants: MM }, async () => {
+    await stubbed(t => t === 'merchants' ? withUpdate(() => chain({ data: null, error: null })) : undefined, async () => {
+      const { box, toastEl } = await mountMerchants();
+      const cb = cbOf(box);
+      await pickOption(cb, 'No category');
+      assert.equal(cb.value, 'uncategorised'); assert.ok(toastEl.textContent.includes('Alpha Shop'), toastEl.textContent);
+    });
+  });
+});
+
+// Opens the merge dialog from the Merchants screen with the Alpha row as the start merchant.
+async function openMerge() {
+  const m = await mountMerchants();
+  press([...m.box.walk()].find(e => e.attrs['aria-label'] === 'Merge Alpha Shop with other merchants'));
+  return m;
+}
+const addMerchant = async (d, name) => pickOption(d.querySelectorAll('.cb')[0], name);
+const SUBS_OK = t => (t === 'subscription_links' ? chain({ data: [], error: null }) : undefined);
+
+test('merge dialog: one merchant blocks Review, shows the hint, never reads links', async () => {
+  await withRows({ v_merchants: MM }, async () => {
+    let linkReads = 0;
+    await stubbed(t => { if (t === 'subscription_links') linkReads++; return SUBS_OK(t); }, async ({ rpcs }) => {
+      const { d } = await openMerge();
+      assert.equal(d.open, true);
+      const next = byText(d, 'Review merge');
+      assert.equal(next.getAttribute('aria-disabled'), 'true');
+      assert.ok(d.textContent.includes('Choose at least 2 merchants to merge.'));
+      press(next); await tick();
+      assert.equal(linkReads, 0); assert.equal(rpcs.length, 0); assert.ok(d.textContent.includes('Merge merchants'), 'still on the choose step');
+      await addMerchant(d, 'Beta Cafe');
+      assert.equal(byText(d, 'Review merge').getAttribute('aria-disabled'), 'false');
+      assert.ok(!d.textContent.includes('Choose at least 2'));
+    });
+  });
+});
+
+test('merge dialog: confirm step warns, shows the known limit, double click makes one rpc with {keep, merge}', async () => {
+  await withRows({ v_merchants: MM }, async () => {
+    await stubbed(SUBS_OK, async ({ rpcs }) => {
+      const { d, toastEl } = await openMerge();
+      await addMerchant(d, 'Beta Cafe');
+      press(byText(d, 'Review merge')); await tick();
+      assert.ok(d.textContent.includes('This cannot be undone.'), d.textContent);
+      assert.ok(d.textContent.includes('If the bank later sends a message under an old bank name, that merchant comes back. Merge it again then.'));
+      assert.ok(d.textContent.replace(/[\u2068\u2069]/g, '').includes('into Alpha Shop?'), d.textContent.slice(0, 200));
+      const go = byText(d, 'Merge and delete'); assert.ok(go);
+      press(go); press(go); await tick();
+      assert.equal(rpcs.length, 1, 'exactly one rpc');
+      assert.deepEqual(rpcs[0], ['merge_merchants', { keep: 'ALPHA SHOP', merge: ['BETA CAFE'] }]);
+      assert.equal(d.open, false, 'success closes the dialog');
+      assert.ok(toastEl.textContent.includes('Merged'), toastEl.textContent);
+    });
+  });
+});
+
+test('merge dialog: rpc error keeps the dialog open with the banner and re-enables the button', async () => {
+  await withRows({ v_merchants: MM }, async () => {
+    const script = SUBS_OK; script.rpc = () => ({ data: null, error: { message: 'boom' } });
+    await stubbed(script, async ({ rpcs }) => {
+      const { d } = await openMerge();
+      await addMerchant(d, 'Beta Cafe'); press(byText(d, 'Review merge')); await tick();
+      const go = byText(d, 'Merge and delete'), back = byText(d, 'Back');
+      press(go); assert.equal(go.disabled, true, 'disabled while merging'); await tick();
+      assert.equal(d.open, true);
+      assert.ok(d.textContent.includes('Couldn’t merge. Nothing was changed. Try again.'), d.textContent);
+      assert.equal(go.disabled, false); assert.equal(back.disabled, false);
+      assert.equal(go.getAttribute('aria-busy'), null); assert.equal(go.getAttribute('aria-disabled'), null);
+      script.rpc = undefined; press(go); await tick();
+      assert.equal(rpcs.length, 2, 'retry allowed after an error'); assert.equal(d.open, false);
+    });
+  });
+});
+
+test('merge dialog: a thrown rpc is treated as an error too', async () => {
+  await withRows({ v_merchants: MM }, async () => {
+    await stubbed(SUBS_OK, async () => {
+      const { d } = await openMerge(); await addMerchant(d, 'Beta Cafe'); press(byText(d, 'Review merge')); await tick();
+      db.rpc = () => Promise.reject(new Error('network'));
+      press(byText(d, 'Merge and delete')); await tick();
+      assert.equal(d.open, true); assert.ok(d.textContent.includes('Couldn’t merge'));
+    });
+  });
+});
+
+test('merge dialog: a failed links read stays on the choose step with an error and a usable button', async () => {
+  await withRows({ v_merchants: MM }, async () => {
+    await stubbed(t => (t === 'subscription_links' ? chain({ data: null, error: { message: 'nope' } }) : undefined), async ({ rpcs }) => {
+      const { d } = await openMerge(); await addMerchant(d, 'Beta Cafe');
+      const next = byText(d, 'Review merge'); press(next); await tick();
+      assert.ok(d.textContent.includes('Couldn’t check subscription links. Nothing was changed. Try again.'), d.textContent);
+      assert.ok(d.textContent.includes('Merge merchants') && !d.textContent.includes('This cannot be undone.'), 'still on the choose step');
+      assert.equal(next.getAttribute('aria-disabled'), 'false'); assert.equal(rpcs.length, 0);
+    });
+  });
+});
+
+test('merge dialog: Back from confirm returns to the choose step', async () => {
+  await withRows({ v_merchants: MM }, async () => {
+    await stubbed(SUBS_OK, async () => {
+      const { d } = await openMerge(); await addMerchant(d, 'Beta Cafe'); press(byText(d, 'Review merge')); await tick();
+      press(byText(d, 'Back')); await tick();
+      assert.ok(d.textContent.includes('Merge merchants') && byText(d, 'Review merge'));
+    });
+  });
+});
+
+// Transactions merchant filter. The module keeps filter state between renders, so each case uses different params.
+async function txCalls(params, run) {
+  const from = db.from, calls = [];
+  db.from = t => { if (t !== 'v_transactions') return from(t); const q = new Proxy({}, { get: (_, k) => (k === 'then' ? (ok, bad) => Promise.resolve({ data: [], error: null, count: 0 }).then(ok, bad) : (...a) => { calls.push([k, ...a]); return q; }) }); return q; };
+  try {
+    const box = new El('main'); body.replaceChildren(box);
+    await (await import('../screens/transactions.js')).render(box, params); await tick();
+    return run(box, calls);
+  } finally { db.from = from; }
+}
+test('transactions: merchant param filters by merchant_id across months, shows chip and Back, hides month picker', async () => {
+  await txCalls({ merchant: 'SHOP X' }, (box, calls) => {
+    assert.ok(calls.some(c => c[0] === 'eq' && c[1] === 'merchant_id' && c[2] === 'SHOP X'));
+    assert.ok(!calls.some(c => c[0] === 'eq' && c[1] === 'month'), 'no month filter');
+    const chip = [...box.querySelectorAll('.chip')].find(c => c.textContent.includes('Shop'));
+    assert.ok(chip, 'merchant chip'); assert.ok(chip.querySelector('.chip-x'), 'chip is removable');
+    assert.equal(chip.querySelector('.chip-x').getAttribute('aria-label'), 'Remove filter: Shop');
+    const back = box.querySelectorAll('a').find(a => a.getAttribute('href') === '#merchants');
+    assert.ok(back && back.textContent.includes('Back to Merchants') && !back.hidden);
+    assert.equal(box.querySelector('.month').hidden, true, 'month picker hidden');
+    assert.ok(box.textContent.includes('All months'), 'note replaces the picker');
+  });
+});
+test('transactions: without a merchant param the month filter applies, no chip, Back and note hidden', async () => {
+  await txCalls({ q: 'zzz' }, (box, calls) => {
+    assert.ok(calls.some(c => c[0] === 'eq' && c[1] === 'month'));
+    assert.ok(!calls.some(c => c[1] === 'merchant_id' && c[0] === 'eq'));
+    assert.equal(box.querySelector('.month').hidden, false);
+    const back = box.querySelectorAll('a').find(a => a.getAttribute('href') === '#merchants');
+    assert.ok(back.hidden);
+  });
+});
+
+// ---- 252 follow-up: Merchants screen states, Arabic, row tap, dimmed empty row; unknown merchant; merge success event ----
+const rowOf = (box, label) => [...box.walk()].find(e => e.tagName === 'BUTTON' && (e.attrs['aria-label'] || '').startsWith(label));
+test('merchants: rows show name, count and amount; tap goes to the encoded merchant filter; 0-transaction row is dimmed and last', async () => {
+  await withRows({ v_merchants: [MM[2], { ...MM[0], id: 'ALPHA & SHOP' }, { id: 'EMPTY ONE', display_name: 'Empty One', category_id: 'food', logo_data: null, tx_count: 0, spent_egp: 0, last_seen: null }] }, async () => {
+    const { box } = await mountMerchants();
+    const rows = box.querySelectorAll('.mrow');
+    assert.equal(rows.length, 3);
+    assert.ok(rows[0].textContent.includes('Alpha Shop') && rows[0].textContent.includes('3 transactions') && /250/.test(rows[0].textContent), rows[0].textContent);
+    assert.ok(rows[2].classList.contains('dim') && rows[2].textContent.includes('Empty One') && rows[2].textContent.includes('No transactions yet'));
+    assert.ok(!rows[0].classList.contains('dim'));
+    press(rowOf(box, 'Show transactions of Alpha Shop'));
+    assert.equal(location.hash, '#transactions?merchant=ALPHA%20%26%20SHOP');
+    location.hash = '#overview';
+  });
+});
+test('merchants: empty state', async () => {
+  await withRows({ v_merchants: [] }, async () => {
+    const { box } = await mountMerchants();
+    assert.ok(box.textContent.includes('No merchants yet') && box.querySelectorAll('.mrow').length === 0, box.textContent);
+  });
+});
+test('merchants: error state, Try again reloads the list', async () => {
+  await withRows({ v_merchants: MM }, async () => {
+    let fail = true;
+    await stubbed(t => (t === 'v_merchants' && fail ? chain({ data: null, error: { message: 'down' } }) : undefined), async () => {
+      const { box } = await mountMerchants();
+      assert.ok(box.textContent.includes('Couldn’t load merchants'), box.textContent);
+      fail = false; press(byText(box, 'Try again')); await tick();
+      assert.equal(box.querySelectorAll('.mrow').length, 3); assert.ok(!box.textContent.includes('Couldn’t load'));
+    });
+  });
+});
+test('merchants: Arabic title, count and empty state', async () => {
+  const { setLang } = await import('../i18n.js');
+  setLang('ar');
+  try {
+    await withRows({ v_merchants: MM }, async () => {
+      const { box } = await mountMerchants();
+      assert.ok(box.textContent.includes('التجار') && box.textContent.includes('3 معاملات'), box.textContent.slice(0, 200));
+    });
+    await withRows({ v_merchants: [] }, async () => { const { box } = await mountMerchants(); assert.ok(box.textContent.includes('لا يوجد تجار بعد'), box.textContent); });
+  } finally { setLang('en'); }
+});
+test('transactions: an unknown merchant id shows the no-match state', async () => {
+  await txCalls({ merchant: 'NOPE UNKNOWN' }, box => { assert.ok(box.textContent.includes('No matching transactions'), box.textContent.slice(0, 300)); });
+});
+test('merge dialog: success dispatches floosy:data-changed once', async () => {
+  await withRows({ v_merchants: MM }, async () => {
+    await stubbed(SUBS_OK, async () => {
+      const { d } = await openMerge(); await addMerchant(d, 'Beta Cafe'); press(byText(d, 'Review merge')); await tick();
+      const ev = [], orig = globalThis.dispatchEvent; globalThis.dispatchEvent = e => { ev.push(e.type); };
+      try { press(byText(d, 'Merge and delete')); await tick(); } finally { globalThis.dispatchEvent = orig; }
+      assert.deepEqual(ev.filter(t => t === 'floosy:data-changed'), ['floosy:data-changed']);
+    });
+  });
 });
