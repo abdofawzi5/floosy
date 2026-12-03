@@ -14,7 +14,7 @@ import { cairoToday } from '../format.js';
 import { load, category, tag, isOn, categoryOptions, rowLabel, accountName, merchantName } from '../data.js';
 
 const T = {
-  en: { title: 'Transaction', cat: 'Category', auto: 'Automatic', note: 'Note (optional)', save: 'Save', cancel: 'Cancel',
+  en: { title: 'Transaction', cat: 'Category', auto: 'Automatic', cat_auto: 'Automatic ({v})', note: 'Note (optional)', save: 'Save', cancel: 'Cancel',
     saved: 'Saved.', fail: 'Couldn’t save. Nothing was changed. Try again.', load_fail: 'Couldn’t load this transaction.',
     usd: 'USD amount', rate: 'Rate', egp: 'EGP amount', src: 'Rate source', src_api: 'Online rate', src_manual: 'By hand',
     pending_h: 'Waiting for a rate. It is not in your totals yet.', rate_in: 'EGP per 1 USD', preview: 'EGP amount: {a}',
@@ -26,7 +26,7 @@ const T = {
     sugg: 'This purchase falls within “{n}” ({r}).', add: 'Add “{n}”', outside: 'Outside its dates ({r})',
     sub: 'Subscription', sub_auto: 'Automatic ({v})', sub_none: 'None', sub_not: 'Not a subscription', sub_help: 'Automatic links a charge to the only subscription of its merchant.', sub_claude: 'Set by Claude. Choose a subscription or Automatic to change it.',
     sub_new: 'Create subscription for {m}', sub_new_h: 'Opens a form with the merchant and amount filled in.', sub_made: 'Subscription {n} created and selected.' },
-  ar: { title: 'المعاملة', cat: 'التصنيف', auto: 'تلقائي', note: 'ملاحظة (اختياري)', save: 'حفظ', cancel: 'إلغاء',
+  ar: { title: 'المعاملة', cat: 'التصنيف', auto: 'تلقائي', cat_auto: 'تلقائي ({v})', note: 'ملاحظة (اختياري)', save: 'حفظ', cancel: 'إلغاء',
     saved: 'تم الحفظ.', fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.', load_fail: 'تعذّر تحميل هذه المعاملة.',
     usd: 'المبلغ بالدولار', rate: 'السعر', egp: 'المبلغ بالجنيه', src: 'مصدر السعر', src_api: 'سعر إلكتروني', src_manual: 'يدوي',
     pending_h: 'بانتظار سعر. لم تُحتسب في الإجماليات بعد.', rate_in: 'جنيه لكل 1 دولار', preview: 'المبلغ بالجنيه: {a}',
@@ -82,8 +82,11 @@ export async function open(id, keep = {}) {
   let cat = null;
   if (!manual) {
     const cur = row.category_override;
+    // Automatic shows the category it resolves to; fall back to plain Automatic if unknown.
+    const eff = !cur && category(row.category_id), effName = eff && ((l === 'ar' && eff.name_ar) || eff.name);
+    const autoLabel = effName ? tr('cat_auto', { v: effName }) : tr('auto');
     cat = combobox({ label: tr('cat'), value: keep.cat ?? (cur || ''), searchMin: 0,
-      options: [{ value: '', label: tr('auto'), labelAr: tr('auto') },
+      options: [{ value: '', label: autoLabel, labelAr: autoLabel },
         ...categoryOptions(cur, ![...SPEND_KINDS, 'declined'].includes(row.kind))] });
     fields.push(h('div', { class: 'field' }, cat));
     fields.push(h('div', { class: 'field' }, h('label', { for: 'd-note', text: tr('note') }), null));

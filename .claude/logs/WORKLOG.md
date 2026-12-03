@@ -2233,3 +2233,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: re-checked 294.3 and 295.2 cycle prefill (subscription-link.js L86-90, test L154-174); reran node --test web/tests/ (314 pass); confirmed no change under supabase/ or mac-sync/, nothing staged, no innerHTML/inline style added.
 - Result: PASS overall. Status set to done. Browser not run; post-save/cancel checked by code only.
 - Next: main session commits and pushes to main.
+
+## 2026-12-03 20:10 — executor — web-txn-category-auto-label
+- Did: Automatic option in transaction dialog category dropdown now shows effective category name (cat_auto T key) when no override is set; falls back to plain Automatic.
+- Result: web/dialogs/transaction-detail.js edited; node --test web/tests/ 314 pass. Not committed.
+- Next: verifier to check acceptance criteria in browser; commit by main session.
