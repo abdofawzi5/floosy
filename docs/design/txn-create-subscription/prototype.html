@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'">
+<title>Floosy: Create subscription from a transaction (task 293)</title>
+<link rel="stylesheet" href="../../../web/tokens.css">
+<link rel="stylesheet" href="prototype.css">
+<script defer src="prototype.js"></script>
+</head>
+<body>
+<div class="proto" role="region" aria-label="Prototype controls (not part of the app)">
+  <b>PROTOTYPE</b>
+  <label>Case <select id="p-case">
+    <option value="det">Merchant has a detected subscription, 0 links</option>
+    <option value="none">Merchant has no detected subscription, 0 links</option>
+    <option value="one">Merchant already has 1 link (shortcut hidden)</option>
+    <option value="long">Long merchant name, 0 links</option>
+    <option value="manual">Manual transaction (no Subscription field)</option>
+    <option value="fee">Kind is fee (no Subscription field)</option></select></label>
+  <label>Language <select id="p-lang"><option value="en">English</option><option value="ar">العربية</option></select></label>
+  <label>Theme <select id="p-theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <button type="button" id="p-open">Open transaction</button>
+  <p class="proto-note" id="p-note"></p>
+</div>
+<main id="app"><h1 id="h1"></h1><p class="muted" id="lead"></p></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+</body>
+</html>

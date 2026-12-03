@@ -2168,3 +2168,68 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: added `after` option to field() in web/ui.js (renders after err); subscription-link.js text() forwards `after`; Name passes Find app block via `after` instead of `extra`.
 - Result: Name error now shows under the input, before Find app button, privacy hint, panel, live. node --test web/tests/: 292 pass. Not committed.
 - Next: browser check of the Name field error order; commit when the user asks.
+
+## 2026-12-03 17:22 — main — card repayment category in transaction dropdown
+- Did: categoryOptions(keepId, all) lists transfer/income/cash categories; transaction-detail passes all for non-spend kinds.
+- Result: web tests pass; not checked in browser (needs sign-in).
+- Next: none.
+
+## 2026-12-03 18:08 — main — stray null/undefined/false text
+- Did: kids() in dom.js filters falsy children; 8 native append/replaceChildren sites use it (transaction dialog, Filters button, toast, review, accounts, trend chart, category preview).
+- Result: web tests 294 pass.
+- Next: none.
+
+## 2026-12-03 18:12 — planner — txn create-subscription shortcut
+- Did: tasks 293-296 (design, build, test, verify)
+- Result: no schema change expected
+- Next: owner approves 293
+
+## 2026-12-03 18:14 — designer — 293 design txn-create-subscription
+- Did: DESIGN.md + clickable prototype in docs/design/txn-create-subscription/. Chose a ghost button under the Subscription dropdown (not a combobox action option).
+- Result: awaiting owner approval; 294 must not start before.
+- Next: owner reviews prototype.html, answers 2 open questions in DESIGN.md.
+
+## 2026-12-03 18:16 — main — 293 design approval
+- Did: owner approved design (b), keep unsaved edits, link applies on transaction Save.
+- Result: 294 unblocked.
+- Next: executor 294.
+
+## 2026-12-03 18:17 — executor — 294 web txn create subscription
+- Did: shortcut button in transaction dialog; link dialog options merchantId/currency/fromTxn/onClose; rebuild dialog keeping edits
+- Result: 294 node tests pass; not browser-tested
+- Next: tester 295
+
+## 2026-12-03 18:20 — tester — 295 test txn create subscription
+- Did: added web/tests/txn-create-subscription.test.mjs (19 tests: visibility rule, EN/AR label, detected and merchant-only prefill) using the brand-search DOM and db stubs; no production code changed.
+- Result: node --test web/tests/ 313 pass, 0 fail. Finding: detected row cycle not carried into the cycle control (starts on "Use the detected cycle"); criterion wording says cycle comes from the row.
+- Next: manager decides on the cycle finding; verifier checks 294 criteria; commit only after verify. Graphify update not run (test-only edit).
+
+## 2026-12-03 18:21 — reviewer — 294 web txn create subscription
+- Did: reviewed diff, design, tests
+- Result: Approved, 4 nits, no critical/important
+- Next: verifier
+
+## 2026-12-03 18:21 — executor — 294 review nits
+- Did: disable button during await, handle subscriptions query error, fromTxn dialog title
+- Result: node tests run
+- Next: re-review
+
+## 2026-12-03 18:23 — verifier — 296 verify txn-create-subscription
+- Did: checked 294 and 295 criteria against uncommitted diff; ran node --test web/tests/ (313 pass); confirmed no supabase/ change, no innerHTML/inline style added, mac-sync sensitive files untracked and unstaged.
+- Result: FAIL. Cycle not taken from detected subscription row (subscription-link.js L86-90; design "Detected" option). All other criteria PASS by code and test evidence; browser not run.
+- Next: owner waives or executor shows detected cycle; re-verify 294 at opus per routing; then commit.
+
+## 2026-12-03 18:29 — executor — 294 detected cycle label
+- Did: c_det_x label with translated detected cycle in link dialog
+- Result: node tests run
+- Next: re-verify
+
+## 2026-12-03 18:30 — tester — 295 test txn create subscription (cycle label update)
+- Did: prefill test now asserts "Use the detected cycle (Monthly)" pressed with value ""; added fallback test (no known cycle shows the plain label). Test file only.
+- Result: node --test web/tests/ 314 pass, 0 fail (txn-create-subscription.test.mjs 20/20).
+- Next: verifier checks 294 and 295 criteria; commit only after verify.
+
+## 2026-12-03 18:31 — verifier — 296 verify txn-create-subscription (re-verify)
+- Did: re-checked 294.3 and 295.2 cycle prefill (subscription-link.js L86-90, test L154-174); reran node --test web/tests/ (314 pass); confirmed no change under supabase/ or mac-sync/, nothing staged, no innerHTML/inline style added.
+- Result: PASS overall. Status set to done. Browser not run; post-save/cancel checked by code only.
+- Next: main session commits and pushes to main.
