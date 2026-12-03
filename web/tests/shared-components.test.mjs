@@ -119,3 +119,13 @@ test('ask-one checkDomain trims, lowercases and rejects bad values', async () =>
   assert.equal(checkDomain('').value, '');
   for (const bad of ['https://example.com', 'a b.com', 'example', 'x.com/path', `${'a'.repeat(250)}.com`]) assert.ok(checkDomain(bad).error, bad);
 });
+
+test('toast without an action prints no stray "false" or "undefined" text', () => {
+  ui.toast('Saved');
+  assert.ok(!toastEl.kids.some(k => k === false || k == null), 'only real nodes are inserted');
+});
+
+test('kids() drops null, undefined and false but keeps 0 and text', async () => {
+  const { kids } = await import('../dom.js');
+  assert.deepEqual(kids('a', null, [undefined, false, 0], 'b'), ['a', 0, 'b']);
+});

@@ -1,5 +1,5 @@
 // Shared controls. Data goes in only as text nodes (dom.js h()). Colour goes through style.setProperty (CSP blocks style=).
-import { h, ico } from './dom.js';
+import { h, ico, kids } from './dom.js';
 import { lang, t } from './i18n.js';
 import { palVar } from './data.js';
 import { money, rate, monthLabel, date } from './format.js';
@@ -37,8 +37,8 @@ export function toast(msg, { action } = {}) {
     for (const ev of ['mouseenter', 'focusin']) el.addEventListener(ev, () => clearTimeout(toastTimer));
     for (const ev of ['mouseleave', 'focusout']) el.addEventListener(ev, () => el.classList.contains('show') && arm());
   }
-  el.replaceChildren(ico('check'), h('span', { text: msg }),
-    action && h('button', { class: 'btn btn-ghost', type: 'button', text: action.label, on: { click: () => { toastHide(el); action.onClick(); } } }));
+  el.replaceChildren(...kids(ico('check'), h('span', { text: msg }),
+    action && h('button', { class: 'btn btn-ghost', type: 'button', text: action.label, on: { click: () => { toastHide(el); action.onClick(); } } })));
   el.classList.add('show');
   arm();
 }

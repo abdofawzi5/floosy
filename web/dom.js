@@ -2,7 +2,7 @@
 const SVG = 'http://www.w3.org/2000/svg';
 
 // h('button', { class: 'btn', type: 'button', on: { click: fn } }, 'label', childNode)
-export function h(tag, props = {}, ...kids) {
+export function h(tag, props = {}, ...k) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (v == null || v === false) continue;
@@ -10,9 +10,12 @@ export function h(tag, props = {}, ...kids) {
     else if (k === 'text') el.textContent = v;
     else el.setAttribute(k === 'class' ? 'class' : k, v === true ? '' : v);
   }
-  el.append(...kids.flat().filter(k => k != null && k !== false));
+  el.append(...kids(...k));
   return el;
 }
+
+// Children without null, undefined or false (native append/replaceChildren would print them as text).
+export const kids = (...k) => k.flat().filter(x => x != null && x !== false);
 
 // Icon from the sprite in index.html (symbol id "i-<name>").
 export function ico(name, cls = '') {

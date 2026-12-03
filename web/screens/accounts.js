@@ -1,5 +1,5 @@
 // Accounts: one v_accounts query. A row body opens that account's transactions; the pencil opens the edit dialog (name + tags), never nested in the body.
-import { h, ico } from '../dom.js';
+import { h, ico, kids } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date } from '../format.js';
@@ -55,7 +55,7 @@ export async function render(container) {
     rows = sortAccounts(r.data, accountName);
   } catch { return stateError(body, { title: tr('err'), body: tr('err_b'), onRetry: () => render(container) }); }
   // Saving fires floosy:data-changed, which re-renders this screen: no onDone refresh needed.
-  body.replaceChildren(h('p', { class: 'small muted', text: `${rows.length === 1 ? tr('count1') : tr('count', { n: rows.length })}. ${tr('hint')}` }),
+  body.replaceChildren(...kids(h('p', { class: 'small muted', text: `${rows.length === 1 ? tr('count1') : tr('count', { n: rows.length })}. ${tr('hint')}` }),
     rows.length === 1 && rows[0].id === 'cash' && notice({ kind: 'info', body: tr('cashonly') }),
-    h('div', { class: 'card lrows' }, ...rows.map(row)));
+    h('div', { class: 'card lrows' }, ...rows.map(row))));
 }

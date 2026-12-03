@@ -1,5 +1,5 @@
 // Transactions: server-side filters and paging on v_transactions. Filter state survives re-renders until the URL params change.
-import { h, ico } from '../dom.js';
+import { h, ico, kids } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, dayLabel, cairoMonth, prevMonth, monthLabel } from '../format.js';
@@ -189,7 +189,7 @@ export async function render(container, params = {}) {
   const active = () => (f.show === 'hidden' ? ['show'] : [...FILTER_KEYS, 'q']).filter(k => (k === 'show' ? f.show !== 'all' : f[k] && String(f[k]).trim()));
   const paint = () => {
     const keys = active(), hidden = f.show === 'hidden', count = keys.filter(k => k !== 'q').length;
-    filtersBtn.replaceChildren(ico('sliders'), tr('filters'), count > 0 && h('span', { class: 'badge', text: count }));
+    filtersBtn.replaceChildren(...kids(ico('sliders'), tr('filters'), count > 0 && h('span', { class: 'badge', text: count })));
     chipRow.hidden = !keys.length;
     chipRow.replaceChildren(...keys.map(k => {
       const onRemove = () => { change(k, k === 'show' ? 'all' : ''); filtersBtn.focus(); };

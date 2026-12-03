@@ -1,5 +1,5 @@
 // Review: sort uncategorised merchants (v_review) one compact row at a time, in bulk, or by making a rule.
-import { h, ico } from '../dom.js';
+import { h, ico, kids } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date } from '../format.js';
@@ -187,7 +187,7 @@ export async function render(container) {
       h('button', { class: 'btn btn-ghost', type: 'button', 'data-case': 'A', text: tr('ask'), on: { click: () => askFrom(walk([...items], 0), 'A') } })),
       h('ul', { class: 'list' }, ...items.map(row)));
     list.classList.add('rv-list');
-    body.replaceChildren(h('p', { class: 'muted rv-sub', text: tr('sub') }), sel.size ? bulkBar() : null, list, ...extra);
+    body.replaceChildren(...kids(h('p', { class: 'muted rv-sub', text: tr('sub') }), sel.size && bulkBar(), list, ...extra));
     if (keepFocus) body.querySelector(`#${keepFocus}`)?.focus();
   }
   draw();

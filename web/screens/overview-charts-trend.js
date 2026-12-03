@@ -1,5 +1,5 @@
 // Overview charts 1 and 2: spending vs pace, last 6 months. Inline SVG drawn at the real pixel width, no libraries.
-import { h, ico } from '../dom.js';
+import { h, ico, kids } from '../dom.js';
 import { t } from '../i18n.js';
 import { money, monthLabel } from '../format.js';
 import { bidi, card as uiCard, dataTable } from '../ui.js';
@@ -66,7 +66,7 @@ function switchable(title, build) {
   function draw() {
     const { sub, nodes } = build(tbl);
     btn.textContent = tr(tbl ? 'chart' : 'table');
-    body.replaceChildren(sub && h('p', { class: 'small muted', text: sub }), ...nodes);
+    body.replaceChildren(...kids(sub && h('p', { class: 'small muted', text: sub }), ...nodes));
   }
   draw();
   return sec;

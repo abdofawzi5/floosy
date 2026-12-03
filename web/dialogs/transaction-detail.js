@@ -1,5 +1,5 @@
 // Detail dialog for one transaction in the shared #dlg. open(id): category, note, set a missing USD rate, tags; manual rows get Edit/Delete.
-import { h, ico } from '../dom.js';
+import { h, ico, kids } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, rate as fmtRate, date } from '../format.js';
@@ -140,11 +140,11 @@ export async function open(id) {
       const opts = { inherited: true, fromCategory: !acc || catTags.has(g.id) ? cn : '', fromAccount: acc };
       return h('span', { class: 'tgl-i' }, tagChip(g, opts), h('span', { class: 'muted', text: ` ${tagFromText(opts.fromCategory, opts.fromAccount)}` }));
     });
-    tagBox.replaceChildren(h('h3', { text: tr('tags') }), h('p', { class: 'muted', text: tr('tags_help') }),
+    tagBox.replaceChildren(...kids(h('h3', { text: tr('tags') }), h('p', { class: 'muted', text: tr('tags_help') }),
       sugg && h('div', { class: 'notice info tg-sugg', role: 'status' }, ico('calendar'), h('div', { class: 'grow' }, tr('sugg', { n: tagName(sugg[0]), r: rng(sugg[1]) }),
         h('div', null, h('button', { class: 'btn btn-secondary', type: 'button', text: tr('add', { n: tagName(sugg[0]) }), on: { click: () => toggle(sugg[0], false) } })))),
       btns,
-      inhChips.length > 0 && h('div', { class: 'stack' }, h('h3', { text: tr('from_cat') }), h('div', { class: 'chips' }, ...inhChips)));
+      inhChips.length > 0 && h('div', { class: 'stack' }, h('h3', { text: tr('from_cat') }), h('div', { class: 'chips' }, ...inhChips))));
   };
   async function toggle(g, on) {
     tagBox.querySelectorAll('.tgl').forEach(b => { b.disabled = true; });
@@ -191,11 +191,11 @@ export async function open(id) {
     manual && h('div', {}, chip.manual()),
     row.edited && h('div', {}, chip.edited()),
     manual && categoryChip(category(row.category_id), l));
-  form.append(...fields, usdNode, status,
+  form.append(...kids(...fields, usdNode, status,
     dialogFooter(dlg(), manual
       ? { lead: h('button', { class: 'btn btn-danger', type: 'button', on: { click: async () => { const e = await deleteWithUndo(id, { done: tr('deleted', { a: money(Number(row.amount), row.currency, l) }), fail: tr('fail_del') }); if (e) status.replaceChildren(errorBanner(e)); } } }, ico('trash'), tr('delete')),
         primary: h('button', { class: 'btn btn-primary', type: 'button', on: { click: () => import('./manual-transaction.js').then(m => m.open({ id })) } }, ico('edit'), tr('edit')) }
-      : { lead: h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => import('./manual-transaction.js').then(m => m.open({ id })) } }, ico('edit'), tr('edit')), primary: save }));
+      : { lead: h('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => import('./manual-transaction.js').then(m => m.open({ id })) } }, ico('edit'), tr('edit')), primary: save })));
   paintTags();
   // Worth it?: spending rows only, flag worth_it. Saves at once; a failed save puts the old value back.
   const worthBox = isOn('worth_it') && SPEND_KINDS.includes(row.kind) ? h('div', { class: 'stack' }, h('h3', { text: tr('worth') }),

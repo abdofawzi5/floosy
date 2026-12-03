@@ -1,5 +1,5 @@
 // Settings > Categories tab: add, edit, enable/disable, tag a category. No delete. Mounted by settings.js.
-import { h, ico } from '../dom.js';
+import { h, ico, kids } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date, cairoToday } from '../format.js';
@@ -114,8 +114,8 @@ async function openCategory(cat, links) {
   const refresh = () => {
     const { color, hex } = cf.value(), b = parseBud(bud.value);
     const nm = (lang() === 'ar' ? ar.value : en.value).trim() || '…';
-    preview.replaceChildren(colored(h('span', { class: 'cico' }, categoryIcon(icon)), color, hex), h('strong', { text: nm }),
-      b !== undefined && h('span', { class: 'small muted', id: 'c-bud-p', text: b === null ? tr('bud_none') : tr('bud_on', { a: money(b, 'EGP', lang()) }) }));
+    preview.replaceChildren(...kids(colored(h('span', { class: 'cico' }, categoryIcon(icon)), color, hex), h('strong', { text: nm }),
+      b !== undefined && h('span', { class: 'small muted', id: 'c-bud-p', text: b === null ? tr('bud_none') : tr('bud_on', { a: money(b, 'EGP', lang()) }) })));
   };
 
   const cf = colorField({ name: 'c-color', labelId: 'c-color-l', color: color0, hex: cat?.color_hex, others });
