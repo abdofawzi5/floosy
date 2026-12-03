@@ -81,7 +81,7 @@ export async function open(id) {
     const cur = row.category_override;
     cat = combobox({ label: tr('cat'), value: cur || '', searchMin: 0,
       options: [{ value: '', label: tr('auto'), labelAr: tr('auto') },
-        ...categoryOptions(cur)] });
+        ...categoryOptions(cur, ![...SPEND_KINDS, 'declined'].includes(row.kind))] });
     fields.push(h('div', { class: 'field' }, cat));
     fields.push(h('div', { class: 'field' }, h('label', { for: 'd-note', text: tr('note') }), null));
   }

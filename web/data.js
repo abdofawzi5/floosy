@@ -57,8 +57,9 @@ export const userCategories = () =>
   (cache?.categories ?? []).filter(c => (c.type === 'expense' || c.type === 'installment') && c.id !== 'uncategorised');
 
 // The one category-to-combobox-option mapping. keepId stays listed even when disabled.
-export const categoryOptions = keepId =>
-  pickable(userCategories(), keepId).map(c => ({ value: c.id, label: c.name, labelAr: c.name_ar || c.name, icon: c.icon, color: c.color, colorHex: c.color_hex }));
+// all: also list transfer, income and cash categories (for flow rows such as a transfer or card payment).
+export const categoryOptions = (keepId, all = false) =>
+  pickable(all ? (cache?.categories ?? []).filter(c => c.id !== 'uncategorised') : userCategories(), keepId).map(c => ({ value: c.id, label: c.name, labelAr: c.name_ar || c.name, icon: c.icon, color: c.color, colorHex: c.color_hex }));
 
 export const defaultCurrency = () => cache?.settings?.default_currency ?? 'EGP';
 export const monthRate = month => cache?.rates.find(r => r.month === month);
