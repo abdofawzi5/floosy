@@ -10,6 +10,8 @@ import { open as openCharges } from '../dialogs/subscription-charges.js';
 import { open as ask } from '../dialogs/ask-one.js';
 import { open as openLink } from '../dialogs/subscription-link.js';
 import { missing, badgeCount } from './review-missing-calc.js';
+import { amountSuggestions } from './sub-amount-suggest-calc.js';
+import { suggestCard } from './sub-amount-suggest.js';
 
 const T = {
   en: { chg_x: 'Show charges of {n}', ask: 'Ask one by one', save_dom: 'Save website', empty_dom: 'Enter the website, or Skip.', saved: 'Saved', done: 'All done in this group.', of: '{i} of {n}',
@@ -42,7 +44,27 @@ export async function loadMissing() {
   [rv, sb, lk, rt, fx, ln].forEach(must);
   const have = new Set(fx.data.map(x => String(x.month).slice(0, 7)));
   const ratePending = rt.data.filter(x => x.rate_pending && !have.has(cairoMonth(x.occurred_at)));
-  return { review: rv.data, groups: missing({ review: rv.data, subs: sb.data, links: lk.data, ratePending, linked: ln.data }) };
+  const groups = missing({ review: rv.data, subs: sb.data, links: lk.data, ratePending, linked: ln.data });
+  const sugg = await loadSuggestions(lk.data);
+  const at = groups.findIndex(g => g.case > 'D'); // H goes after D, before E F G
+  if (sugg.length) groups.splice(at < 0 ? groups.length : at, 0, { case: 'H', items: sugg });
+  return { review: rv.data, groups };
+}
+// Same-price suggestions (card H): auto-linked-nothing charges of merchants that have 2+ links. No request when there are none.
+const PAGE = 1000;
+async function loadSuggestions(links) {
+  const count = new Map();
+  for (const l of links) count.set(l.merchant_id, (count.get(l.merchant_id) || 0) + 1);
+  const ids = [...count].filter(([, n]) => n > 1).map(([m]) => m);
+  if (!ids.length) return [];
+  const rows = [];
+  for (let from = 0; ; from += PAGE) { // page past the PostgREST row cap; order by id keeps pages stable
+    const r = await db.from('v_transactions').select('id,merchant_id,occurred_at,currency,amount,kind,subscription_link_id,subscription_link_source')
+      .eq('subscription_link_source', 'auto').is('subscription_link_id', null).in('kind', ['charge', 'refund', 'declined']).in('merchant_id', ids).order('id').range(from, from + PAGE - 1);
+    must(r); rows.push(...r.data);
+    if (r.data.length < PAGE) break;
+  }
+  return amountSuggestions(links, rows).map(s => ({ ...s, linkCount: count.get(s.link.merchant_id) }));
 }
 export { badgeCount };
 
@@ -91,6 +113,7 @@ function walk(kind, items, k) {
 
 // Cards for every group except A, in the approved order.
 export const missingCards = groups => groups.filter(g => g.case !== 'A').map(({ case: kind, items }) => {
+  if (kind === 'H') return suggestCard(items);
   const c = CASES[kind], at = k => () => askFrom(walk(kind, items, k), kind);
   return card({ title: tr(`t_${kind}`), action: h('span', { class: 'row' }, h('span', { class: 'chip', text: items.length }),
     h('button', { class: 'btn btn-ghost', type: 'button', 'data-case': kind, text: tr('ask'), on: { click: at(0) } })) },

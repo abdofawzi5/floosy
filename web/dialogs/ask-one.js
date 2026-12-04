@@ -22,7 +22,7 @@ export function checkDomain(raw) {
 }
 
 // cfg: { question, hint?, progress?, saveLabel?, control: 'category'|'domain'|'yesno'|'choice'|'number', value, options,
-//   label? (field label), suggest? { line, use, value } (category control: a hint line and a button that picks value), validate?(value) -> error text or '', onSave(value) (awaited; throw or return { error } to fail),
+//   label? (field label), suggest? { line, use, value } (category control: a hint line and a button that picks value), skipLabel? (text of the secondary button, default Skip), validate?(value) -> error text or '', onSave(value) (awaited; throw or return { error } to fail),
 //   onSkip?(), next?() -> the next cfg, or nothing to close }.
 // category/choice options: [{ value, label, ... }]. yesno shows no control, only the question and the buttons.
 export function open(cfg) {
@@ -33,7 +33,7 @@ export function open(cfg) {
 
 const focusControl = () => dlg().querySelector('input,textarea,.cb-trigger,.seg button[aria-pressed=true],.seg button')?.focus();
 
-function render({ question, hint, progress, saveLabel, control = 'yesno', value = '', options = [], label = '', suggest, validate, onSave, onSkip, next }) {
+function render({ question, hint, progress, saveLabel, control = 'yesno', value = '', options = [], label = '', suggest, skipLabel, validate, onSave, onSkip, next }) {
   let cur = value;
   const advance = () => { const n = next?.(); if (n) { render(n); focusControl(); } else dlg().close(); };
   const id = 'ask-v';
@@ -51,7 +51,7 @@ function render({ question, hint, progress, saveLabel, control = 'yesno', value 
   const fld = el && field(id, label, el, { help: hint });
   if (fld) shown = (m) => fld.show(m, el.trigger ?? (el.matches?.('.seg') ? el.querySelector('button') : el));
   const status = h('div');
-  const skip = onSkip && h('button', { class: 'btn btn-secondary', type: 'button', text: tr('skip'), on: { click: async () => { await onSkip(); advance(); } } });
+  const skip = onSkip && h('button', { class: 'btn btn-secondary', type: 'button', text: skipLabel || tr('skip'), on: { click: async () => { await onSkip(); advance(); } } });
   const save = h('button', { class: 'btn btn-primary', type: 'submit', text: saveLabel || tr('save') });
   const form = h('form', { class: 'stack', novalidate: true, on: { submit: async e => {
     e.preventDefault(); shown(''); status.replaceChildren();
@@ -59,10 +59,10 @@ function render({ question, hint, progress, saveLabel, control = 'yesno', value 
     if (control === 'domain') { const c = checkDomain(cur); if (c.error) return (shown(c.error), el.focus()); v = c.value; }
     const bad = validate?.(v);
     if (bad) return (shown(bad), (el?.trigger ?? el?.querySelector?.('button') ?? el)?.focus());
-    save.disabled = true;
+    save.disabled = true; save.setAttribute('aria-busy', 'true');
     let err;
     try { err = (await onSave(control === 'number' ? Number(v) : v))?.error; } catch (x) { err = x || true; }
-    save.disabled = false;
+    save.disabled = false; save.removeAttribute('aria-busy');
     if (err) return status.replaceChildren(errorBanner(err.message || tr('fail')));
     advance();
   } } },

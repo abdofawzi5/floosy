@@ -22,6 +22,7 @@ const T = {
     n_wait: 'No charge seen yet', n_wait_b: 'This shows the details you entered until a bank message arrives.', n_diff: 'Price differs from plan', n_diff_b: 'The last charge was {a}. Your plan says {b}.', use: 'Use {a}',
     bank: 'Bank charge name', last: 'Last charge', name: 'Name', plan: 'Plan (optional)', price: 'Price', cur: 'Currency', cycle: 'Billing cycle', c_det: 'Use the detected cycle', c_det_x: 'Use the detected cycle ({c})',
     Weekly: 'Weekly', Monthly: 'Monthly', Quarterly: 'Quarterly', 'Half-yearly': 'Half-yearly', Yearly: 'Yearly', renew: 'Next renewal (optional)', hint_one: 'Every charge from {m} is linked to this subscription, at any price. Open a charge to mark one that is not.', warn_t: '{m} already has a subscription',
+    same_w: '{app} on this bill already charges {a}. The bank bill cannot tell the two apart, so future charges at this price will not be suggested. You can still create it.',
     warn_b: 'With two, charges are no longer linked automatically. Open each charge and pick its subscription. Charges you set by hand stay as they are.',
     rm_h: 'Charges linked to it go back to Automatic. Ones you set by hand lose that link.', cat: 'Category', c_none: 'Uncategorised', cat_same: 'Same as merchant ({c})', cat_h: 'Its charges count under this category everywhere.', renew_h: 'Empty uses the date worked out from charges.',
     dom: 'App website (optional)', dom_h: 'Example: example.com. Only this website name leaves your Mac, to fetch the logo. Nothing about your spending is sent.', note: 'Note (optional)',
@@ -40,6 +41,7 @@ const T = {
     n_wait: 'لم تُرصد أي عملية خصم بعد', n_wait_b: 'تظهر التفاصيل التي أدخلتها إلى أن تصل رسالة من البنك.', n_diff: 'السعر يختلف عن الخطة', n_diff_b: 'آخر خصم كان {a}. خطتك تقول {b}.', use: 'استخدم {a}',
     bank: 'اسم الخصم في البنك', last: 'آخر خصم', name: 'الاسم', plan: 'الخطة (اختياري)', price: 'السعر', cur: 'العملة', cycle: 'دورة الفوترة', c_det: 'استخدم الدورة المكتشفة', c_det_x: 'استخدم الدورة المكتشفة ({c})',
     Weekly: 'أسبوعي', Monthly: 'شهري', Quarterly: 'ربع سنوي', 'Half-yearly': 'نصف سنوي', Yearly: 'سنوي', renew: 'التجديد القادم (اختياري)', hint_one: 'كل خصم من {m} مرتبط بهذا الاشتراك مهما كان السعر. افتح الخصم لتستثني ما ليس منه.', warn_t: 'لدى {m} اشتراك بالفعل',
+    same_w: '{app} على هذه الفاتورة يخصم {a} بالفعل. فاتورة البنك لا تفرّق بين الاثنين، لذلك لن تُقترح الخصومات المستقبلية بهذا السعر. يمكنك الإنشاء رغم ذلك.',
     warn_b: 'مع اشتراكين لا تُربط الخصومات تلقائيًا. افتح كل خصم واختر اشتراكه. الخصومات التي ربطتها بيدك تبقى كما هي.',
     rm_h: 'الخصومات المرتبطة به ترجع إلى تلقائي. التي ربطتها بيدك تفقد هذا الربط.', cat: 'التصنيف', c_none: 'بدون تصنيف', cat_same: 'مثل التاجر ({c})', cat_h: 'تُحسب خصومات هذا الاشتراك تحت هذا التصنيف في كل مكان.', renew_h: 'إن تُرك فارغًا يُستخدم التاريخ المحسوب من الخصومات.',
     dom: 'موقع التطبيق (اختياري)', dom_h: 'مثل example.com. اسم الموقع فقط يغادر جهازك لجلب الشعار. لا يُرسل شيء عن إنفاقك.', note: 'ملاحظة (اختياري)',
@@ -56,11 +58,11 @@ const dlg = () => document.getElementById('dlg');
 // linkCount: how many links the merchant already has (D7 hint at 1, D8 notice when adding to >= 1).
 // merchantLogo: the merchant's logo data (used only when the merchant is not shared by several links).
 // merchantId + currency: add a link for that merchant with no detected row (name from the merchant, price and cycle empty).
-// fromTxn: opened from a transaction (shows where the prefill came from). onClose(newLinkId|null): runs after the dialog closes; id only when a link was created.
+// fromTxn: opened from a transaction (shows where the prefill came from). onClose(newLinkId|null, newLinkName|null): runs after the dialog closes; id only when a link was created.
 export function open({ row = null, merchantLogo = null, linkCount = 0, merchantId = null, currency: curIn = null, fromTxn = false, onClose } = {}) {
   const link = row?.link ?? null, detected = !!row && !row.orphan, mid = row ? (row.merchant_id ?? row.id) : merchantId;
   const cur = link?.currency ?? row?.currency ?? curIn ?? 'EGP';
-  let createdId = null;
+  let createdId = null, createdName = null;
   const text = (id, label, val, { help, extra, after, ...attrs } = {}) => {
     const input = h(attrs.rows ? 'textarea' : 'input', { class: attrs.rows ? 'input textarea' : 'input', id, ...(attrs.rows ? {} : { type: 'text' }), ...attrs });
     input.value = val ?? '';
@@ -83,9 +85,18 @@ export function open({ row = null, merchantLogo = null, linkCount = 0, merchantI
   let categoryId = link?.category_id ?? '';
   const fCat = combobox({ label: tr('cat'), chip: true, searchMin: 7, value: categoryId, onChange: v => { categoryId = v; },
     options: [{ value: '', label: tr('cat_same', { c: merchCatName }), labelAr: tr('cat_same', { c: merchCatName }) }, ...categoryOptions(categoryId || null)] });
+  // Soft warning (never blocks): another link of this merchant already has this currency and price. Create mode only.
+  const same = h('div', { role: 'status' });
+  let peers = [];
+  const samePrice = () => {
+    const p = Number(String(fPrice.input.value).trim().replace(',', '.')), hit = !link && p > 0 && peers.find(l => l.currency === currency && Number(l.amount) === p);
+    same.replaceChildren(...(hit ? [notice({ kind: 'warn', body: tr('same_w', { app: hit.name, a: money(p, currency, lang()) }) })] : []));
+  };
+  fPrice.input.addEventListener('input', () => samePrice());
+  if (!link && mid) db.from('subscription_links').select('name,currency,amount').eq('merchant_id', mid).then(r => { if (!r.error) { peers = r.data; samePrice(); } });
   let currency = cur, cycle = link?.cycle ?? '';
   const curCtl = detected || link ? h('p', { class: 'raw', dir: 'ltr', text: cur })
-    : segmented(['EGP', 'USD', 'EUR'].map(c => ({ value: c, label: c })), cur, v => { currency = v; }, { label: tr('cur') });
+    : segmented(['EGP', 'USD', 'EUR'].map(c => ({ value: c, label: c })), cur, v => { currency = v; samePrice(); }, { label: tr('cur') });
   // With no matching charge there is nothing to detect the cycle from, so the user must pick one.
   const cycleCtl = segmented([...(detected ? [{ value: '', label: CYCLES.includes(row.cycle) ? tr('c_det_x', { c: tr(row.cycle) }) : tr('c_det') }] : []), ...CYCLES.map(c => ({ value: c, label: tr(c) }))], cycle, v => { cycle = v; }, { label: tr('cycle') });
 
@@ -181,10 +192,10 @@ export function open({ row = null, merchantLogo = null, linkCount = 0, merchantI
     const { data, error } = link ? await q.update(rec).eq('id', link.id) : await q.insert({ ...rec, currency, merchant_id: mid }).select('id').single();
     save.disabled = false;
     if (error) return status.replaceChildren(errorBanner(error.message || tr('fail')));
-    createdId = data?.id ?? null;
+    createdId = data?.id ?? null; createdName = name;
     dlg().close(); toast(tr('saved')); dataChanged();
   } } },
-  preview, note,
+  preview, note, same,
   link && linkCount === 1 && mid && h('p', { class: 'hint' }, ico('info'), h('span', { text: tr('hint_one', { m: merchantName(mid) }) })),
   detected && h('p', { class: 'raw' }, tr('bank'), ': ', bidi(mid), ' · ', tr('last'), ': ', bidi(money(row.amount, row.currency, lang()))),
   fName.node, fPlan.node,
@@ -193,5 +204,5 @@ export function open({ row = null, merchantLogo = null, linkCount = 0, merchantI
   dialogFooter(dlg(), { primary: save, lead: remove }));
   dialogShell(dlg(), tr(link ? 'edit_t' : fromTxn ? 'txn_t' : detected ? 'link_t' : 'add_t'), form);
   openDialog(dlg());
-  if (onClose) dlg().addEventListener('close', () => onClose(createdId), { once: true }); // after openDialog's own focus-restore listener
+  if (onClose) dlg().addEventListener('close', () => onClose(createdId, createdName), { once: true }); // after openDialog's own focus-restore listener
 }

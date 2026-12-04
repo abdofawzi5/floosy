@@ -2413,3 +2413,48 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: checked 309-313, 317, 318 fixes against code, tests, approved DESIGN.
 - Result: PASS. 371 node tests, 41 python tests, combobox.check ok. Stale criteria noted (onChange shape, KPI set, drill-down filters).
 - Next: main session commits and pushes; browser check of layout/RTL.
+
+## 2026-12-04 18:09 — planner — amount-match subscription suggestions
+- Did: planned tasks 320-325 (design, calc, Review card, test, review, verify). Decision: client-side calc, no migration; decline reuses D10 (link null, source manual).
+- Result: task files in .claude/tasks/320..325.
+- Next: run 320 (designer) and 321 (executor) in parallel; owner approves design before 322.
+
+## 2026-12-04 18:11 — planner — amount-match suggestions: owner answers
+- Did: updated 320, 322, 323, 324: "Not this" asks a follow-up ((a) new subscription via subscription-link.js create flow, then link manual; (b) normal transaction = null manual, D10). Kinds charge/refund/declined, not in badge, no per-charge decline: unchanged.
+- Result: task files updated, no code.
+- Next: run 320 and 321 in parallel.
+
+## 2026-12-04 18:12 — executor — 321 sub amount suggest calc
+- Did: added web/screens/sub-amount-suggest-calc.js
+- Result: node --test web/tests/ 371 pass
+- Next: 323 tests
+
+## 2026-12-04 18:14 — designer — 320 design sub-amount-suggest
+- Did: DESIGN.md + clickable prototype in docs/design/sub-amount-suggest/ (card H, follow-up via ask-one choice + skipLabel, same-price warning in create dialog).
+- Result: awaiting owner approval; 322 blocked until then.
+- Next: owner reviews prototype.html and answers the open decisions; designer records the approval.
+
+## 2026-12-04 18:17 — executor — 322 web review sub-amount-suggest
+- Did: card H on Review (Confirm, Not this follow-up via ask-one skipLabel, guarded writes), same-price soft warning in subscription-link create mode.
+- Result: 371 web tests pass; graphify updated; not browser-tested.
+- Next: tester 323.
+
+## 2026-12-04 18:19 — tester — 323 test sub-amount-suggest
+- Did: added sub-amount-suggest-calc.test.mjs and sub-amount-suggest.test.mjs (24 tests)
+- Result: node --test web/tests/ 395 pass, 0 fail; no bugs found
+- Next: review (324)
+
+## 2026-12-04 18:20 — reviewer — 324 review sub-amount-suggest
+- Did: reviewed 321-323 diff
+- Result: no critical; 3 should-fix, few nits
+- Next: executor fixes should-fix
+
+## 2026-12-04 18:21 — executor — 322 review fixes (324)
+- Did: focus after write/failure, paged candidate read, new-link name in toast, nits (String revert, aria-busy).
+- Result: 399 web tests pass; graphify updated.
+- Next: re-verify 325.
+
+## 2026-12-04 18:23 — verifier — 325 verify sub-amount-suggest
+- Did: checked 320-323 criteria and 324 should-fix items against the uncommitted tree; ran node --test (399 pass) and python unittest (41 OK); graphify query before reads.
+- Result: FAIL. Failing: 322.2 (card not browser-checked vs prototype), 322.7 (refund/declined linked by Confirm do not show on Subscriptions, linkedCharges kind=charge only), 320.9 (320 Status/Result still pending). 324 should-fix items confirmed fixed.
+- Next: browser check or owner sign-off on 322.2; decide linkedCharges kinds; update 320 status; re-run 325.

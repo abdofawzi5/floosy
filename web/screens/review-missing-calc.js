@@ -24,5 +24,5 @@ export function missing({ review = [], subs = [], links = [], ratePending = [], 
   return groups.filter(([, items]) => items.length).map(([c, items]) => ({ case: c, items }));
 }
 
-// Nav badge: every group except D (a suggestion, not a gap).
-export const badgeCount = groups => groups.filter(g => g.case !== 'D').reduce((n, g) => n + g.items.length, 0);
+// Nav badge: every group except D and H (suggestions, not gaps).
+export const badgeCount = groups => groups.filter(g => g.case !== 'D' && g.case !== 'H').reduce((n, g) => n + g.items.length, 0);
