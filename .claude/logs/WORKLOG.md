@@ -2491,3 +2491,63 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: linkedCharges returns not-a-subscription charges; matchLinks hides their detected rows
 - Result: 407 tests pass
 - Next: verify
+
+## 2026-12-04 19:26 — planner — merchant aliases (tasks 329-336)
+- Did: planned permanent merges: 031 alias table + merge_merchants/ingest mapping (329), live check (330), stale-merchant preview (331), review (332), owner-gated apply (333), drop merge-dialog limit text (334), owner-confirmed re-merge cleanup (335), verify (336). 328 was taken, so numbering starts at 329.
+- Result: 8 task files in .claude/tasks/.
+- Next: run 329 and 331 in parallel (opus, sonnet), then 330.
+
+## 2026-12-04 19:27 — executor — 331 stale merchants preview
+- Did: added supabase/tests/live/stale_merchants_preview.sql (read-only)
+- Result: not run live; checked against schema
+- Next: task 335 after owner confirms pairs
+
+## 2026-12-04 19:28 — executor — 329 migration merchant aliases
+- Did: wrote supabase/migrations/031_merchant_aliases.sql (merchant_aliases table, merge_merchants writes aliases, ingest maps aliases + dedupes subs). Not applied.
+- Result: bodies diffed vs 029/024 clean; mac-sync tests OK; SQL not run on any Postgres. Only ingest() creates merchants.
+- Next: 330 tests, 332 review, 333 apply.
+
+## 2026-12-04 19:31 — tester — 330 live check for migration 031
+- Did: wrote supabase/tests/live/031_check.sql (embeds 031, one rolled-back txn) and a README line.
+- Result: embed IDENTICAL; python tests pass; SQL not executed.
+- Next: main session runs it on live before/after apply (task 333).
+
+## 2026-12-04 19:33 — reviewer — 332 review merchant aliases
+- Did: security review of 031 migration, 031_check.sql, stale_merchants_preview.sql vs 024/029.
+- Result: changes requested. 1 major: merge_merchants alias repoint runs before delete-where-id=keep, so keep>X + merge X hits the check constraint; 031_check.sql:391-393 will fail. Security/grants/token order OK. 3 nits.
+- Next: executor 329 moves the delete first, 330 re-embeds and re-runs check.
+
+## 2026-12-04 19:34 — executor — 329 fix round (review 332)
+- Did: 031 merge_merchants deletes alias id=keep first; ingest subscriptions nullif empty merchant; re-embedded 031 in 031_check.sql (IDENTICAL) + 2 assertions (empty merchant -> null; aliased tx gets 028 auto link).
+- Result: not applied, SQL not run anywhere.
+- Next: re-review 332, then 333.
+
+## 2026-12-04 19:43 — main — 333 apply 031
+- Did: live check pass (54/0 embedded), applied 031, check pass (54/0 live), advisor clean; fixed 2 test-file bugs
+- Result: 031 live
+- Next: 334, ARCH doc, owner merges ADOBE into ADOBE.COM, sync, 336
+
+## 2026-12-04 19:44 — executor — 334 web merge limit text
+- Did: removed the "merchant comes back" limit text (en, ar, info notice, confirm list item) from web/dialogs/merchant-merge.js; ran graphify update.
+- Result: blocked. node --test web/tests/ now fails at screens-smoke.test.mjs L676 (asserts the removed text); passed before the change. Test file out of scope, not edited.
+- Next: follow-up to drop that assert, then re-run tests and mark 334 done.
+
+## 2026-12-04 19:45 — main — 334 unblock
+- Did: smoke test asserts limit text absent
+- Result: 407 pass
+- Next: 336 verify, commit, push
+
+## 2026-12-04 20:30 — main — 335 cleanup
+- Did: owner merged ADOBE into ADOBE.COM
+- Result: alias written, checks clean
+- Next: 336
+
+## 2026-12-04 20:30 — verifier — 336
+- Did: repo checks + tests + anon REST for 329-335
+- Result: not PASS; live DB checks and 335 unproven (no Supabase MCP in verifier)
+- Next: run live alias selects, fill 335 Result, re-verify
+
+## 2026-12-04 20:31 — main — 336 verify
+- Did: live alias + 335 checks via MCP
+- Result: PASS (sync recheck pending owner)
+- Next: commit, push

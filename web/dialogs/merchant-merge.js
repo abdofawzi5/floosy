@@ -10,13 +10,13 @@ import { nameOf } from '../screens/merchants-calc.js';
 const T = {
   en: { title: 'Merge merchants', intro: 'Move everything from these merchants into one. The others are deleted.', sel: 'Merchants to merge', add: 'Add a merchant',
     keep: 'Keep this merchant', keep_h: 'It keeps its own name, category and logo.', kept: 'Kept', after: 'After the merge: {n}, {tx}, {m}', min: 'Choose at least 2 merchants to merge.',
-    limit: 'If the bank later sends a message under an old bank name, that merchant comes back. Merge it again then.', review: 'Review merge', remove: 'Remove {f}',
+    review: 'Review merge', remove: 'Remove {f}',
     c_title: 'Merge {n} into {k}?', c_head: 'This cannot be undone.', c_move: '{tx} move to {k}.', c_del: '{n} will be deleted: {names}.',
     c_links: '{n} will be dropped, because {k} already has one for the same price.', back: 'Back', go: 'Merge and delete {k}', busy: 'Merging…',
     fail: 'Couldn’t merge. Nothing was changed. Try again.', fail_chk: 'Couldn’t check subscription links. Nothing was changed. Try again.', done: 'Merged {n} into {k}. {tx} moved.' },
   ar: { title: 'دمج التجار', intro: 'انقل كل شيء من هؤلاء التجار إلى تاجر واحد. يُحذف الباقون.', sel: 'التجار المراد دمجهم', add: 'أضف تاجرًا',
     keep: 'احتفظ بهذا التاجر', keep_h: 'يحتفظ باسمه وتصنيفه وشعاره.', kept: 'المُبقى', after: 'بعد الدمج: {n}، {tx}، {m}', min: 'اختر تاجرين على الأقل للدمج.',
-    limit: 'إذا أرسل البنك لاحقًا رسالة باسم بنك قديم، يعود ذلك التاجر. ادمجه مرة أخرى حينها.', review: 'مراجعة الدمج', remove: 'إزالة {f}',
+    review: 'مراجعة الدمج', remove: 'إزالة {f}',
     c_title: 'دمج {n} في {k}؟', c_head: 'لا يمكن التراجع عن هذا.', c_move: 'تنتقل {tx} إلى {k}.', c_del: 'سيُحذف {n}: {names}.',
     c_links: 'سيُسقط {n}، لأن {k} لديه بالفعل واحد بنفس السعر.', back: 'رجوع', go: 'ادمج واحذف {k}', busy: 'جارٍ الدمج…',
     fail: 'تعذّر الدمج. لم يتغير شيء. حاول مرة أخرى.', fail_chk: 'تعذّر فحص روابط الاشتراكات. لم يتغير شيء. حاول مرة أخرى.', done: 'تم دمج {n} في {k}. تم نقل {tx}.' },
@@ -63,7 +63,7 @@ export function open({ merchants, start, dropped, merge }) {
     } } });
     const status = h('div');
     dialogShell(dlg(), tr('title'), h('p', { text: tr('intro') }),
-      field('mm-sel', tr('sel'), chips), add, field('mm-keep', tr('keep'), keeper, { help: tr('keep_h') }), summary, notice({ kind: 'info', body: tr('limit') }),
+      field('mm-sel', tr('sel'), chips), add, field('mm-keep', tr('keep'), keeper, { help: tr('keep_h') }), summary,
       !ok && h('p', { class: 'small muted', role: 'status', text: tr('min') }), status, dialogFooter(dlg(), { primary: next }));
     (focus === 'add' ? add : focus === 'keep' ? keeper : null)?.trigger.focus();
   }
@@ -73,7 +73,7 @@ export function open({ merchants, start, dropped, merge }) {
     const li = text => h('li', { text });
     const warn = notice({ kind: 'err', title: tr('c_head') });
     warn.querySelector('.grow').append(h('ul', {}, li(tr('c_move', { tx: cnt('tx', tx), k: nm })), li(tr('c_del', { n: cnt('m', dead.length), names: dead.map(m => iso(nameOf(m))).join(', ') })),
-      links > 0 && li(tr('c_links', { n: cnt('ln', links), k: nm })), li(tr('limit'))));
+      links > 0 && li(tr('c_links', { n: cnt('ln', links), k: nm }))));
     const status = h('div');
     const back = h('button', { class: 'btn btn-secondary', type: 'button', text: tr('back'), on: { click: () => choose() } });
     const go = h('button', { class: 'btn btn-danger', type: 'button', text: tr('go', { k: dead.length }), on: { click: async () => {

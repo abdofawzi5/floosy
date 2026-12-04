@@ -671,14 +671,14 @@ test('merge dialog: one merchant blocks Review, shows the hint, never reads link
   });
 });
 
-test('merge dialog: confirm step warns, shows the known limit, double click makes one rpc with {keep, merge}', async () => {
+test('merge dialog: confirm step warns, no comes-back limit (031), double click makes one rpc with {keep, merge}', async () => {
   await withRows({ v_merchants: MM }, async () => {
     await stubbed(SUBS_OK, async ({ rpcs }) => {
       const { d, toastEl } = await openMerge();
       await addMerchant(d, 'Beta Cafe');
       press(byText(d, 'Review merge')); await tick();
       assert.ok(d.textContent.includes('This cannot be undone.'), d.textContent);
-      assert.ok(d.textContent.includes('If the bank later sends a message under an old bank name, that merchant comes back. Merge it again then.'));
+      assert.ok(!d.textContent.includes('that merchant comes back'), 'no limit text after 031');
       assert.ok(d.textContent.replace(/[\u2068\u2069]/g, '').includes('into Alpha Shop?'), d.textContent.slice(0, 200));
       const go = byText(d, 'Merge and delete'); assert.ok(go);
       press(go); press(go); await tick();
