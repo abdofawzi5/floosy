@@ -2,7 +2,7 @@
 
 - **Role:** verifier
 - **Complexity:** simple   → model: haiku
-- **Status:** done (pass) (verify FAIL, see Result)
+- **Status:** done (pass after re-check; see the end of Result)
 - **Depends on:** 324 (no open critical findings)
 - **Can run in parallel with:** none
 
