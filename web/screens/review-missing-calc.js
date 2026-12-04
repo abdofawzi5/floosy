@@ -4,6 +4,10 @@ import { cairoMonth } from '../format.js';
 import { matchLinks } from './sub-links-calc.js';
 import { needsLook, noCycle } from './sub-summary-calc.js';
 
+// Owner rule (2026-12-04): Review never asks about data older than this. Old data stays in the database.
+export const REVIEW_FROM = '2025-01-01';
+const recent = r => !r.last_charge || r.last_charge >= REVIEW_FROM; // no date (orphan link) is not old data
+
 // review: v_review rows. subs: subscriptions rows. links: subscription_links rows.
 // ratePending: v_transactions rows with rate_pending (need occurred_at). linked: linkedCharges() rows.
 // -> [{ case, items }] for non-empty groups, order A B D E F G. Items: A { review }, B { link }, D { row }, E { row, link },
@@ -16,10 +20,10 @@ export function missing({ review = [], subs = [], links = [], ratePending = [], 
   const groups = [
     ['A', review.map(r => ({ review: r }))],
     ['B', links.filter(l => !l.app_domain).map(l => ({ link: l }))],
-    ['D', rows.filter(r => needsLook(r) && !r.orphan && !r.link && !r.linkedTo).map(r => ({ row: r }))],
-    ['E', rows.filter(r => r.differs).map(r => ({ row: r, link: r.link }))],
-    ['F', noCycle(all).map(r => ({ row: r, link: r.link }))],
-    ['G', [...months].sort().map(([month, count]) => ({ month, count }))],
+    ['D', rows.filter(r => recent(r) && needsLook(r) && !r.orphan && !r.link && !r.linkedTo).map(r => ({ row: r }))],
+    ['E', rows.filter(r => recent(r) && r.differs).map(r => ({ row: r, link: r.link }))],
+    ['F', noCycle(all).filter(recent).map(r => ({ row: r, link: r.link }))],
+    ['G', [...months].filter(([m]) => m >= REVIEW_FROM.slice(0, 7)).sort().map(([month, count]) => ({ month, count }))],
   ];
   return groups.filter(([, items]) => items.length).map(([c, items]) => ({ case: c, items }));
 }

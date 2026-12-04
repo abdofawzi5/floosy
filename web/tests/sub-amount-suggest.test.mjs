@@ -208,6 +208,13 @@ test('loadMissing adds card H when a multi-link merchant has a unique-price char
   assert.equal(cards.length, 1); assert.ok(cards[0].textContent.includes('Looks like App One?'));
 });
 
+test('card H read only asks for charges from 2025-01-01', async () => {
+  ROWS.subscription_links = LINKS; ROWS.v_transactions = TX; invalidate(); calls.length = 0;
+  await loadMissing();
+  const q = calls.find(c => c.table === 'v_transactions' && c.ops.some(o => o[0] === 'in' && o[1] === 'merchant_id'));
+  assert.ok(q.ops.some(o => o[0] === 'gte' && o[1] === 'occurred_at' && o[2] === '2025-01-01T00:00:00+02:00'));
+});
+
 test('no card H and no transactions request when no merchant has 2+ links', async () => {
   ROWS.subscription_links = [LINKS[0]]; ROWS.v_transactions = TX; invalidate(); calls.length = 0;
   const m = await loadMissing();

@@ -73,3 +73,21 @@ test('D skips an old-price row whose last charge is linked to a link a newer row
   const d = only(missing({ subs: [old, cur], links: [link(1, 'M1', 12.99)], linked: [tCur] }), 'D');
   assert.deepEqual(d.map(i => i.row.amount), [9.99]);
 });
+
+// 327: nothing older than 2025 is asked about; undated orphan links still show; B is unchanged.
+test('pre-2025 D, E, F rows and G months are dropped; undated orphan and B stay', () => {
+  const old = m => ({ ...sub(m, 10), last_charge: '2024-12-31' });
+  const g = missing({
+    subs: [old('M1'), sub('M2', 20)],
+    links: [link(1, 'M1', 99, { app_domain: null }), link(2, 'M2', 25), link(3, 'Z', 5, { cycle: null })],
+    ratePending: [{ occurred_at: '2024-12-20' }, { occurred_at: '2025-01-05' }],
+    linked: [{ ...tx(1, 'M1', 10), occurred_at: '2024-12-31T12:00:00Z' }, tx(2, 'M2', 20)],
+  });
+  assert.deepEqual(g.map(x => x.case), ['B', 'E', 'F', 'G']);
+  assert.equal(only(g, 'B').length, 1);
+  assert.equal(only(g, 'E')[0].row.merchant_id, 'M2');
+  assert.equal(only(g, 'F')[0].link.name, 'L3');
+  assert.deepEqual(only(g, 'G').map(i => i.month), ['2025-01']);
+  assert.deepEqual(caseOf({ subs: [old('M1')] }), []); // unlinked pre-2025 D row hidden
+  assert.deepEqual(caseOf({ subs: [sub('M1', 10)] }), ['D']);
+});

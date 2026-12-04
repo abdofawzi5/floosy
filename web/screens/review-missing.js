@@ -9,7 +9,7 @@ import { merchantName, linkedCharges } from '../data.js';
 import { open as openCharges } from '../dialogs/subscription-charges.js';
 import { open as ask } from '../dialogs/ask-one.js';
 import { open as openLink } from '../dialogs/subscription-link.js';
-import { missing, badgeCount } from './review-missing-calc.js';
+import { missing, badgeCount, REVIEW_FROM } from './review-missing-calc.js';
 import { amountSuggestions } from './sub-amount-suggest-calc.js';
 import { suggestCard } from './sub-amount-suggest.js';
 
@@ -60,7 +60,7 @@ async function loadSuggestions(links) {
   const rows = [];
   for (let from = 0; ; from += PAGE) { // page past the PostgREST row cap; order by id keeps pages stable
     const r = await db.from('v_transactions').select('id,merchant_id,occurred_at,currency,amount,kind,subscription_link_id,subscription_link_source')
-      .eq('subscription_link_source', 'auto').is('subscription_link_id', null).in('kind', ['charge', 'refund', 'declined']).in('merchant_id', ids).order('id').range(from, from + PAGE - 1);
+      .eq('subscription_link_source', 'auto').is('subscription_link_id', null).in('kind', ['charge', 'refund', 'declined']).in('merchant_id', ids).gte('occurred_at', REVIEW_FROM + 'T00:00:00+02:00').order('id').range(from, from + PAGE - 1);
     must(r); rows.push(...r.data);
     if (r.data.length < PAGE) break;
   }

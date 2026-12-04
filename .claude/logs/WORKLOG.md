@@ -2473,3 +2473,16 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: reviewed diff, ran node --test web/tests/ (401 pass)
 - Result: pass, no critical findings
 - Next: verifier
+
+## 2026-12-04 19:01 — executor — 327 review skip pre-2025
+- Did: REVIEW_FROM cutoff for D/E/F/G and H read; 2 tests
+- Result: 403 pass
+- Next: verify
+
+## 2026-12-04 19:02 — reviewer — 327 review skip pre-2025
+- Did: reviewed diff, ran node --test web/tests/ (403 pass)
+- Result: pass with one should-fix (H gte uses bare date = UTC midnight, drops 2025-01-01 00:00-02:00 Cairo charges)
+- Next: executor use 2025-01-01T00:00:00+02:00 for H read
+
+## 2026-12-04 19:02 — executor — 327 fix
+- Did: H read cutoff now Cairo midnight (+02:00); test updated
