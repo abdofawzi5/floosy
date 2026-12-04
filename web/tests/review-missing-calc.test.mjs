@@ -63,3 +63,13 @@ test('G groups by Cairo month, not UTC', () => {
   const g = missing({ ratePending: [{ occurred_at: '2026-10-31T22:30:00Z' }] });
   assert.equal(g[0].items[0].month, '2026-11');
 });
+
+test('D skips an old-price row whose last charge is linked to a link a newer row owns', () => {
+  const old = { ...sub('M1', 9.99), last_charge: '2026-10-12' }, cur = sub('M1', 12.99);
+  const tOld = { ...tx(1, 'M1', 9.99), id: 'to', occurred_at: '2026-10-12T12:00:00Z' }, tCur = { ...tx(1, 'M1', 12.99), id: 'tc' };
+  const g = missing({ subs: [old, cur], links: [link(1, 'M1', 12.99)], linked: [tOld, tCur] });
+  assert.equal(only(g, 'D'), undefined);
+  // same row with an unlinked last charge stays in D
+  const d = only(missing({ subs: [old, cur], links: [link(1, 'M1', 12.99)], linked: [tCur] }), 'D');
+  assert.deepEqual(d.map(i => i.row.amount), [9.99]);
+});

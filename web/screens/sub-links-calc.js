@@ -7,7 +7,7 @@ const same = (a, b) => Number(a).toFixed(2) === Number(b).toFixed(2);
 export const subCategory = (link, merchant) => link?.category_id ?? merchant?.category_id ?? null;
 
 // subs: subscriptions rows. links: subscription_links rows. linkedTx: transactions that have a subscription_link_id.
-// rows: each sub with { link, differs, shared }. A sub gets link L when its last charge (merchant, Cairo day, currency, amount)
+// rows: each sub with { link, linkedTo, differs, shared } (linkedTo = link of its last charge even when a newer row owns it). A sub gets link L when its last charge (merchant, Cairo day, currency, amount)
 //   is a transaction linked to L; if several rows map to one link, the row with the newest last_charge keeps it.
 //   differs = the link's last linked charge has another amount than the link (same currency).
 // orphans: links with no detected row. No linked charge -> { orphan: true } pseudo row; else a row carrying its last charge, no status.
@@ -31,7 +31,7 @@ export function matchLinks(subs, links, allLinked = []) {
   for (const [s, l] of found) if (l && (!owner.get(l.id) || s.last_charge > owner.get(l.id).last_charge)) owner.set(l.id, s);
   const rows = subs.map(s => {
     const l = found.get(s), link = l && owner.get(l.id) === s ? l : null;
-    return { ...s, link, differs: link ? differs(link) : false, shared: shared(mid(s)) };
+    return { ...s, link, linkedTo: l ?? null, differs: link ? differs(link) : false, shared: shared(mid(s)) };
   });
   const extra = links.filter(l => !owner.has(l.id)).map(l => {
     const t = lastTx.get(l.id), base = { link: l, shared: shared(l.merchant_id), id: `link-${l.id}`, merchant_id: l.merchant_id };

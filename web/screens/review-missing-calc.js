@@ -16,7 +16,7 @@ export function missing({ review = [], subs = [], links = [], ratePending = [], 
   const groups = [
     ['A', review.map(r => ({ review: r }))],
     ['B', links.filter(l => !l.app_domain).map(l => ({ link: l }))],
-    ['D', rows.filter(r => needsLook(r) && !r.orphan && !r.link).map(r => ({ row: r }))],
+    ['D', rows.filter(r => needsLook(r) && !r.orphan && !r.link && !r.linkedTo).map(r => ({ row: r }))],
     ['E', rows.filter(r => r.differs).map(r => ({ row: r, link: r.link }))],
     ['F', noCycle(all).map(r => ({ row: r, link: r.link }))],
     ['G', [...months].sort().map(([month, count]) => ({ month, count }))],

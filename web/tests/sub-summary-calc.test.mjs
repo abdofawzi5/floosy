@@ -66,3 +66,8 @@ test('an orphan with no cycle is left out of totals and listed', () => {
   assert.deepEqual(costs([o, s(1, 5, 'Monthly')]), { EGP: { month: 5, year: 60 } });
   assert.deepEqual(noCycle([o, s(1, 5, 'Monthly')]), [o]);
 });
+
+test('needsLook: unlinked row needs a look, but not one whose last charge is linked (owned by a newer row)', () => {
+  assert.ok(needsLook(s(1, 5, 'Monthly', { link: null })));
+  assert.ok(!needsLook(s(1, 5, 'Monthly', { link: null, linkedTo: { id: 1 } })));
+});

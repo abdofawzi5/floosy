@@ -35,6 +35,6 @@ export const renewing = (rows, today, days = 7) => live(rows).filter(r => r.stat
 
 export const priceUp = r => r.previous_price != null && Number(r.amount) > Number(r.previous_price);
 // Orphan links (no charge yet) do not count; unlinked detected rows do.
-export const needsLook = r => r.status === STOPPED || r.status === FAILING || priceUp(r) || !!r.differs || (!r.orphan && !r.link);
+export const needsLook = r => r.status === STOPPED || r.status === FAILING || priceUp(r) || !!r.differs || (!r.orphan && !r.link && !r.linkedTo);
 
 export const aboutEgp = (usd, rate) => (rate > 0 ? usd * rate : null);

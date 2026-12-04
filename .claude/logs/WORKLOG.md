@@ -2463,3 +2463,13 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: checked card H on production after deploy, and fixed the 320 Status.
 - Result: PASS.
 - Next: none.
+
+## 2026-12-04 18:54 — executor — 326 review old-price rows
+- Did: matchLinks rows get linkedTo; card D and needsLook skip rows with linkedTo; 2 tests added
+- Result: node tests green
+- Next: tester/verifier
+
+## 2026-12-04 18:55 — reviewer — 326 fix review old-price rows
+- Did: reviewed diff, ran node --test web/tests/ (401 pass)
+- Result: pass, no critical findings
+- Next: verifier
