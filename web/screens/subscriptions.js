@@ -3,12 +3,12 @@ import { h, ico } from '../dom.js';
 import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, date, cairoToday } from '../format.js';
-import { bidi, toast, stateLoading, stateEmpty, stateError, avatar, chipOf, categoryChip, listRow, chargesButton, moneyNode, pageHeader, card, notice, segmented, dataTable } from '../ui.js';
+import { bidi, toast, stateLoading, stateEmpty, stateError, avatar, chipOf, categoryChip, listRow, chargesButton, moneyNode, pageHeader, card, notice, segmented, dataTable, groupBlock } from '../ui.js';
 import { load, merchantName, isOn, latestBankSms, monthRate, category, linkedCharges } from '../data.js';
 import { open as openMerchant } from '../dialogs/merchant-edit.js';
 import { open as openCharges } from '../dialogs/subscription-charges.js';
 import { open as openLink } from '../dialogs/subscription-link.js';
-import { matchLinks, subCategory } from './sub-links-calc.js';
+import { matchLinks, subCategory, groupByApp } from './sub-links-calc.js';
 import { mountWatch } from './sub-watch.js';
 import { STOPPED, FAILING, plan, costs, noCycle, yearlyBilled, renewing, priceUp, needsLook, daysUntil, aboutEgp } from './sub-summary-calc.js';
 
@@ -23,7 +23,8 @@ const T = {
     in_days: 'in {n} days', tomorrow: 'tomorrow', today: 'today', none_all: 'No subscriptions.', edit_x: 'Edit {n}', ren_x: 'Rename {n}',
     edit_t: 'Rename merchant', chg_x: 'Show charges of {n}', now_look: 'Showing the {n} that need a look', now_all: 'Showing all subscriptions', left_cyc: 'Left out, no billing cycle yet: ', saved: 'Saved', add: 'Add subscription', link_x: 'Link {n} to an app', renews: 'Renews {d}', wait: 'Waiting for the first charge',
     lastc: 'Last linked charge {a}', lastd: 'Last charge {a} · {d}', lastp: 'Last paid {d}', c_none: 'No charge seen yet', c_diff: 'Price differs from plan', c_unl: 'Not linked to a subscription',
-    Weekly: 'Weekly', Monthly: 'Monthly', Quarterly: 'Quarterly', 'Half-yearly': 'Half-yearly', Yearly: 'Yearly' },
+    Weekly: 'Weekly', Monthly: 'Monthly', Quarterly: 'Quarterly', 'Half-yearly': 'Half-yearly', Yearly: 'Yearly',
+    links_n: '{n} links', showing: 'Showing {a} of {b} links', not_cnt: '{n} probably stopped, not counted', not_counted: 'Not counted' },
   ar: { title: 'الاشتراكات', pay: 'ما تدفعه', cur: 'العملة', mcost: 'التكلفة الشهرية', ycost: 'التكلفة السنوية', usd_egp: 'الدولار بالجنيه', about: 'حوالي {a}',
     bill_a: 'تُدفع سنويًا: ', bill_b: '. التكلفة الشهرية تحسب 1/12 من سعرها السنوي، والتكلفة السنوية تحسبها مرة واحدة.',
     left_out: 'العملات لا تُجمع معًا. الاشتراكات المتوقفة غالبًا غير محسوبة.', no_cost: 'لا توجد اشتراكات نشطة.',
@@ -34,7 +35,8 @@ const T = {
     in_days: 'بعد {n} يومًا', tomorrow: 'غدًا', today: 'اليوم', none_all: 'لا توجد اشتراكات.', edit_x: 'تعديل {n}', ren_x: 'إعادة تسمية {n}',
     edit_t: 'إعادة تسمية التاجر', chg_x: 'عرض خصومات {n}', now_look: 'عرض {n} تحتاج نظرة', now_all: 'عرض كل الاشتراكات', left_cyc: 'غير محسوبة لعدم تحديد دورة الفوترة: ', saved: 'تم الحفظ', add: 'إضافة اشتراك', link_x: 'ربط {n} بتطبيق', renews: 'يتجدد {d}', wait: 'بانتظار أول خصم',
     lastc: 'آخر خصم مرتبط {a}', lastd: 'آخر خصم {a} · {d}', lastp: 'آخر دفعة {d}', c_none: 'لم تُرصد أي عملية خصم بعد', c_diff: 'السعر يختلف عن الخطة', c_unl: 'غير مرتبط باشتراك',
-    Weekly: 'أسبوعي', Monthly: 'شهري', Quarterly: 'ربع سنوي', 'Half-yearly': 'نصف سنوي', Yearly: 'سنوي' },
+    Weekly: 'أسبوعي', Monthly: 'شهري', Quarterly: 'ربع سنوي', 'Half-yearly': 'نصف سنوي', Yearly: 'سنوي',
+    links_n: '{n} روابط', showing: 'عرض {a} من {b} روابط', not_cnt: '{n} يبدو أنه متوقف وغير محسوب', not_counted: 'غير محسوب' },
 };
 const tr = (k, v) => t(T, k, v);
 const amt = (n, cur) => bidi(money(n, /^[A-Z]{3}$/.test(cur) ? cur : 'EGP', lang()));
@@ -46,8 +48,8 @@ let linkCounts = new Map(); // merchant id -> how many links it has, set per ren
 let usdRate = null; // EGP per 1 USD for the "about" figures, set per render
 
 // The one row component: every section calls it. r: a subscriptions row from matchLinks (or an orphan link row).
-// Tap opens the link dialog; the pencil (only with a bank merchant) opens the merchant dialog.
-function line(r, chipEl) {
+// grouped: no avatar (the group header carries it). Tap opens the link dialog; the pencil (only with a bank merchant) opens the merchant dialog.
+function line(r, chipEl, { grouped = false } = {}) {
   const mid = r.merchant_id ?? r.id, L = r.link, m = meta.get(mid) || {}, name = L?.name || merchantName(mid);
   const { amount: price, cycle, next } = plan(r);
   // A stopped plan has no real renewal, so it shows the last payment instead (no date: keep the renew text).
@@ -62,7 +64,7 @@ function line(r, chipEl) {
   const hard = r.status === STOPPED || r.status === FAILING; // Failing > Probably stopped > Price differs > No charge > Not linked
   const shown = (hard && given.length ? given : own) || (given.length ? given : !L && chipOf('info', 'info', tr('c_unl')));
   const row = listRow({
-    lead: avatar({ linkLogo: L?.logo_data, merchantLogo: r.shared ? null : m.logo_data, name }),
+    lead: grouped ? null : avatar({ linkLogo: L?.logo_data, merchantLogo: r.shared ? null : m.logo_data, name }),
     title: h('bdi', { text: name }),
     meta: [h('span', { class: 'ln', text: [L?.plan, cycle && tr(cycle), about].filter(Boolean).join(' · ') }),
       L && h('span', { class: 'ln' }, categoryChip(category(subCategory(L, m)), lang())), // read-only; the subscription's category by D1
@@ -109,6 +111,17 @@ function soonCard(rows, today) {
   return card({ title: tr('d7') }, list.length ? list : h('p', { class: 'muted', text: tr('none_7') }));
 }
 
+// One app group: header with the whole group's monthly cost (never reduced by the filter) and the rows that pass the filter.
+function groupNode(g, shownRows) {
+  const c = costs(g.rows), cur = Object.keys(c).sort((a, b) => (a === 'EGP' ? -1 : b === 'EGP' ? 1 : a.localeCompare(b)));
+  const stopped = g.rows.filter(r => r.status === STOPPED).length;
+  const meta = [shownRows.length < g.rows.length ? tr('showing', { a: shownRows.length, b: g.rows.length }) : tr('links_n', { n: g.rows.length }), stopped && tr('not_cnt', { n: stopped })].filter(Boolean).join(' · ');
+  return groupBlock({ lead: avatar({ linkLogo: g.logo, name: g.name }), title: h('bdi', { text: g.name }), meta,
+    totals: cur.length ? cur.map(k => moneyNode(c[k].month, k)) : [h('span', { text: tr('not_counted') })],
+    totalLabel: cur.map(k => `${money(c[k].month, k, lang())} ${tr('a_month')}`).join(lang() === 'ar' ? '، ' : ', ') || tr('not_counted'), per: cur.length ? tr('month') : null },
+  ...shownRows.map(r => line(r, status(r), { grouped: true })));
+}
+
 function view(rows, orphans) {
   const today = cairoToday(), every = [...rows, ...orphans];
   const watch = isOn('sub_watch'), watchHost = h('div', { class: 'stack' }); // flag off: no host content, no extra query
@@ -118,10 +131,11 @@ function view(rows, orphans) {
   let filter = 'all';
   const noticeHost = h('div'), listHost = h('div', { tabindex: '-1' }); // focusable so "Show them" can move focus here
   function draw() {
-    const shown = (filter === 'all' ? every : looks).slice().sort((a, b) => nm(a).localeCompare(nm(b)));
+    const shown = filter === 'all' ? every : looks;
+    const items = groupByApp(every, nm).map(g => ({ g, rows: g.rows.filter(r => shown.includes(r)) })).filter(x => x.rows.length);
     noticeHost.replaceChildren(looks.length && filter === 'all' ? notice({ kind: 'warn', title: tr(looks.length === 1 ? 'look_1' : 'look_n', { n: looks.length }),
       actions: [h('button', { class: 'btn btn-secondary', type: 'button', text: tr('show'), on: { click: () => { filter = 'look'; seg.replaceWith(seg = mkSeg()); draw(); listHost.focus(); say(); } } })] }) : '');
-    listHost.replaceChildren(card({}, shown.length ? shown.map(r => line(r, status(r))) : h('p', { class: 'muted', text: tr(filter === 'all' ? 'none_all' : 'none_look') })));
+    listHost.replaceChildren(card({}, items.length ? items.flatMap(({ g, rows }) => (g.domain ? groupNode(g, rows) : rows.map(r => line(r, status(r))))) : h('p', { class: 'muted', text: tr(filter === 'all' ? 'none_all' : 'none_look') })));
   }
   const say = () => toast(tr(filter === 'look' ? 'now_look' : 'now_all', { n: looks.length }));
   const mkSeg = () => segmented([{ value: 'all', label: tr('f_all'), count: every.length }, { value: 'look', label: tr('f_look'), count: looks.length }], filter,

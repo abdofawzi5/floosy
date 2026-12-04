@@ -76,3 +76,71 @@ test('a newer linked refund or declined row is not the last charge', () => {
   const o = matchLinks([], [link(1, 'A', 10)], [{ ...tx(1, 'A', 10), kind: 'refund' }]);
   assert.equal(o.rows.length, 0); assert.equal(o.orphans.length, 1);
 });
+
+import { groupByApp } from '../screens/sub-links-calc.js';
+const gr = (id, name, domain, logo_data) => ({ id, link: { name, app_domain: domain, logo_data } });
+
+test('groupByApp: 2+ rows on one domain group, a lone row and no domain stay single', () => {
+  const out = groupByApp([gr(1, 'Kids', ' Streamly.Example '), gr(2, 'Family', 'streamly.example', 'data:x'), gr(3, 'Solo', 'solo.example'), gr(4, 'None', null), { id: 5, link: null }]);
+  const g = out.find(x => x.domain); assert.equal(g.rows.length, 2); assert.equal(g.logo, 'data:x'); assert.deepEqual(g.rows.map(r => r.id), [2, 1]);
+  assert.equal(out.filter(x => !x.domain).length, 3);
+});
+
+test('groupByApp: name = most common, tie -> shortest, none -> domain; merchant never a key', () => {
+  const m = (id, name, d) => ({ ...gr(id, name, d), merchant_id: 'M' });
+  assert.equal(groupByApp([m(1, 'Pro Plan', 'a.example'), m(2, 'pro plan', 'a.example'), m(3, 'X', 'a.example')])[0].name, 'Pro Plan');
+  assert.equal(groupByApp([m(1, 'Longer', 'a.example'), m(2, 'Short', 'a.example')])[0].name, 'Short');
+  assert.equal(groupByApp([m(1, ' ', 'a.example'), m(2, '', 'a.example')])[0].name, 'a.example');
+  assert.equal(groupByApp([m(1, 'A', 'a.example'), m(2, 'B', 'b.example')]).length, 2);
+});
+
+test('groupByApp: two Streamflix links on one domain -> one group, 2 rows, prices intact', () => {
+  const s = (id, name, amount, account) => ({ id, amount, account, link: { id, name, app_domain: 'streamflix.example', amount } });
+  const out = groupByApp([s(1, 'Streamflix', 50, 'Card A'), s(2, 'Streamflix', 120, 'Card B')]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].name, 'Streamflix');
+  assert.equal(out[0].rows.length, 2);
+  assert.deepEqual(out[0].rows.map(r => [r.amount, r.account, r.link.amount]), [[50, 'Card A', 50], [120, 'Card B', 120]]);
+});
+
+test('groupByApp: several links on one merchant with different domains -> separate singles, no group', () => {
+  const m = (id, name, d) => ({ id, merchant_id: 'M', link: { id, name, app_domain: d } });
+  const out = groupByApp([m(1, 'Alpha', 'a.example'), m(2, 'Beta', 'b.example'), m(3, 'Gamma', 'c.example')]);
+  assert.equal(out.length, 3);
+  assert.ok(out.every(g => g.domain === undefined && g.rows.length === 1));
+});
+
+test('groupByApp: empty or whitespace-only domain -> single, never grouped together', () => {
+  const r = (id, d) => ({ id, link: { name: 'N' + id, app_domain: d } });
+  const out = groupByApp([r(1, ''), r(2, '   '), r(3, '')]);
+  assert.equal(out.length, 3);
+  assert.ok(out.every(g => g.domain === undefined && g.rows.length === 1));
+});
+
+test('groupByApp: name tie on count and length -> alphabetical', () => {
+  const r = (id, name) => ({ id, link: { name, app_domain: 'a.example' } });
+  assert.equal(groupByApp([r(1, 'Bravo'), r(2, 'Alpha')])[0].name, 'Alpha');
+});
+
+test('groupByApp: logo = first non-empty link logo, null if none', () => {
+  const r = (id, logo) => ({ id, link: { name: 'X', app_domain: 'a.example', logo_data: logo } });
+  assert.equal(groupByApp([r(1, null), r(2, ''), r(3, 'data:y')])[0].logo, 'data:y');
+  assert.equal(groupByApp([r(1, undefined), r(2, '')])[0].logo, null);
+});
+
+test('groupByApp: output sorted by display name across groups and singles; no row lost', () => {
+  const r = (id, name, d) => ({ id, link: d === undefined ? { name } : { name, app_domain: d } });
+  const input = [r(1, 'Zed'), r(2, 'Mid', 'm.example'), r(3, 'Abc'), r(4, 'Mid2', 'm.example'), r(5, 'Mid2', 'm.example'), r(6, 'Kilo', 'k.example')];
+  const out = groupByApp(input);
+  const labels = out.map(g => g.name ?? g.rows[0].link.name);
+  assert.deepEqual(labels, ['Abc', 'Kilo', 'Mid2', 'Zed']);
+  const ids = out.flatMap(g => g.rows.map(x => x.id)).sort((a, b) => a - b);
+  assert.deepEqual(ids, [1, 2, 3, 4, 5, 6]);
+});
+
+test('groupByApp: rows inside a group sort by the nameOf callback', () => {
+  const r = (id, name, merchant) => ({ id, merchant_id: merchant, link: { name, app_domain: 'a.example' } });
+  const nameOf = row => ({ M1: 'Yak', M2: 'Bee' })[row.merchant_id];
+  const out = groupByApp([r(1, 'X', 'M1'), r(2, 'Y', 'M2')], nameOf);
+  assert.deepEqual(out[0].rows.map(x => x.id), [2, 1]);
+});

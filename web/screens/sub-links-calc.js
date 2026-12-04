@@ -41,3 +41,26 @@ export function matchLinks(subs, links, allLinked = []) {
   });
   return { rows: [...rows, ...extra.filter(r => !r.orphan)], orphans: extra.filter(r => r.orphan) };
 }
+
+// Group rows by the app website of their link. Key = trimmed lowercase link.app_domain; no key or a lone row -> single { rows: [r] }.
+// Group: { domain, name, logo, rows }. Merchant is never a key. nameOf(row): display name of a row (default: link name).
+// Name = most common link name (case-insensitive; tie -> shortest, then alphabetical; none -> domain). Logo = first non-empty link logo.
+// Output and rows inside a group are sorted by name; no row is dropped or merged.
+export function groupByApp(rows, nameOf = r => r.link?.name || '') {
+  const by = new Map(), out = [];
+  for (const r of rows) {
+    const k = r.link?.app_domain?.trim().toLowerCase();
+    if (!k) { out.push({ rows: [r] }); continue; }
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(r);
+  }
+  for (const [domain, rs] of by) {
+    if (rs.length < 2) { out.push({ rows: rs }); continue; }
+    const count = new Map();
+    for (const r of rs) { const n = (r.link.name || '').trim(); if (n) { const e = count.get(n.toLowerCase()); e ? e.c++ : count.set(n.toLowerCase(), { n, c: 1 }); } }
+    const name = [...count.values()].sort((a, b) => b.c - a.c || a.n.length - b.n.length || a.n.localeCompare(b.n))[0]?.n || domain;
+    out.push({ domain, name, logo: rs.map(r => r.link.logo_data).find(Boolean) || null, rows: rs.slice().sort((a, b) => nameOf(a).localeCompare(nameOf(b))) });
+  }
+  const label = g => g.name ?? nameOf(g.rows[0]);
+  return out.sort((a, b) => label(a).localeCompare(label(b)));
+}

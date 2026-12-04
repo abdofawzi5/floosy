@@ -267,6 +267,17 @@ export function listRow({ lead, title, meta, end, chip: c, onClick, label } = {}
     : h('div', { class: 'lrow', role: label ? 'group' : null, 'aria-label': label || null }, ...kids);
 }
 
+// An app's block of rows: header (lead node, h3 title, meta text, totals nodes with a plain-text totalLabel and per text) and the rows indented under it.
+// Not interactive itself; the rows hold every action. Names the group by its title for assistive tech.
+let groupN = 0;
+export function groupBlock({ lead, title, meta, totals = [], totalLabel, per } = {}, ...rows) {
+  const id = `sg-${++groupN}`;
+  return h('section', { class: 'sgroup', role: 'group', 'aria-labelledby': id, 'aria-describedby': `${id}-s` },
+    h('div', { class: 'sg-h' }, lead, h('div', { class: 'mid' }, h('h3', { id }, title), h('span', { class: 'small muted', id: `${id}-s`, text: meta })),
+      h('div', { class: 'tot', role: 'group', 'aria-label': totalLabel || null }, ...totals, per && h('span', { class: 'per', text: per }))),
+    h('div', { class: 'sg-rows' }, ...rows));
+}
+
 // The receipt icon button that opens a merchant's charges. Sits beside a row, never inside it.
 export const chargesButton = ({ label, onClick }) => h('button', { class: 'icon-btn sub2-chg', type: 'button', 'aria-label': label, title: label, on: { click: onClick } }, ico('receipt'));
 

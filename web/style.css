@@ -715,3 +715,15 @@ button.lrow{cursor:pointer}button.lrow:hover{background:var(--tint)}
 .findpanel .notice{border:0;border-radius:0}
 .findpanel>.empty{padding:16px}
 .sub-new{margin-inline-start:-16px;text-align:start;overflow-wrap:anywhere}
+
+/* subscription groups: an app's header and its link rows, always open */
+.sgroup{border-block-start:1px solid var(--color-border)}
+.sgroup:first-child{border-block-start:0}
+.sg-h{display:flex;align-items:center;gap:var(--space-12);padding-block:var(--space-12) var(--space-8)}
+.sg-h .mid{flex:1;min-width:0;display:grid;gap:2px}
+.sg-h h3{overflow-wrap:anywhere}
+.sg-h .tot{flex:none;display:grid;justify-items:end;gap:2px;text-align:end;font-weight:600}
+.sg-h .tot .per{font-weight:400;font-size:14px;color:var(--color-text-muted)}
+.sg-rows{margin-inline-start:calc(var(--avatar-size) / 2);padding-inline-start:var(--space-16);border-inline-start:2px solid var(--color-border);margin-block-end:var(--space-8)}
+.sg-rows>.sub2:first-child{border-block-start:0}
+@media (max-width:599px){.sg-h{align-items:flex-start}}

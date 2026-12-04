@@ -2238,3 +2238,38 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: Automatic option in transaction dialog category dropdown now shows effective category name (cat_auto T key) when no override is set; falls back to plain Automatic.
 - Result: web/dialogs/transaction-detail.js edited; node --test web/tests/ 314 pass. Not committed.
 - Next: verifier to check acceptance criteria in browser; commit by main session.
+
+## 2026-12-03 21:12 — planner — subscription-groups
+- Did: wrote tasks 297-300 (design, web, test, verify) for grouping subscriptions by app_domain
+- Result: no schema/MCP change; calc groupByApp + screen
+- Next: designer 297, user approval
+
+## 2026-12-03 21:14 — designer — 297 design subscription groups
+- Did: docs/design/subscription-groups/DESIGN.md + prototype.html (EN/AR, 5 cases, filter works).
+- Result: awaiting user approval; one new component proposed (groupBlock), one line() option.
+- Next: user approves or edits, then 298.
+
+## 2026-12-04 14:41 — executor — 298 web subscription groups
+- Did: groupByApp calc, groupBlock component + CSS, grouped draw() on Subscriptions, EN/AR texts, 2 tests. app_domain already reaches the screen (select *).
+- Result: node --test web/tests/ 316 pass. Not committed.
+- Next: tester (299), verifier (300).
+
+## 2026-12-04 14:43 — tester — 299 test subscription groups
+- Did: added 6 groupByApp tests in web/tests/sub-links-calc.test.mjs (Streamflix pair, merchant with several domains, empty/blank domain, alphabetical tie, logo fallback, sort and row count, nameOf sort).
+- Result: node --test web/tests/ -> 323 pass, 0 fail. No production bugs.
+- Next: verifier (300).
+
+## 2026-12-04 14:44 — reviewer — 298 subscription groups
+- Did: reviewed diff of calc, ui.js groupBlock, css, screen, tests
+- Result: see report (minor only)
+- Next: none
+
+## 2026-12-04 14:45 — executor — 298 review fixes
+- Did: style.css .sg-h .tot .per font-size var(--text-small-size) -> 14px (matches .small); subscriptions.js groupNode drop unused nm param and call-site arg; task Result line added.
+- Result: node --test web/tests/ 323 pass, 0 fail; graphify update run.
+- Next: re-review 298, then commit (not done here).
+
+## 2026-12-04 14:46 — verifier — 300 verify subscription groups
+- Did: checked 298 and 299 criteria against the uncommitted web/ diff and DESIGN.md. Ran node --test web/tests/ (323 pass, 0 fail) and python3 -I -m unittest discover mac-sync/tests (41 OK). Confirmed no diff under supabase/ or mcp-server/ and no duplicate UI control.
+- Result: PASS on code-level criteria. Browser visual check against prototype.html not done (no browser available); listed in task Result.
+- Next: main session commits and pushes to main; browser check of the UI by user or a later session.
