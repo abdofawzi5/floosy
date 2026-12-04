@@ -2486,3 +2486,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 
 ## 2026-12-04 19:02 — executor — 327 fix
 - Did: H read cutoff now Cairo midnight (+02:00); test updated
+
+## 2026-12-04 19:10 — executor — 328 hide not-a-subscription rows
+- Did: linkedCharges returns not-a-subscription charges; matchLinks hides their detected rows
+- Result: 407 tests pass
+- Next: verify

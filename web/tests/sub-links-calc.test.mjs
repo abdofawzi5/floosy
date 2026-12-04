@@ -144,3 +144,26 @@ test('groupByApp: rows inside a group sort by the nameOf callback', () => {
   const out = groupByApp([r(1, 'X', 'M1'), r(2, 'Y', 'M2')], nameOf);
   assert.deepEqual(out[0].rows.map(x => x.id), [2, 1]);
 });
+
+const notSub = (src, m, amount, day = '2026-11-12') => ({ ...tx(null, m, amount, day), id: `n${m}${day}`, subscription_link_source: src });
+
+test('last charge marked not a subscription (claude or manual) hides the detected row', () => {
+  for (const src of ['claude', 'manual']) {
+    const r = matchLinks([sub('A', 10), sub('B', 10)], [], [notSub(src, 'A', 10)]);
+    assert.deepEqual(r.rows.map(x => x.merchant_id), ['B']);
+  }
+});
+
+test('auto null-link charge never hides the row', () => {
+  assert.equal(matchLinks([sub('A', 10)], [], [notSub('auto', 'A', 10)]).rows.length, 1);
+});
+
+test('linked charge on the same day and amount wins over a not-a-subscription one', () => {
+  const r = matchLinks([sub('A', 10)], [link(1, 'A', 10)], [notSub('manual', 'A', 10), tx(1, 'A', 10)]);
+  assert.equal(r.rows.length, 1); assert.equal(r.rows[0].link.id, 1);
+});
+
+test('not-a-subscription charge never becomes a link last charge', () => {
+  const r = matchLinks([], [link(1, 'A', 10)], [tx(1, 'A', 10, '2026-10-01'), notSub('claude', 'A', 99, '2026-11-20')]);
+  assert.equal(r.rows[0].amount, 10); assert.equal(r.rows[0].differs, false);
+});

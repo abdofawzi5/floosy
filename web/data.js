@@ -88,7 +88,7 @@ export function isOn(key) {
 // True once migration 012 is live (settings has the column).
 export const flagsAvailable = () => !!cache?.settings && 'features' in cache.settings;
 
-// The charge transactions that carry a subscription link (what matchLinks needs as its 3rd argument).
+// The charge transactions that carry a subscription link, plus ones marked "Not a subscription" (null link, source manual/claude) (what matchLinks needs as its 3rd argument).
 // shortcut: PostgREST caps rows (default 1000); newest are kept, so last charge is right, but a link whose only charges are older than the cap reads as "no charge". Upgrade to a per-link newest-charge view if that happens.
-export const linkedCharges = () => db.from('v_transactions').select('id, merchant_id, occurred_at, currency, amount, kind, subscription_link_id')
-  .eq('kind', 'charge').not('subscription_link_id', 'is', null).order('occurred_at', { ascending: false }).limit(5000);
+export const linkedCharges = () => db.from('v_transactions').select('id, merchant_id, occurred_at, currency, amount, kind, subscription_link_id, subscription_link_source')
+  .eq('kind', 'charge').or('subscription_link_id.not.is.null,subscription_link_source.in.(manual,claude)').order('occurred_at', { ascending: false }).limit(5000);

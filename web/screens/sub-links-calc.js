@@ -13,7 +13,9 @@ export const subCategory = (link, merchant) => link?.category_id ?? merchant?.ca
 // orphans: links with no detected row. No linked charge -> { orphan: true } pseudo row; else a row carrying its last charge, no status.
 // shared: a merchant with several links.
 export function matchLinks(subs, links, allLinked = []) {
-  const linkedTx = allLinked.filter(t => t.kind === 'charge'); // refunds and declined rows are never a charge
+  const charges = allLinked.filter(t => t.kind === 'charge'); // refunds and declined rows are never a charge
+  const linkedTx = charges.filter(t => t.subscription_link_id != null);
+  const notSub = charges.filter(t => t.subscription_link_id == null && t.subscription_link_source !== 'auto'); // "Not a subscription" (D10)
   const byId = new Map(links.map(l => [l.id, l]));
   const lastTx = new Map(); // link id -> newest linked transaction
   for (const t of linkedTx) { const p = lastTx.get(t.subscription_link_id); if (!p || t.occurred_at > p.occurred_at) lastTx.set(t.subscription_link_id, t); }
@@ -23,10 +25,9 @@ export function matchLinks(subs, links, allLinked = []) {
   const differs = l => { const t = lastTx.get(l.id); return !!t && t.currency === l.currency && !same(t.amount, l.amount); };
 
   const owner = new Map(); // link id -> the sub that keeps it
-  const linkOf = s => {
-    const t = linkedTx.find(t => t.merchant_id === mid(s) && t.currency === s.currency && same(t.amount, s.amount) && cairoDay(t.occurred_at) === s.last_charge);
-    return t && byId.get(t.subscription_link_id);
-  };
+  const isLast = s => t => t.merchant_id === mid(s) && t.currency === s.currency && same(t.amount, s.amount) && cairoDay(t.occurred_at) === s.last_charge;
+  const linkOf = s => { const t = linkedTx.find(isLast(s)); return t && byId.get(t.subscription_link_id); };
+  subs = subs.filter(s => linkedTx.some(isLast(s)) || !notSub.some(isLast(s))); // a linked charge on the same day/amount wins
   const found = new Map(subs.map(s => [s, linkOf(s)]));
   for (const [s, l] of found) if (l && (!owner.get(l.id) || s.last_charge > owner.get(l.id).last_charge)) owner.set(l.id, s);
   const rows = subs.map(s => {
