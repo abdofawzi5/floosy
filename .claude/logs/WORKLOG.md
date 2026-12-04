@@ -2273,3 +2273,88 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: checked 298 and 299 criteria against the uncommitted web/ diff and DESIGN.md. Ran node --test web/tests/ (323 pass, 0 fail) and python3 -I -m unittest discover mac-sync/tests (41 OK). Confirmed no diff under supabase/ or mcp-server/ and no duplicate UI control.
 - Result: PASS on code-level criteria. Browser visual check against prototype.html not done (no browser available); listed in task Result.
 - Next: main session commits and pushes to main; browser check of the UI by user or a later session.
+
+## 2026-12-04 14:57 — planner — overview KPIs, tag card, report page
+- Did: planned tasks 301-319 (2 design, 11 build, 2 test, 2 review, 2 verify).
+- Result: no migration needed: tags read from v_transactions.tag_ids (v_spending lacks them), filtered client-side like v_spending; report reads v_transactions paged. New shared parts: KPI card, ranked list (from whereCard), date range, combobox multiple, web/chart.js bar chart.
+- Next: designer 301 (user approves), then 302 and 303-306 in parallel.
+
+## 2026-12-04 15:01 — designer — 301 overview KPIs and tag card
+- Did: DESIGN.md + prototype.html in docs/design/overview-kpis/ (4 KPI cards, kpiCard and rankList components, Spending by tag card, states, EN/AR, light/dark, mobile/desktop).
+- Result: awaiting user approval; nothing built.
+- Next: user approves or asks changes; then tasks 303 to 308.
+
+## 2026-12-04 15:14 — main — 301 approved
+- Did: user approved docs/design/overview-kpis as is.
+- Result: group B (302–306) started.
+- Next: 302 approval, 307/308.
+
+## 2026-12-04 15:15 — executor — 305 kpis calc
+- Did: added kpis() to overview-calc.js, tests, selfCheck
+- Result: 327 tests pass
+- Next: 307 renders it
+
+## 2026-12-04 15:15 — executor — 303 web kpi card
+- Did: kpiCard in ui.js, .kpi/.kpi-row CSS, test
+- Result: 328 tests pass
+- Next: 307/313 wire it
+
+## 2026-12-04 15:15 — executor — 306 web breakdown calc
+- Did: added web/screens/breakdown-calc.js (breakdown, isSpending, selfCheck) and web/tests/breakdown-calc.test.mjs
+- Result: node --test web/tests/ passes (332/332)
+- Next: 308 and 312 can call breakdown(); tester/reviewer per workflow
+
+## 2026-12-04 15:15 — executor — 304 rank-list
+- Did: web/rank-list.js shared rankList + topWithOther; whereCard uses it; test added
+- Result: web tests 334 pass
+- Next: 308 and 313 reuse rankList
+
+## 2026-12-04 15:15 — executor — 307 overview KPI row
+- Did: kpiRow in web/screens/overview.js, hero salary sentence removed
+- Result: node --test web/tests/ green
+- Next: unused T key of_sal can be dropped
+
+## 2026-12-04 15:17 — executor — 308 tag card
+- Did: tagCard in overview-charts-category.js, optional tag read in overview.js draw(), section 3 layout (.span-half), removed of_sal keys.
+- Result: 334 tests pass. Not checked in browser.
+- Next: review/verify; empty-state "Manage tags" action missing.
+
+## 2026-12-04 15:18 — executor — 308 follow-up
+- Did: rankList note + empty action, tag card uses them, where card full width when no tag card, 2 tests.
+- Result: 336 tests pass.
+- Next: browser check.
+
+## 2026-12-04 15:20 — tester — 314 overview KPI/tag tests
+- Did: 5 screen tests in screens-smoke.test.mjs (KPI row, no-prev chip, tag overlap+drill, empty state, failed tag read)
+- Result: web 341 pass, mac-sync 41 OK, no prod bug
+- Next: 315 review
+
+## 2026-12-04 15:20 — designer — 302 design report page
+- Did: docs/design/report/DESIGN.md + prototype.html (EN/AR, light/dark, mobile/desktop, 9 states).
+- Result: awaiting user approval; multi-select filters decided.
+- Next: user approves, then 309-313.
+
+## 2026-12-04 15:21 — reviewer — 315 review overview KPIs/tags
+- Did: reviewed 303-308,314 diff
+- Result: 1 major (salary KPI link filter unsupported), 5 minor; tests 341 pass
+- Next: executor fixes major
+
+## 2026-12-04 15:21 — executor — 308 fixes after review
+- Did: 5 review fixes (salary href, paged tag read, All tags link, k_fix_h split, tag_alt removed).
+- Result: 341 tests pass.
+- Next: re-verify.
+
+## 2026-12-04 15:24 — verifier — 316 verify overview KPIs and tags
+- Did: ran node --test web/tests/ (341 pass) and mac-sync unittest (41 OK); checked 303-308, 314 criteria and review 315 fixes against code and tests.
+- Result: FAIL. 307 literal placement ("first after notices") conflicts with approved design (below hero); 314 KPI values not asserted; 315 review had 6 findings, fix note lists 5. All other criteria PASS with file:line evidence. Not committed.
+- Next: main session amends 307 criterion or moves row, adds money assertion to 314 test, reconciles 315 findings count; browser checks listed in task 316 Result.
+
+## 2026-12-04 15:25 — tester — 314 follow-up
+- Did: 3 smoke tests closing 316 gaps (KPI values, disabled tag chip, tag paging)
+- Result: 345 pass, 0 fail
+- Next: none
+
+## 2026-12-04 15:26 — verifier — 316 re-verify after fixes
+- Did: rechecked 307 criterion (line 21), 315 Result (6 findings), 314 follow-up tests; ran node --test web/tests/.
+- Result: PASS. 345 pass, 0 fail. Not committed.
+- Next: main session commits and pushes; browser-only checks still open.

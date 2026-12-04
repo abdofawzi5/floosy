@@ -2,25 +2,31 @@
 import { h, ico } from '../dom.js';
 import { t } from '../i18n.js';
 import { money } from '../format.js';
-import { chip, card, meter, moneyNode } from '../ui.js';
+import { chip, card, moneyNode } from '../ui.js';
+import { rankList, topWithOther } from '../rank-list.js';
 import { categoryIcon } from '../icons.js';
-import { name, palVar } from '../data.js';
+import { name, palVar, tag } from '../data.js';
 import { convert } from './overview-calc.js';
+import { breakdown, isSpending } from './breakdown-calc.js';
 import { ranked, budgetState, donutSlices } from './chart-category-calc.js';
 
 const T = {
   en: { cat: 'Where it went', cat_sub: 'Largest first. The tick marks each budget.', all: 'All categories', share: 'Share by category', other: 'Other', inc: 'Includes {n}', total: 'Total',
     uncat: 'Uncategorised', disabled: 'Disabled', of: 'of {a}', over: 'Over budget by {a}', none: 'No budget set', drill: 'Open in Transactions', pct: '{p} percent',
-    few: 'Too few categories for a chart. The list has every figure.', alt: 'Share of spending by category: {s}.', empty: 'No spending by category yet', empty_b: 'Categories appear here once the month has spending.' },
+    few: 'Too few categories for a chart. The list has every figure.', alt: 'Share of spending by category: {s}.', empty: 'No spending by category yet', empty_b: 'Categories appear here once the month has spending.',
+    tags: 'Spending by tag', all_tags: 'All tags', tag_n: '{n} transactions', tag_n1: '1 transaction', tag_note: 'A purchase with two tags counts under both, so these rows do not add up to your total spending. Spending with no tag is not listed.',
+    tag_empty: 'No tags used this month', tag_empty_b: 'Tag your purchases to see them grouped here.', tag_manage: 'Manage tags' },
   ar: { cat: 'أين ذهب المال', cat_sub: 'الأكبر أولًا. العلامة تشير إلى كل ميزانية.', all: 'كل التصنيفات', share: 'حصة كل تصنيف', other: 'أخرى', inc: 'تشمل {n}', total: 'الإجمالي',
     uncat: 'بدون تصنيف', disabled: 'معطّل', of: 'من {a}', over: 'تجاوز الميزانية بمقدار {a}', none: 'لا توجد ميزانية', drill: 'افتح في المعاملات', pct: '{p} بالمئة',
-    few: 'عدد التصنيفات قليل لرسم بياني. القائمة فيها كل الأرقام.', alt: 'حصة المصروفات حسب التصنيف: {s}.', empty: 'لا مصروفات حسب التصنيف بعد', empty_b: 'تظهر التصنيفات هنا عند وجود مصروفات في الشهر.' },
+    few: 'عدد التصنيفات قليل لرسم بياني. القائمة فيها كل الأرقام.', alt: 'حصة المصروفات حسب التصنيف: {s}.', empty: 'لا مصروفات حسب التصنيف بعد', empty_b: 'تظهر التصنيفات هنا عند وجود مصروفات في الشهر.',
+    tags: 'المصروف حسب الوسم', all_tags: 'كل الوسوم', tag_n: '{n} معاملة', tag_n1: 'معاملة واحدة', tag_note: 'العملية ذات الوسمين تُحسب تحت كليهما، فلا يساوي مجموع هذه الصفوف إجمالي مصروفاتك. المصروف بلا وسم غير معروض.',
+    tag_empty: 'لا وسوم مستخدمة هذا الشهر', tag_empty_b: 'أضف وسومًا لمشترياتك لتراها مجمّعة هنا.', tag_manage: 'إدارة الوسوم' },
 };
 const tr = (k, v) => t(T, k, v);
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs) => { const e = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
 
-const empty = () => h('div', { class: 'chart-empty' }, ico('over'), h('div', {}, h('p', {}, h('strong', { text: tr('empty') })), h('p', { class: 'small', text: tr('empty_b') })));
+const empty = () => ({ title: tr('empty'), body: tr('empty_b') });
 
 function prep(data) {
   const { month, lang, currency, rate } = data;
@@ -29,7 +35,7 @@ function prep(data) {
   const fmt = v => money(conv(v), currency, lang);
   const M = v => moneyNode(conv(v), currency);
   const label = (cat, id) => (id === 'other' ? tr('other') : cat ? name(cat, lang) : tr('uncat'));
-  const drill = id => () => { location.hash = `#transactions?category=${encodeURIComponent(id)}&month=${month}`; };
+  const drill = id => { location.hash = `#transactions?category=${encodeURIComponent(id)}&month=${month}`; };
   const colour = (e, c, hex) => (e.style.setProperty('--c', palVar(c, hex)), e);
   return { lang, rows, fmt, M, label, drill, colour };
 }
@@ -37,30 +43,27 @@ function prep(data) {
 // Main view: top 5 categories plus one "Other" row, each opens Transactions.
 export function whereCard(data) {
   const { lang, rows: all, fmt, M, label, drill, colour } = prep(data);
-  const body = h('ul', { class: 'catlist' });
-  if (!all.length) return card({ title: tr('cat') }, empty());
-  const top = all.slice(0, 5), rest = all.slice(5);
-  const rows = rest.length ? [...top, { id: 'other', spent: rest.reduce((a, r) => a + r.spent, 0), budget: null, cat: null, inc: rest.map(r => label(r.cat, r.id)).join(lang === 'ar' ? '، ' : ', ') }] : top;
-  const scale = Math.max(...rows.map(r => Math.max(r.spent, r.budget ?? 0)));
-  body.append(...rows.map(r => {
-    const nm = label(r.cat, r.id), b = budgetState(r.spent, r.budget), off = r.cat?.disabled, isOther = r.id === 'other';
-    const cap = isOther ? tr('inc', { n: r.inc }) : b.kind === 'over' ? tr('over', { a: fmt(b.diff) }) : b.kind === 'of' ? tr('of', { a: fmt(r.budget) }) : tr('none');
-    const al = [`${nm}${off ? `, ${tr('disabled')}` : ''}: ${fmt(r.spent)}`, cap, !isOther && tr('drill')].filter(Boolean).join('. ');
-    const kids = [colour(h('span', { class: 'cico' }, categoryIcon(r.cat?.icon)), r.cat?.color ?? null, r.cat?.color_hex),
-      h('span', { class: 'cr-main' },
-        h('span', { class: 'cr-t' }, h('span', { class: `cr-n${r.id === 'uncategorised' ? ' muted' : ''}` }, h('strong', { text: nm }), off && chip.disabled()), M(r.spent)),
-        meter({ value: r.spent, max: scale, tick: r.budget, decorative: true, color: isOther ? 'var(--other)' : palVar(r.cat?.color ?? null, r.cat?.color_hex) }),
-        h('span', { class: 'cap muted' }, b.kind === 'over' && !isOther && [ico('warn'), ' '], cap))];
-    return h('li', {}, isOther ? h('div', { class: 'catrow', role: 'group', 'aria-label': al }, ...kids)
-      : h('button', { type: 'button', class: 'catrow', 'aria-label': al, on: { click: drill(r.id) } }, ...kids));
-  }));
+  const rows = topWithOther(all.map(r => {
+    const nm = label(r.cat, r.id), b = budgetState(r.spent, r.budget), off = r.cat?.disabled;
+    const caption = b.kind === 'over' ? tr('over', { a: fmt(b.diff) }) : b.kind === 'of' ? tr('of', { a: fmt(r.budget) }) : tr('none');
+    const ariaLabel = [`${nm}${off ? `, ${tr('disabled')}` : ''}: ${fmt(r.spent)}`, caption, tr('drill')].join('. ');
+    return { id: r.id, label: nm, tile: colour(h('span', { class: 'cico' }, categoryIcon(r.cat?.icon)), r.cat?.color ?? null, r.cat?.color_hex),
+      colour: palVar(r.cat?.color ?? null, r.cat?.color_hex), value: r.spent, amount: M(r.spent), budget: r.budget, caption, ariaLabel,
+      captionIcon: b.kind === 'over' && 'warn', disabled: off, muted: r.id === 'uncategorised' };
+  }), 5, rest => {
+    const spent = rest.reduce((a, r) => a + r.value, 0), inc = tr('inc', { n: rest.map(r => r.label).join(lang === 'ar' ? '، ' : ', ') });
+    return { id: 'other', label: tr('other'), tile: colour(h('span', { class: 'cico' }, categoryIcon(undefined)), null), colour: 'var(--other)', value: spent, amount: M(spent),
+      budget: null, caption: inc, ariaLabel: `${tr('other')}: ${fmt(spent)}. ${inc}` };
+  });
+  const body = rankList({ rows, onDrill: drill, empty: empty() });
+  if (!all.length) return card({ title: tr('cat') }, body);
   return card({ title: tr('cat'), action: h('a', { class: 'btn btn-ghost', href: `#transactions?month=${data.month}`, text: tr('all') }) }, body);
 }
 
 // "More detail": share donut and legend (5 slices + Other come from donutSlices as before).
 export function shareBody(data) {
   const { rows, fmt, M, label, drill, colour, lang } = prep(data);
-  if (!rows.length) return empty();
+  if (!rows.length) return rankList({ rows, empty: empty() });
   // ---- share
   const d = donutSlices(rows.map(r => ({ id: r.id, v: r.spent })));
   const byId = new Map(rows.map(r => [r.id, r]));
@@ -95,8 +98,30 @@ export function shareBody(data) {
     kids[0].style.setProperty('background', grey(s));
     const on = { mouseenter: () => setCentre(i), mouseleave: () => setCentre(null), focus: () => setCentre(i), blur: () => setCentre(null) };
     return h('li', {}, isOther ? h('div', { class: 'lg-row' }, ...kids)
-      : h('button', { type: 'button', class: 'lg-row', 'aria-label': `${s.nm}, ${tr('pct', { p: s.p })}, ${fmt(s.v)}. ${tr('drill')}`, on: { ...on, click: drill(s.id) } }, ...kids));
+      : h('button', { type: 'button', class: 'lg-row', 'aria-label': `${s.nm}, ${tr('pct', { p: s.p })}, ${fmt(s.v)}. ${tr('drill')}`, on: { ...on, click: () => drill(s.id) } }, ...kids));
   }));
 
   return h('div', {}, donut, legend);
+}
+
+// "Spending by tag": data.tagRows = the month's v_transactions rows (null when that optional read failed -> no card).
+export function tagCard(data) {
+  if (!data.tagRows) return null;
+  const { lang, fmt, M, colour } = prep(data);
+  const byId = new Map(data.categories.map(c => [c.id, c]));
+  const found = breakdown(data.tagRows.filter(r => isSpending(r, byId)), r => r.tag_ids ?? []);
+  const sep = lang === 'ar' ? '، ' : ', ';
+  const rows = topWithOther(found.map(r => {
+    const tg = tag(r.id), nm = tg ? name(tg, lang) : r.id, caption = r.count === 1 ? tr('tag_n1') : tr('tag_n', { n: r.count });
+    return { id: r.id, label: nm, tile: colour(h('span', { class: 'cico' }, ico('tag')), tg?.color ?? null, tg?.color_hex), colour: palVar(tg?.color ?? null, tg?.color_hex),
+      value: r.spent, amount: M(r.spent), caption, disabled: tg?.disabled, ariaLabel: `${nm}${tg?.disabled ? `, ${tr('disabled')}` : ''}: ${fmt(r.spent)}. ${caption}. ${tr('drill')}` };
+  }), 5, rest => {
+    const spent = rest.reduce((a, r) => a + r.value, 0), inc = tr('inc', { n: rest.map(r => r.label).join(sep) });
+    return { id: 'other', label: tr('other'), tile: colour(h('span', { class: 'cico' }, categoryIcon(undefined)), null), colour: 'var(--other)', value: spent, amount: M(spent),
+      caption: inc, ariaLabel: `${tr('other')}: ${fmt(spent)}. ${inc}` };
+  });
+  const list = rankList({ rows, onDrill: id => { location.hash = `#transactions?tag=${encodeURIComponent(id)}&month=${data.month}`; }, empty: { title: tr('tag_empty'), body: tr('tag_empty_b'), action: { label: tr('tag_manage'), href: '#settings?tab=tags' } },
+    note: tr('tag_note') });
+  return card({ title: tr('tags'), action: h('a', { class: 'btn btn-ghost', href: '#settings?tab=tags', text: tr('all_tags') }) },
+    list);
 }

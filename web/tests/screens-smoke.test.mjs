@@ -251,6 +251,115 @@ test('overview: current month shows "On pace" and the forecast panel table', asy
   });
 });
 
+// ---- 314: Overview KPI row and tag card (made-up data) ----
+const links = box => [...box.walk()].filter(e => e.tagName === 'A').map(e => e.attrs.href);
+const mtFull = (month, o = {}) => ({ month, tx_count: 7, spent_egp: 400, card_egp: 400, fees_egp: 0, fee_count: 0, ...o });
+const tx = (tag_ids, spend_amount = 100, category_id = 'food') => ({ spend_amount, category_id, tag_ids });
+const TAGS = [{ id: 't1', name: 'Work', name_ar: 'عمل', color: 1, disabled: false }, { id: 't2', name: 'Trip', name_ar: 'رحلة', color: 2, disabled: false }];
+const KPI_LABELS = ['Salary', 'Average per day', 'Transactions', 'Subscriptions and instalments'];
+
+test('overview: KPI row shows four cards with made-up totals', async () => {
+  await withRows({ v_monthly_totals: [mtFull(NOW)], v_spending: [sp(NOW, 100)] }, async () => {
+    const { box } = await mount('../screens/overview.js');
+    const row = box.querySelector('.kpi-row'); assert.ok(row, box.textContent.slice(0, 300));
+    for (const l of KPI_LABELS) assert.ok(row.textContent.includes(l), l);
+    assert.ok(row.textContent.includes('7'), 'tx count'); // tx_count 7
+    assert.ok(links(row).includes(`#transactions?month=${NOW}`) && links(row).includes('#subscriptions'));
+    noErr(box);
+  });
+});
+test('overview: KPI row renders salary, average per day and subscriptions+instalments values', async () => {
+  const dim = new Date(Date.UTC(+PAST.slice(0, 4), +PAST.slice(5), 0)).getUTCDate(); // closed month: average = spent / days in month
+  const row = mtFull(PAST, { spent_egp: dim * 100, salary_egp: 12345, subscriptions_egp: 250, installments_egp: 150 });
+  await withRows({ v_monthly_totals: [row], v_spending: [sp(PAST, 100)] }, async () => {
+    const { box } = await mount('../screens/overview.js');
+    const cards = [...box.querySelector('.kpi-row').childNodes].map(c => c.textContent);
+    const of = l => cards.find(t => t.includes(l)) ?? '';
+    assert.ok(of('Salary').includes('12,345.00'), of('Salary'));
+    assert.ok(of('Average per day').includes('100.00'), of('Average per day'));
+    assert.ok(of('Subscriptions and instalments').includes('400.00'), of('Subscriptions and instalments'));
+    noErr(box);
+  });
+});
+test('overview: tag card lists a disabled tag with the Disabled chip', async () => {
+  const off = [{ ...TAGS[0], disabled: true }, TAGS[1]];
+  await withRows({ tags: off, v_monthly_totals: [mtFull(NOW)], v_spending: [sp(NOW, 100)], v_transactions: [tx(['t1'], 100), tx(['t2'], 40)] }, async () => {
+    const { box } = await mount('../screens/overview.js');
+    const btn = [...box.walk()].find(e => e.tagName === 'BUTTON' && (e.attrs['aria-label'] || '').startsWith('Work'));
+    assert.ok(btn, 'disabled tag still listed'); assert.ok(btn.textContent.includes('Disabled'), btn.textContent);
+    const trip = [...box.walk()].find(e => e.tagName === 'BUTTON' && (e.attrs['aria-label'] || '').startsWith('Trip'));
+    assert.ok(trip && !trip.textContent.includes('Disabled'), 'enabled tag has no chip');
+    noErr(box);
+  });
+});
+for (const [name, pages, ranges] of [['full first page fetches a second', [1000, 3], [0, 1000]], ['short first page stops', [3], [0]]]) {
+  test(`overview: tag read paging, ${name}`, async () => {
+    await withRows({ tags: TAGS, v_monthly_totals: [mtFull(NOW)], v_spending: [sp(NOW, 100)] }, async () => {
+      const from = db.from, seen = []; let page = 0;
+      db.from = t => {
+        const q = from(t); if (t !== 'v_transactions') return q;
+        return new Proxy(q, { get: (o, k) => (k === 'select' ? (cols, ...a) => {
+          if (!String(cols).includes('tag_ids')) return o.select(cols, ...a);
+          const res = { data: Array.from({ length: pages[page++] ?? 0 }, () => tx(['t1'], 1)), error: null };
+          const c = new Proxy({}, { get: (_, m) => (m === 'then' ? (ok, bad) => Promise.resolve(res).then(ok, bad) : m === 'range' ? lo => { seen.push(lo); return c; } : () => c) });
+          return c;
+        } : o[k]) });
+      };
+      try {
+        const { box } = await mount('../screens/overview.js');
+        assert.deepEqual(seen, ranges);
+        assert.ok(box.textContent.includes(String(pages.reduce((a, b) => a + b))), 'all pages counted'); noErr(box);
+      } finally { db.from = from; }
+    });
+  });
+}
+test('overview: KPI row with no previous month has no vs-chip and no error', async () => {
+  await withRows({ v_monthly_totals: [mtFull(NOW)], v_spending: [sp(NOW, 100)] }, async () => {
+    const { box } = await mount('../screens/overview.js');
+    const row = box.querySelector('.kpi-row'); assert.ok(row);
+    assert.ok(!/more than|less than|Same as/.test(row.textContent), row.textContent);
+    noErr(box);
+  });
+});
+test('overview: tag card counts a two-tag row under both tags and links to the drill', async () => {
+  await withRows({ tags: TAGS, v_monthly_totals: [mtFull(NOW)], v_spending: [sp(NOW, 100)], v_transactions: [tx(['t1', 't2'], 100), tx(['t1'], 40)] }, async () => {
+    const { box } = await mount('../screens/overview.js');
+    const t = box.textContent;
+    assert.ok(t.includes('Spending by tag'), t.slice(0, 300));
+    assert.ok(t.includes('Work') && t.includes('Trip'));
+    assert.ok(t.includes('2 transactions') && t.includes('1 transaction'), 'Work counts 2, Trip 1');
+    assert.ok(t.includes('counts under both'));
+    const btn = [...box.walk()].find(e => e.tagName === 'BUTTON' && (e.attrs['aria-label'] || '').startsWith('Work'));
+    assert.ok(btn, 'Work row is a button'); location.hash = '#overview'; press(btn);
+    assert.equal(location.hash, `#transactions?tag=t1&month=${NOW}`);
+    location.hash = '#overview';
+  });
+});
+test('overview: tag card shows the empty state with a Manage tags link when no row has a tag', async () => {
+  await withRows({ tags: TAGS, v_monthly_totals: [mtFull(NOW)], v_spending: [sp(NOW, 100)], v_transactions: [tx([], 100)] }, async () => {
+    const { box } = await mount('../screens/overview.js');
+    assert.ok(box.textContent.includes('No tags used this month'), box.textContent.slice(0, 300));
+    assert.ok(links(box).includes('#settings?tab=tags'));
+    noErr(box);
+  });
+});
+test('overview: a failing tag read hides the tag card, Overview and KPI row still render', async () => {
+  await withRows({ tags: TAGS, v_monthly_totals: [mtFull(NOW)], v_spending: [sp(NOW, 100)], v_transactions: [tx(['t1'])] }, async () => {
+    const from = db.from;
+    db.from = t => {
+      const q = from(t); if (t !== 'v_transactions') return q;
+      const dead = new Proxy({}, { get: (_, k) => (k === 'then' ? (ok, bad) => Promise.reject(new Error('x')).then(ok, bad) : () => dead) });
+      return new Proxy(q, { get: (o, k) => (k === 'select' ? (cols, ...a) => (String(cols).includes('tag_ids') ? dead : o.select(cols, ...a)) : o[k]) });
+    };
+    try {
+      const { box } = await mount('../screens/overview.js');
+      assert.ok(box.textContent.includes('Spent'), box.textContent.slice(0, 200));
+      assert.ok(!box.textContent.includes('Spending by tag'));
+      assert.ok(box.querySelector('.kpi-row')); noErr(box);
+    } finally { db.from = from; }
+  });
+});
+
 test('review: suggestion line names the like merchant; none for a merchant without a match', async () => {
   const cat = { id: 'groc', name: 'Groceries', name_ar: 'بقالة', type: 'expense', color: 1, icon: 'food' };
   await withRows({ categories: [...ROWS.categories, cat],

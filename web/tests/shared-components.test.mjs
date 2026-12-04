@@ -129,3 +129,14 @@ test('kids() drops null, undefined and false but keeps 0 and text', async () => 
   const { kids } = await import('../dom.js');
   assert.deepEqual(kids('a', null, [undefined, false, 0], 'b'), ['a', 0, 'b']);
 });
+
+test('kpiCard: plain div without link/chip/hint; link card is one <a> holding label, value, chip and hint', () => {
+  const v = new El('span'); v.textContent = 'EGP 5';
+  const plain = ui.kpiCard({ label: 'Salary', value: v });
+  assert.equal(plain.tagName, 'div'); assert.equal(plain.textContent, 'SalaryEGP 5');
+  assert.ok(!all(plain).some(e => e.attrs.class === 'kpi-h'));
+  const chip = ui.chipOf('up', null, '12% more');
+  const link = ui.kpiCard({ label: 'Subs', value: v, chip, hint: 'None', href: '#subscriptions' });
+  assert.equal(link.tagName, 'a'); assert.equal(link.attrs.href, '#subscriptions');
+  assert.equal(link.textContent, 'SubsEGP 512% moreNone');
+});

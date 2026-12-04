@@ -47,6 +47,20 @@ export function steadyForecast({ spent, fixed, day, daysInMonth, prev, toCome })
   return { value: Math.max(n(spent), n(spent) + n(toCome) + rest), rate, earlyPace: !!early, parts: { spent: n(spent), toCome: n(toCome), rest, daysLeft: daysInMonth - day } };
 }
 
+// The four Overview KPI cards, EGP numbers only. today = Cairo ISO day. salary null = none seen; perDay null = month not started;
+// fixedChange null = no previous month (or it had no fixed spend). Average divides by the day so far, or the whole month once closed.
+export function kpis({ row, prev, month, today }) {
+  const t = totals(row), fixed = t.subs + t.inst, current = today.slice(0, 7) === month;
+  const days = today.slice(0, 7) < month ? 0 : current ? Number(today.slice(8, 10)) : daysIn(month);
+  const p = prev ? totals(prev) : null;
+  return {
+    salary: t.salary > 0 ? t.salary : null,
+    perDay: days > 0 ? t.spent / days : null, days,
+    txCount: n(row?.tx_count),
+    fixed, subs: t.subs, inst: t.inst, fixedChange: p ? delta(fixed, p.subs + p.inst) : null,
+  };
+}
+
 export const left = (salary, spent) => n(salary) - n(spent);
 export const convert = (egp, rate) => (rate > 0 ? n(egp) / rate : null);
 
@@ -71,6 +85,8 @@ export function selfCheck() {
   ok(t.spent === 10.5 && t.card === 0 && !Number.isNaN(t.salary) && t.pending.USD === 5, 'totals');
   ok(delta(110, 100) === 10 && delta(90, 100) === -10 && delta(5, 0) === null, 'delta');
   ok(steadyForecast({ spent: 100, fixed: 0, day: 10, daysInMonth: 30, toCome: 0 }).value === 300 && steadyForecast({ spent: 1, day: 0, daysInMonth: 30 }) === null, 'steadyForecast');
+  const k = kpis({ row: { spent_egp: 140, salary_egp: 0, tx_count: 3, subscriptions_egp: 11, installments_egp: 11 }, prev: { subscriptions_egp: 20 }, month: '2026-11', today: '2026-11-14' });
+  ok(k.perDay === 10 && k.salary === null && k.txCount === 3 && k.fixed === 22 && k.fixedChange === 10, 'kpis');
   ok(left(100, 130) === -30 && convert(100, 50) === 2 && convert(100, null) === null, 'left/convert');
   ok(rateNotice(undefined) === 'missing' && rateNotice({ egp_per_usd: null }) === 'missing'
     && rateNotice({ egp_per_usd: 50, estimated: true }) === 'estimated' && rateNotice({ egp_per_usd: 50, estimated: false }) === 'none', 'rateNotice');

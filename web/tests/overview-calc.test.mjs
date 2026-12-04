@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { totals, delta, left, convert, rateNotice, daysIn, dayTotals } from '../screens/overview-calc.js';
+import { totals, delta, left, convert, rateNotice, daysIn, dayTotals, kpis } from '../screens/overview-calc.js';
 
 test('totals: null/missing columns never give NaN', () => {
   const t = totals({ spent_egp: '10.5', card_egp: null, foreign_pending: { USD: 5 } });
@@ -42,4 +42,27 @@ test('daysIn and dayTotals', () => {
   assert.equal(d[2].spent_egp, 7);
   // 22:30Z on the 3rd is already the 4th in Cairo
   assert.equal(dayTotals([{ occurred_at: '2026-11-03T22:30:00Z', spend_amount: 4 }], '2026-11')[3].spent_egp, 4);
+});
+
+test('kpis: current month divides by the day so far', () => {
+  const row = { spent_egp: 140, salary_egp: 5000, tx_count: 7, subscriptions_egp: 30, installments_egp: 90 };
+  const k = kpis({ row, prev: { subscriptions_egp: 50, installments_egp: 50 }, month: '2026-11', today: '2026-11-14' });
+  assert.deepEqual(k, { salary: 5000, perDay: 10, days: 14, txCount: 7, fixed: 120, subs: 30, inst: 90, fixedChange: 20 });
+});
+
+test('kpis: closed month divides by days in month', () => {
+  const k = kpis({ row: { spent_egp: 300 }, prev: null, month: '2026-11', today: '2026-12-04' });
+  assert.equal(k.perDay, 10);
+  assert.equal(k.days, 30);
+  assert.equal(k.fixedChange, null);
+});
+
+test('kpis: empty month and no previous month', () => {
+  const k = kpis({ row: undefined, prev: undefined, month: '2026-11', today: '2026-11-01' });
+  assert.deepEqual(k, { salary: null, perDay: 0, days: 1, txCount: 0, fixed: 0, subs: 0, inst: 0, fixedChange: null });
+});
+
+test('kpis: previous month with no fixed spend or a future month never divides by 0', () => {
+  assert.equal(kpis({ row: {}, prev: {}, month: '2026-11', today: '2026-11-05' }).fixedChange, null);
+  assert.equal(kpis({ row: { spent_egp: 5 }, month: '2027-01', today: '2026-11-05' }).perDay, null);
 });

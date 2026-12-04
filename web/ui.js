@@ -260,6 +260,12 @@ export function moneyNode(amount, currency = 'EGP', { sign = false } = {}) {
 export const card = ({ title, action, id, cls } = {}, ...children) =>
   h('section', { class: cls ? `card ${cls}` : 'card', id: id || null }, (title || action) && h('div', { class: 'card-h' }, title && h('h2', { text: title }), action), ...children);
 
+// One KPI tile. label: translated text; value: node (moneyNode or a count); chip/hint optional; href makes the whole card one link
+// (its text, label + value + hint, is its accessible name). Put several in a div.kpi-row.
+export const kpiCard = ({ label, value, chip, hint, href }) =>
+  h(href ? 'a' : 'div', { class: href ? 'kpi kpi-link' : 'kpi', href: href || null },
+    h('span', { class: 'kpi-l' }, label), h('span', { class: 'kpi-v' }, value), chip, hint && h('span', { class: 'kpi-h' }, hint));
+
 // Every list row. lead/end/chip: nodes. label: the one accessible name (include the amount). onClick makes it a button.
 export function listRow({ lead, title, meta, end, chip: c, onClick, label } = {}) {
   const kids = [lead, h('span', { class: 'lr-mid' }, h('span', { class: 'lr-t' }, title), meta && h('span', { class: 'lr-m' }, meta), c), end && h('span', { class: 'lr-end' }, end)];
