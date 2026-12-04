@@ -1182,3 +1182,128 @@ test('combobox option logo draws an avatar (even null) and sub draws muted text'
   assert.ok(!has(c, 'avatar'), 'no logo key: no avatar');
   assert.ok(a.textContent.includes('Family') && has(a, 'muted')); assert.ok(!has(b, 'muted'));
 });
+
+// ---- 317: Report screen (made-up rows) ----
+globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
+const RC = [{ id: 'food', name: 'Food', name_ar: 'طعام', type: 'expense', color: 1, icon: 'food' }, { id: 'fun', name: 'Fun', name_ar: 'ترفيه', type: 'expense', color: 2, icon: 'food' },
+  { id: 'pay', name: 'Pay', name_ar: 'راتب', type: 'income', color: 3, icon: 'food' }];
+const RT = [{ id: 'tg1', name: 'Trip', name_ar: 'رحلة', color: 1 }, { id: 'tg2', name: 'Work', name_ar: 'عمل', color: 2 }];
+const RM = [{ id: 'SHOP X', display_name: 'Shop' }, { id: 'SHOP Z', display_name: 'Zed' }];
+const rx = (id, day, amt, o = {}) => ({ id, source: 'sms', kind: 'charge', occurred_at: `${day}T10:00:00Z`, month: day.slice(0, 7), amount: amt, currency: 'EGP', amount_egp: amt, spend_amount: amt,
+  merchant_id: 'SHOP X', account_id: 'a1', category_id: 'food', tag_ids: [], ...o });
+const RR = [rx(1, '2026-11-03', 100, { tag_ids: ['tg1'] }), rx(2, '2026-11-04', 50, { category_id: 'fun', merchant_id: 'SHOP Z', tag_ids: ['tg1', 'tg2'] }), rx(3, '2026-11-10', 25, { merchant_id: null }),
+  rx(4, '2026-11-12', 500, { category_id: 'pay' }), rx(5, '2026-11-15', 30, { spend_amount: null }), rx(6, '2026-10-30', 70), rx(7, '2026-11-20', -10)];
+const RP = { from: '2026-11-01', to: '2026-11-30' };
+const repMount = async params => { const box = new El('main'); body.replaceChildren(box); await (await import('../screens/report.js')).render(box, params); await tick(60); return box; };
+const withReport = (patch, fn) => withRows({ categories: RC, tags: RT, merchants: RM, v_transactions: RR, ...patch }, fn);
+El.prototype.click ??= function () { this.dispatchEvent({ type: 'click' }); }; // the stub El has no click()
+const hashes = []; history.replaceState = (_a, _b, u) => hashes.push(u);
+const lastQ = () => new URLSearchParams(hashes.at(-1).split('?')[1]);
+const cls = (box, c) => box.querySelectorAll(`.${c}`);
+// v_transactions stub: each .range(a, b) call answers with the next page and is recorded.
+const pager = pages => { const ranges = []; const q = new Proxy({}, { get: (_, k) => k === 'range' ? (a, b) => (ranges.push([a, b]), chain({ data: pages[ranges.length - 1] ?? [], error: null })) : () => q }); return { ranges, q }; };
+
+test('report: renders KPIs, chart, three breakdowns and biggest list', async () => {
+  await withReport({}, async () => {
+    const box = await repMount(RP), txt = box.textContent;
+    assert.equal(cls(box, 'kpi').length, 4);
+    assert.ok(txt.includes('EGP 165.00'), 'total: 100 + 50 + 25 - 10 refund; income, null-amount and October rows left out');
+    assert.equal(cls(box, 'kpi-v')[1].textContent, '3', 'refund is not a transaction');
+    assert.equal(cls(box, 'chart').length, 1, 'trend chart card');
+    assert.equal(cls(box, 'catlist').length, 3, 'category, tag, merchant breakdowns');
+    for (const t of ['Spending by category', 'Spending by tag', 'Top merchants', 'Biggest transactions', 'Trip', 'Zed']) assert.ok(txt.includes(t), t);
+    assert.equal(cls(box, 'lrow').length, 3, 'biggest list: purchases only');
+    assert.ok(!txt.includes('Pay') && !txt.includes('No spending'), 'income category not listed');
+  });
+});
+
+test('report: unfiltered total equals the v_spending sum for the same dates (isSpending + select)', async () => {
+  const { select, summary } = await import('../screens/report-calc.js'), { isSpending } = await import('../screens/breakdown-calc.js');
+  const cats = new Map(RC.map(c => [c.id, c]));
+  const edge = [...RR, rx(8, '2026-11-30', 5), { ...rx(9, '2026-11-30', 8), occurred_at: '2026-11-30T22:30:00Z' }, { ...rx(10, '2026-10-31', 9), occurred_at: '2026-10-31T22:30:00Z' }]; // last two are Cairo 1 Dec and 1 Nov
+  const want = edge.filter(r => isSpending(r, cats)).filter(r => { const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(r.occurred_at)); return d >= '2026-11-01' && d <= '2026-11-30'; }).reduce((s, r) => s + r.spend_amount, 0);
+  const got = summary(select(edge, RP, cats), { ...RP, today: '2026-12-04' }).total;
+  assert.equal(got, want); assert.equal(got, 165 + 5 + 9);
+  await withReport({ v_transactions: edge }, async () => assert.ok((await repMount(RP)).textContent.includes('EGP 179.00')));
+});
+
+test('report: hash restores range and filters, unknown ids dropped, state written back', async () => {
+  await withReport({}, async () => {
+    const box = await repMount({ ...RP, cat: 'food,nope', tag: 'tg1,bad', merchant: 'SHOP X,ghost' });
+    const q = lastQ();
+    assert.deepEqual([q.get('from'), q.get('to'), q.get('cat'), q.get('tag'), q.get('merchant')], ['2026-11-01', '2026-11-30', 'food', 'tg1', 'SHOP X']);
+    assert.ok(box.textContent.includes('EGP 100.00') && cls(box, 'kpi-v')[1].textContent === '1', box.textContent.slice(0, 600));
+    assert.ok(!box.querySelector('.btn-ghost').hidden, 'Clear filters shown');
+    const none = await repMount({ ...RP, cat: 'nope', tag: 'bad' });
+    assert.ok(none.textContent.includes('EGP 165.00') && none.querySelector('.btn-ghost').hidden, 'only unknown ids: no filter');
+    assert.equal(lastQ().get('cat'), null);
+  });
+});
+
+test('report: a filter that matches nothing shows the empty state with a Clear button', async () => {
+  await withReport({}, async () => {
+    const box = await repMount({ ...RP, cat: 'fun', merchant: 'SHOP X' }); // Fun rows belong to SHOP Z
+    assert.ok(box.textContent.includes('No spending in this range'), box.textContent.slice(0, 400));
+    assert.equal(cls(box, 'catlist').length, 0);
+    const clear = [...box.walk()].filter(e => e.tagName === 'BUTTON' && e.textContent === 'Clear filters').pop();
+    press(clear); await tick(60);
+    assert.ok(box.textContent.includes('EGP 165.00'), 'clearing brings the rows back');
+  });
+});
+
+test('report: a bad or missing range falls back to This month', async () => {
+  const first = `${cairoToday().slice(0, 7)}-01`;
+  await withReport({}, async () => {
+    for (const p of [{ from: '2026-11-30', to: '2026-11-01' }, { from: '2026-11-01' }, { from: 'garbage', to: '2026-11-30' }, {}]) {
+      await repMount(p);
+      const q = lastQ(); assert.equal(q.get('from'), first, JSON.stringify(p)); assert.ok(q.get('to') >= first && q.get('to').slice(0, 7) === first.slice(0, 7));
+    }
+  });
+});
+
+test('report: USD mode lists the month with no rate and leaves its rows out', async () => {
+  const usd = [rx(21, '2026-11-05', 100), rx(22, '2026-10-05', 98), rx(23, '2026-09-05', 40), rx(24, '2026-09-06', 40)]; // Nov 50/usd, Oct 49/usd, Sep no rate
+  await withReport({ settings: { default_currency: 'USD', features: {} }, v_transactions: usd }, async () => {
+    const box = await repMount({ from: '2026-09-01', to: '2026-11-30' }), txt = box.textContent;
+    assert.ok(txt.includes('No USD rate for Sep'), txt.slice(0, 300));
+    assert.ok(txt.includes('2 transactions are left out'), txt.slice(0, 400));
+    assert.ok(txt.includes('USD 4.00') && cls(box, 'kpi-v')[1].textContent === '2', 'only Nov and Oct counted: 2 + 2');
+    assert.ok([...box.walk()].some(e => e.tagName === 'A' && e.textContent === 'Add rate'), 'Add rate link');
+    assert.ok(txt.includes('Spending per month'), '3 months: by month');
+  });
+});
+
+test('report: pages the read; 1000 rows then 3 are all used', async () => {
+  const mk = (n, from) => Array.from({ length: n }, (_, i) => rx(from + i, `2026-11-${String(1 + ((from + i) % 28)).padStart(2, '0')}`, 1));
+  const { ranges, q } = pager([mk(1000, 100), mk(3, 2000)]);
+  await withReport({}, () => stubbed(t => (t === 'v_transactions' ? q : undefined), async () => {
+    const box = await repMount(RP);
+    assert.deepEqual(ranges, [[0, 999], [1000, 1999]]);
+    assert.equal(cls(box, 'kpi-v')[1].textContent, '1003'); assert.ok(box.textContent.includes('EGP 1,003.00'), box.textContent.slice(0, 500));
+  }));
+});
+
+test('report: a short first page is the only read', async () => {
+  const { ranges, q } = pager([[rx(1, '2026-11-03', 5)]]);
+  await withReport({}, () => stubbed(t => (t === 'v_transactions' ? q : undefined), async () => { await repMount(RP); assert.equal(ranges.length, 1); }));
+});
+
+test('report: a failing read shows the error state; Try again reads again', async () => {
+  let fail = true;
+  await withReport({}, () => stubbed(t => (t === 'v_transactions' ? chain(fail ? { data: null, error: { message: 'down' } } : { data: RR, error: null }) : undefined), async () => {
+    const box = await repMount(RP);
+    assert.ok(box.textContent.includes('Could not load the report'), box.textContent.slice(0, 300));
+    fail = false; press([...box.walk()].find(e => e.tagName === 'BUTTON' && e.textContent === 'Try again')); await tick(60);
+    assert.ok(box.textContent.includes('EGP 165.00') && !box.textContent.includes('Could not load'));
+  }));
+});
+
+test('report: changing a filter after a failed read keeps the error panel and draws no stale numbers', async () => {
+  await withReport({}, () => stubbed(t => (t === 'v_transactions' ? chain({ data: null, error: { message: 'down' } }) : undefined), async () => {
+    const box = await repMount({ ...RP, cat: 'food' });
+    assert.ok(box.textContent.includes('Could not load the report'));
+    press([...box.walk()].find(e => e.tagName === 'BUTTON' && e.textContent === 'Clear filters'));
+    await tick(30);
+    assert.ok(box.textContent.includes('Could not load the report') && box.textContent.includes('Try again') && !box.textContent.includes('Total spent'), box.textContent.slice(0, 300));
+  }));
+});

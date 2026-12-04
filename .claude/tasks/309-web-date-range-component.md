@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 302 (approved by user), 303 (same files)
 - **Can run in parallel with:** 307, 308, 310, 311, 312
 
@@ -30,3 +30,4 @@ web/ui.js, web/style.css, web/tests/shared-components.test.mjs
 - Report screen (313). settings-tags migration to the component.
 
 ## Result
+Added to web/ui.js: `dateRange({from,to,onChange,presets,labels,summary,id})` and pure `rangePresets(today, names)` (caller passes `cairoToday()`; component has no clock). Validation reuses `rangeError`; empty from/to map to missingFrom/missingTo, order to reversed (invalid uses labels.invalid or reversed). onChange never fires for a bad pair or on mount; bad range shows labels.showing. No style.css change needed (existing .drange rules suffice). Test added in web/tests/shared-components.test.mjs (passes, 15/15). Full `node --test web/tests/` has failures from parallel tasks' in-progress combobox.js/report-calc (`done?.addEventListener`), not from this task.

@@ -4,6 +4,7 @@ import { lang, t } from './i18n.js';
 import { palVar } from './data.js';
 import { money, rate, monthLabel, date } from './format.js';
 import { combobox } from './combobox.js';
+import { rangeError } from './day-check.js';
 import { categoryIcon, inheritedIcon, tagIcon } from './icons.js';
 
 const S = {
@@ -204,6 +205,41 @@ export function segmented(items, value, onChange, { label } = {}) {
   const btns = items.map(it => h('button', { type: 'button', 'aria-pressed': String(it.value === value), lang: it.lang || null, disabled: it.disabled || null, 'aria-disabled': it.disabled ? 'true' : null,
     on: { click: () => { btns.forEach((b, j) => b.setAttribute('aria-pressed', String(items[j].value === it.value))); onChange(it.value); } } }, it.label, it.count != null && h('span', { class: 'seg-n', text: it.count })));
   return h('span', { class: 'seg', role: 'group', 'aria-label': label || null }, ...btns);
+}
+
+// Presets for dateRange from a Cairo "today" (YYYY-MM-DD); both ends inclusive. names: { month, last, three, year } (caller's text).
+export function rangePresets(today, names) {
+  const [y, m] = today.split('-').map(Number), iso = d => d.toISOString().slice(0, 10), first = (yy, mm) => iso(new Date(Date.UTC(yy, mm - 1, 1)));
+  return [
+    { value: 'month', label: names.month, range: () => ({ from: first(y, m), to: today }) },
+    { value: 'last', label: names.last, range: () => ({ from: first(y, m - 1), to: iso(new Date(Date.UTC(y, m - 1, 0))) }) },
+    { value: 'three', label: names.three, range: () => ({ from: first(y, m - 2), to: today }) },
+    { value: 'year', label: names.year, range: () => ({ from: `${y}-01-01`, to: today }) },
+  ];
+}
+
+// From/to date inputs + preset buttons. onChange({from, to}) fires only for a valid pair; the caller keeps the last valid range.
+// presets: [{ value, label, range: () => ({from, to}) }]. labels: { from, to, incl, missingFrom, missingTo, reversed, invalid, group, presets, showing } (all required). summary: optional text.
+export function dateRange({ from = '', to = '', onChange, presets = [], labels, summary, id = 'dr' }) {
+  const inFrom = h('input', { id: `${id}-from`, class: 'input drange-in', type: 'date', dir: 'ltr', value: from });
+  const inTo = h('input', { id: `${id}-to`, class: 'input drange-in', type: 'date', dir: 'ltr', value: to });
+  const msg = h('div', { class: 'err', id: `${id}-e`, 'aria-live': 'polite' }), info = h('div', { class: 'hint', id: `${id}-i`, 'aria-live': 'polite' });
+  const segBox = h('div');
+  const error = () => (!inFrom.value ? 'missingFrom' : !inTo.value ? 'missingTo' : ({ order: 'reversed', invalid: 'invalid' })[rangeError(inFrom.value, inTo.value)] || '');
+  const paintSeg = () => segBox.replaceChildren(segmented(presets.map(p => ({ value: p.value, label: p.label })), presets.find(p => { const r = p.range(); return r.from === inFrom.value && r.to === inTo.value; })?.value ?? null,
+    v => { const r = presets.find(p => p.value === v).range(); inFrom.value = r.from; inTo.value = r.to; sync(false); }, { label: labels.presets }));
+  function sync(seg = true, notify = true) {
+    const e = error();
+    for (const i of [inFrom, inTo]) { i.setAttribute('aria-invalid', String(!!e)); if (e) i.setAttribute('aria-describedby', msg.id); else i.removeAttribute('aria-describedby'); }
+    msg.replaceChildren(...(e ? [ico('warn'), h('span', { text: labels[e] })] : []));
+    info.replaceChildren(...(e ? [labels.showing] : [summary, labels.incl]).filter(Boolean).map(x => h('span', { text: x })));
+    if (seg) paintSeg();
+    if (!e && notify) onChange({ from: inFrom.value, to: inTo.value });
+  }
+  inFrom.addEventListener('change', () => sync()); inTo.addEventListener('change', () => sync());
+  const lab = (i, k, text) => h('div', { class: 'field' }, h('label', { for: `${id}-${k}`, text }), i);
+  paintSeg(); sync(false, false);
+  return h('div', { class: 'drange', role: 'group', 'aria-label': labels.group }, segBox, h('div', { class: 'drange-row' }, lab(inFrom, 'from', labels.from), lab(inTo, 'to', labels.to)), msg, info);
 }
 
 export const dataChanged = () => window.dispatchEvent(new Event('floosy:data-changed'));

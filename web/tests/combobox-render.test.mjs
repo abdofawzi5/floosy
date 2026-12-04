@@ -34,3 +34,32 @@ test('combobox without a search box builds', () => {
 test('month picker builds (its combobox never searches)', () => {
   assert.ok(monthPicker(['2026-10', '2026-11'], '2026-11', () => {}));
 });
+
+const { toggleValue } = await import('../combobox.js');
+const multi = (value, onChange) => combobox({ label: 'Cats', multiple: true, value, onChange, placeholder: 'All', countLabel: n => `${n} selected`,
+  removeLabel: l => `Remove ${l}`, clearLabel: 'Clear', doneLabel: 'Done', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }] });
+const find = (el, f) => (f(el) ? el : (el.kids ?? []).map(k => k && find(k, f)).find(Boolean));
+
+test('toggleValue adds then removes', () => {
+  assert.deepEqual(toggleValue(['a'], 'b'), ['a', 'b']);
+  assert.deepEqual(toggleValue(['a', 'b'], 'a'), ['b']);
+});
+
+test('multiple combobox: array value, listbox is multiselectable, count label, chip with remove label', () => {
+  const cb = multi(['a', 'b']);
+  assert.deepEqual(cb.value, ['a', 'b']);
+  assert.equal(find(cb, e => e.attrs?.role === 'listbox').attrs['aria-multiselectable'], 'true');
+  assert.equal(find(cb, e => e.attrs?.class === 'cb-val').kids[0], '2 selected');
+  assert.ok(find(cb, e => e.attrs?.['aria-label'] === 'Remove A'));
+  cb.value = ['c'];
+  assert.equal(find(cb, e => e.attrs?.class === 'cb-val').kids[0], 'C');
+});
+
+test('single combobox is not multiselectable', () => {
+  const cb = combobox({ label: 'x', options: [{ value: 'a', label: 'A' }], value: 'a' });
+  assert.equal(find(cb, e => e.attrs?.role === 'listbox').attrs['aria-multiselectable'], undefined);
+});
+
+test('multiple mode without its four labels throws at build time', () => {
+  assert.throws(() => combobox({ label: 'Cats', multiple: true, value: [], options: [], onChange() {}, countLabel: n => n, removeLabel: l => l, clearLabel: 'Clear' }), /doneLabel/);
+});

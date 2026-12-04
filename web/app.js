@@ -9,12 +9,12 @@ import { loadMissing, badgeCount } from './screens/review-missing.js';
 
 const T = {
   en: {
-    over: 'Overview', tx: 'Transactions', review: 'Review', subs: 'Subscriptions', merch: 'Merchants', acc: 'Accounts', checkin: 'Check-in', settings: 'Settings', add: 'Add transaction', out: 'Sign out',
+    over: 'Overview', tx: 'Transactions', review: 'Review', subs: 'Subscriptions', merch: 'Merchants', acc: 'Accounts', report: 'Report', checkin: 'Check-in', settings: 'Settings', add: 'Add transaction', out: 'Sign out',
     toDark: 'Switch to dark theme', toLight: 'Switch to light theme', langBtn: 'العربية', langAria: 'Switch to Arabic', main: 'Main',
     loading: 'Loading', skip: 'Skip to content',
   },
   ar: {
-    over: 'نظرة عامة', tx: 'المعاملات', review: 'المراجعة', subs: 'الاشتراكات', merch: 'التجار', acc: 'الحسابات', checkin: 'المراجعة الأسبوعية', settings: 'الإعدادات', add: 'إضافة معاملة', out: 'تسجيل الخروج',
+    over: 'نظرة عامة', tx: 'المعاملات', review: 'المراجعة', subs: 'الاشتراكات', merch: 'التجار', acc: 'الحسابات', report: 'التقرير', checkin: 'المراجعة الأسبوعية', settings: 'الإعدادات', add: 'إضافة معاملة', out: 'تسجيل الخروج',
     toDark: 'التبديل إلى المظهر الداكن', toLight: 'التبديل إلى المظهر الفاتح', langBtn: 'EN', langAria: 'التبديل إلى الإنجليزية', main: 'القائمة الرئيسية',
     loading: 'جارٍ التحميل', skip: 'تخطَّ إلى المحتوى',
   },
@@ -22,8 +22,8 @@ const T = {
 const tr = k => t(T, k);
 
 // route -> [icon, string key]
-const NAV = { overview: ['over', 'over'], transactions: ['list', 'tx'], review: ['review', 'review'], subscriptions: ['sub', 'subs'], merchants: ['store', 'merch'], accounts: ['card', 'acc'], checkin: ['sparkle', 'checkin'], settings: ['sliders', 'settings'] };
-const TABS = ['overview', 'transactions', 'review', 'subscriptions', 'merchants', 'accounts'];
+const NAV = { overview: ['over', 'over'], transactions: ['list', 'tx'], review: ['review', 'review'], subscriptions: ['sub', 'subs'], merchants: ['store', 'merch'], accounts: ['card', 'acc'], report: ['report', 'report'], checkin: ['sparkle', 'checkin'], settings: ['sliders', 'settings'] };
+const TABS = ['overview', 'transactions', 'review', 'subscriptions', 'merchants', 'accounts', 'report'];
 const SCREENS = {
   overview: () => import('./screens/overview.js'),
   transactions: () => import('./screens/transactions.js'),
@@ -31,6 +31,7 @@ const SCREENS = {
   subscriptions: () => import('./screens/subscriptions.js'),
   merchants: () => import('./screens/merchants.js'),
   accounts: () => import('./screens/accounts.js'),
+  report: () => import('./screens/report.js'),
   settings: () => import('./screens/settings.js'),
   checkin: () => import('./screens/checkin.js'),
 };

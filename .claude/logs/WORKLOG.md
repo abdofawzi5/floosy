@@ -2358,3 +2358,58 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: rechecked 307 criterion (line 21), 315 Result (6 findings), 314 follow-up tests; ran node --test web/tests/.
 - Result: PASS. 345 pass, 0 fail. Not committed.
 - Next: main session commits and pushes; browser-only checks still open.
+
+## 2026-12-04 16:06 — main — 302 approved
+- Did: user approved docs/design/report as is.
+- Result: group C (309–312) started; Transactions from/to drill-down left as a follow-up.
+- Next: 313 then 317–319.
+
+## 2026-12-04 16:07 — executor — 312 report calc
+- Did: web/screens/report-calc.js + tests
+- Result: 7 new tests pass; full suite fails only in combobox-related tests (310 in flight)
+- Next: 313 screen
+
+## 2026-12-04 16:08 — executor — 310 combobox multiple
+- Did: multiple option in web/combobox.js, chips, footer, tests, small CSS block
+- Result: combobox tests pass; other parallel tasks tests failing in progress
+- Next: 313 uses it
+
+## 2026-12-04 16:08 — executor — 309 date range component
+- Did: added dateRange + rangePresets to web/ui.js, test in shared-components.test.mjs
+- Result: shared-components tests 15/15; full suite red only from parallel 310/312 work
+- Next: 313 uses it
+
+## 2026-12-04 16:09 — executor — 311 shared bar chart
+- Did: web/chart.js with moved helpers and barChart; Overview pace imports them; chart.test.mjs.
+- Result: 358 tests pass; not checked in a browser.
+- Next: 313 uses barChart.
+
+## 2026-12-04 16:12 — executor — 313 report screen
+- Did: web/screens/report.js, Report tab in web/app.js, i-report icon in web/index.html
+- Result: tests green (359); not browser-checked
+- Next: tester/verifier; Transactions from/to + list filters is a follow-up
+
+## 2026-12-04 16:13 — executor — 313 follow-up
+- Did: txRow `spent` option; Report biggest list uses it in USD mode; test added
+- Result: 360 tests pass
+- Next: none
+
+## 2026-12-04 16:15 — tester — 317 Report page tests
+- Did: 9 Report screen tests in screens-smoke.test.mjs (render, v_spending total check, hash restore, empty/clear, bad range, USD missing rate, paging, error retry)
+- Result: web 369 pass, mac-sync 41 OK; no production bug
+- Next: review/verify
+
+## 2026-12-04 16:16 — reviewer — 318 review report
+- Did: reviewed diff c8e6032..working tree (309-313, 317).
+- Result: 0 critical, 1 major (stale-data draw in report.js changed()), 5 minor. Tests 369 pass.
+- Next: executor fixes major; then verifier.
+
+## 2026-12-04 16:18 — executor — 313 review fixes
+- Did: fixes 1-5 from review 318 (loaded flag, day-check.js, .filters css, dateRange labels, combobox label check)
+- Result: 371 tests pass
+- Next: item 6 follow-up
+
+## 2026-12-04 16:19 — verifier — 319 verify report
+- Did: checked 309-313, 317, 318 fixes against code, tests, approved DESIGN.
+- Result: PASS. 371 node tests, 41 python tests, combobox.check ok. Stale criteria noted (onChange shape, KPI set, drill-down filters).
+- Next: main session commits and pushes; browser check of layout/RTL.

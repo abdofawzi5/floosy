@@ -33,7 +33,8 @@ const rowChip = (x, spend) => x.kind === 'declined' ? chip.declined() : x.rate_p
   : !spend ? chip.notExpense() : x.source === 'manual' ? chip.manual() : null;
 
 // showDate: date first in the meta line (for lists with no day heading). No onClick: a plain row, not a button.
-export function txRow(x, { onClick, showDate = false }) {
+// spent: { amount, currency } shows that as the spent amount instead of EGP (a spending row only; e.g. already converted to USD).
+export function txRow(x, { onClick, showDate = false, spent }) {
   const spend = EXPENSE.includes(x.kind);
   const cat = spend ? category(x.category_id) : null;
   const kindName = tr(`k_${x.kind}`) === `k_${x.kind}` ? tr('k_other') : tr(`k_${x.kind}`);
@@ -43,7 +44,7 @@ export function txRow(x, { onClick, showDate = false }) {
   const meta = [showDate && date(x.occurred_at, lang(), { day: 'numeric', month: 'short', year: 'numeric' }), first, where].filter(Boolean).join(' · ');
   const icon = h('span', { class: 'cico tx-ic' }, spend ? categoryIcon(cat?.icon) : ico(KIND_ICON[x.kind] || 'list'));
   if (spend) icon.style.setProperty('--c', palVar(cat?.color, cat?.color_hex));
-  const a = amountOf(x, spend), c = rowChip(x, spend);
+  const a = spent && spend ? { ...amountOf(x, spend), n: -spent.amount, cur: spent.currency } : amountOf(x, spend), c = rowChip(x, spend);
   const label = [title, money(a.n, a.cur, lang(), { sign: a.sign }), meta, c?.textContent].filter(Boolean).join(', ');
   return listRow({ lead: icon, title: h('span', { class: 'merch', dir: 'auto', text: title }), meta, chip: c,
     end: h('span', { class: `tx-a ${a.cls}`.trim() }, moneyNode(a.n, a.cur, { sign: a.sign })), label,

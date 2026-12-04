@@ -7,7 +7,7 @@ import { h, ico } from './dom.js';
 import { lang, t } from './i18n.js';
 import { palVar } from './data.js';
 import { categoryIcon } from './icons.js';
-import { avatar } from './ui.js';
+import { avatar, chipOf } from './ui.js';
 
 const S = {
   en: { none: 'No matches', none2: 'Try another word.', one: '1 option', many: '{n} options', unavail: 'Unavailable',
@@ -24,6 +24,8 @@ export const filterOptions = (options, q) => {
   const n = normalize(q).trim();
   return n ? options.filter(o => normalize(`${o.label ?? ''} ${o.labelAr ?? ''}`).includes(n)) : options;
 };
+// Multiple mode: add v to the array, or drop it when present.
+export const toggleValue = (arr, v) => (arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v]);
 // Next enabled index from `from` in direction dir (+1/-1), no wrap; -1 if none. from=-1 + dir=1 gives the first.
 export function nextEnabled(items, from, dir) {
   for (let i = from + dir; i >= 0 && i < items.length; i += dir) if (!items[i].disabled) return i;
@@ -33,10 +35,15 @@ export function nextEnabled(items, from, dir) {
 let uidN = 0;
 const MOBILE = '(max-width:899.98px)';
 
-export function combobox({ label = '', options = [], value = null, placeholder, onChange, searchMin = 7, chip = false } = {}) {
+// multiple: true -> value is an array, onChange(values[]), panel stays open, selected shown as removable chips under the trigger;
+// countLabel(n), removeLabel(label), clearLabel, doneLabel are passed by the caller (no text of its own in this mode).
+export function combobox({ label = '', options = [], value = null, placeholder, onChange, searchMin = 7, chip = false,
+  multiple = false, countLabel, removeLabel, clearLabel, doneLabel } = {}) {
+  if (multiple && [countLabel, removeLabel, clearLabel, doneLabel].some(x => !x)) throw new Error('combobox multiple: countLabel, removeLabel, clearLabel and doneLabel are required');
   const uid = `cb${++uidN}`, searchable = options.length > searchMin;
-  let cur = value, isOpen = false, items = options, hi = -1;
+  let cur = multiple ? [...(value ?? [])] : value, isOpen = false, items = options, hi = -1;
   const byValue = v => options.find(o => o.value === v);
+  const isSel = o => (multiple ? cur.includes(o.value) : o.value === cur);
 
   const lead = o => {
     if (o && 'logo' in o) return avatar({ linkLogo: o.logo, name: optLabel(o) }, { size: 'sm' });
@@ -57,16 +64,29 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
     'aria-autocomplete': 'list', 'aria-expanded': 'true', 'aria-controls': `${uid}-list`, 'aria-label': tr('search', { l: label }) }) : null; // null, not false: ?. below only skips null/undefined
   const clear = searchable ? h('button', { type: 'button', class: 'cb-clear', hidden: true, 'aria-label': tr('clear') }, ico('x')) : null;
   const closeBtn = h('button', { type: 'button', class: 'cb-x', 'aria-label': tr('close') }, ico('x'));
-  const list = h('ul', { class: 'cb-list', id: `${uid}-list`, role: 'listbox', 'aria-labelledby': label ? `${uid}-l` : null,
+  const list = h('ul', { class: 'cb-list', id: `${uid}-list`, role: 'listbox', 'aria-labelledby': label ? `${uid}-l` : null, 'aria-multiselectable': multiple ? 'true' : null,
     'aria-label': label ? null : placeholder || tr('choose') });
   const live = h('div', { class: 'sr', role: 'status', 'aria-live': 'polite' });
   const empty = h('div', { class: 'cb-none' }); // attached only when empty, outside the listbox
+  const clearAll = multiple ? h('button', { type: 'button', class: 'btn ghost', text: clearLabel }) : null;
+  const done = multiple ? h('button', { type: 'button', class: 'btn primary', text: doneLabel }) : null;
+  const foot = multiple ? h('div', { class: 'cb-foot' }, clearAll, done) : null;
+  const chips = multiple ? h('div', { class: 'cb-chips' }) : null;
   const panel = h('div', { class: 'cb-panel', popover: 'manual' },
     h('div', { class: 'cb-sheet-head' }, h('span', { class: 'cb-grab' }), h('span', { class: 'cb-title', text: label }), closeBtn),
-    searchable && h('div', { class: 'cb-search' }, search, clear), list, live);
-  const root = h('div', { class: chip ? 'cb cb-chip' : 'cb' }, labelEl, trigger, panel);
+    searchable && h('div', { class: 'cb-search' }, search, clear), list, foot, live);
+  const root = h('div', { class: chip ? 'cb cb-chip' : 'cb' }, labelEl, trigger, chips, panel);
 
   function paintTrigger() {
+    if (multiple) {
+      const sel = cur.map(byValue).filter(Boolean);
+      valEl.textContent = sel.length > 1 ? countLabel(sel.length) : sel.length ? optLabel(sel[0]) : placeholder ?? tr('choose');
+      valEl.classList.toggle('ph', !sel.length);
+      leadSlot.replaceChildren(...[sel.length === 1 && lead(sel[0])].filter(Boolean));
+      chips.replaceChildren(...sel.map(o => chipOf('', null, optLabel(o), { name: optLabel(o), removeLabel: removeLabel(optLabel(o)), onRemove: () => { pick(o); trigger.focus(); } })));
+      clearAll.disabled = !sel.length;
+      return;
+    }
     const o = byValue(cur);
     valEl.textContent = o ? optLabel(o) : placeholder ?? tr('choose');
     valEl.classList.toggle('ph', !o);
@@ -88,7 +108,7 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
     }
     list.hidden = false; empty.remove();
     list.replaceChildren(...items.map((o, i) => h('li', { class: 'cb-opt', id: optId(i), role: 'option',
-      'aria-selected': String(o.value === cur), 'aria-disabled': o.disabled ? 'true' : null,
+      'aria-selected': String(isSel(o)), 'aria-disabled': o.disabled ? 'true' : null,
       on: { mousedown: e => e.preventDefault(), mousemove: () => { if (!o.disabled && hi !== i) { hi = i; paintHi(); } }, click: () => pick(o) } },
       lead(o), h('span', { class: 'cb-ol', text: optLabel(o) }), o.sub && h('span', { class: 'muted', text: o.sub }),
       o.chip && h('span', { class: 'chip', text: o.chip }), o.disabled && h('span', { class: 'chip', text: tr('unavail') }),
@@ -97,7 +117,7 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
   }
   function refilter(q) {
     items = filterOptions(options, q);
-    const k = items.findIndex(o => o.value === cur && !o.disabled);
+    const k = items.findIndex(o => isSel(o) && !o.disabled);
     hi = q.trim() || k < 0 ? nextEnabled(items, -1, 1) : k;
     paintList(); paintHi();
     if (clear) clear.hidden = !q;
@@ -146,6 +166,10 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
   }
   function pick(o) {
     if (o.disabled) return;
+    if (multiple) {
+      cur = toggleValue(cur, o.value); paintTrigger(); if (isOpen) paintList();
+      onChange?.([...cur]); trigger.dispatchEvent(new Event('change', { bubbles: true })); return;
+    }
     const changed = o.value !== cur;
     cur = o.value; paintTrigger(); close(true);
     if (changed) { onChange?.(cur); trigger.dispatchEvent(new Event('change', { bubbles: true })); } // lets a wrapping field (bank-said hint) follow the value
@@ -162,6 +186,7 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
     }
     if (key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
     else if (key === 'Tab') close(true);
+    else if (multiple && key === 'Backspace' && e.target === search && !search.value && cur.length) { e.preventDefault(); pick(byValue(cur[cur.length - 1])); }
     else if (key === ' ' && !searchable) { e.preventDefault(); if (items[hi]) pick(items[hi]); }
     else if (key === 'ArrowDown') { e.preventDefault(); move(nextEnabled(items, hi, 1)); }
     else if (key === 'ArrowUp') { e.preventDefault(); move(nextEnabled(items, hi < 0 ? items.length : hi, -1)); }
@@ -182,6 +207,11 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
   search?.addEventListener('input', () => refilter(search.value));
   clear?.addEventListener('click', () => { search.value = ''; refilter(''); search.focus(); });
   closeBtn.addEventListener('click', () => close(true));
+  done?.addEventListener('click', () => close(true));
+  clearAll?.addEventListener('click', () => {
+    if (!cur.length) return;
+    cur = []; paintTrigger(); paintList(); onChange?.([]); trigger.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   const onLang = () => {
     if (!root.isConnected) { window.removeEventListener('floosy:lang', onLang); return; } // re-rendered away
     paintTrigger();
@@ -193,7 +223,7 @@ export function combobox({ label = '', options = [], value = null, placeholder, 
   window.addEventListener('floosy:lang', onLang);
 
   paintTrigger();
-  Object.defineProperty(root, 'value', { get: () => cur, set: v => { cur = v; paintTrigger(); } });
+  Object.defineProperty(root, 'value', { get: () => cur, set: v => { cur = multiple ? [...(v ?? [])] : v; paintTrigger(); } });
   root.trigger = trigger; // call sites focus it / mark aria-invalid
   return root;
 }

@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 302 (approved by user), 306
 - **Can run in parallel with:** 307, 308, 309, 310, 311
 
@@ -29,3 +29,7 @@ web/screens/report-calc.js (new), web/tests/report-calc.test.mjs (new)
 - Data loading and rendering (313).
 
 ## Result
+Files: web/screens/report-calc.js, web/tests/report-calc.test.mjs.
+API: select(rows,{from,to,cats,tags,merchants},categoriesById); summary(rows,{from,to,today}) -> {total,count,days,perDay,perTxn}; trend(rows,from,to) -> {unit,buckets:[{key,value,count}]}; byCategory/byTag(rows,n=5) (+Other row {id:'other',isOther}); byMerchant(rows,n=8); biggest(rows,n=5); toUsd(rows,rateOf) -> {rows,missing:[{month,count}]}; cairoDayOf; MAX_DAY_BUCKETS=62.
+Per approved design, summary has no top category/merchant/biggest (dropped as duplicates; byCategory/byMerchant/biggest cover them).
+Tests: 7 new pass. Full suite has failures from combobox.js `done?.addEventListener` (task 310 in progress), not this task.

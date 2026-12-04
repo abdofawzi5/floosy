@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 302 (approved by user). **Skip this task (Status: done, Result: "not needed") if the 302 design picks single-select filters.**
 - **Can run in parallel with:** 307, 308, 309, 311, 312
 
@@ -29,3 +29,4 @@ web/combobox.js, web/tests/combobox-render.test.mjs (web/style.css only if the d
 - Screens using it (313). Other dropdowns.
 
 ## Result
+web/combobox.js: `multiple`, `countLabel`, `removeLabel`, `clearLabel`, `doneLabel` options; exported `toggleValue`. Chips via `chipOf`. Clear/Done footer, Backspace in empty search removes last chip. web/style.css: small appended `.cb-chips`/`.cb-foot` block. Tests added in web/tests/combobox-render.test.mjs. combobox tests + `node web/combobox.check.mjs` pass; remaining `node --test web/tests/` failures are other tasks' files in progress (chart, report-calc, dateRange). Not checked in a real browser (stub DOM only).

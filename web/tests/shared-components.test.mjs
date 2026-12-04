@@ -140,3 +140,31 @@ test('kpiCard: plain div without link/chip/hint; link card is one <a> holding la
   assert.equal(link.tagName, 'a'); assert.equal(link.attrs.href, '#subscriptions');
   assert.equal(link.textContent, 'SubsEGP 512% moreNone');
 });
+
+test('dateRange: presets from a fixed Cairo today are inclusive; preset click and valid edit call onChange; bad range does not', () => {
+  const p = ui.rangePresets('2026-11-15', { month: 'M', last: 'L', three: 'T', year: 'Y' });
+  assert.deepEqual(p.map(x => x.range()), [{ from: '2026-11-01', to: '2026-11-15' }, { from: '2026-10-01', to: '2026-10-31' }, { from: '2026-09-01', to: '2026-11-15' }, { from: '2026-01-01', to: '2026-11-15' }]);
+  assert.deepEqual(ui.rangePresets('2026-01-10', {})[1].range(), { from: '2025-12-01', to: '2025-12-31' });
+  const calls = [], labels = { from: 'From', to: 'To', incl: 'inc', missingFrom: 'no from', missingTo: 'no to', reversed: 'rev', presets: 'P', showing: 'last valid' };
+  const el = ui.dateRange({ from: '2026-11-01', to: '2026-11-15', presets: p, labels, onChange: r => calls.push(r) });
+  assert.equal(calls.length, 0);
+  const [inFrom, inTo] = all(el).filter(e => e.tagName === 'input');
+  assert.equal(inFrom.attrs.dir, 'ltr');
+  assert.ok(all(el).some(e => e.tagName === 'label' && e.attrs.for === inFrom.attrs.id));
+  all(el).find(e => e.tagName === 'button' && e.textContent === 'L').click();
+  assert.deepEqual(calls, [{ from: '2026-10-01', to: '2026-10-31' }]);
+  inFrom.attrs.value = '2026-12-01'; inFrom.value = '2026-12-01'; inTo.value = '2026-10-31';
+  inFrom.ls.change[0]();
+  assert.equal(calls.length, 1); assert.equal(inFrom.attrs['aria-invalid'], 'true');
+  assert.ok(el.textContent.includes('rev') && el.textContent.includes('last valid'));
+  inFrom.value = ''; inFrom.ls.change[0]();
+  assert.equal(calls.length, 1); assert.ok(el.textContent.includes('no from'));
+});
+
+test('txRow: `spent` swaps the spent amount and currency; without it the EGP amount shows as before', async () => {
+  const { txRow } = await import('../tx-row.js');
+  const x = { kind: 'charge', occurred_at: '2026-11-03T10:00:00Z', amount: 100, amount_egp: 100, spend_amount: 2, currency: 'EGP', description: 'Made-up shop' };
+  assert.ok(txRow(x, {}).textContent.includes('EGP 100.00'));
+  const usd = txRow(x, { spent: { amount: 2, currency: 'USD' } }).textContent;
+  assert.ok(usd.includes('USD 2.00') && !usd.includes('EGP 100.00'), usd);
+});

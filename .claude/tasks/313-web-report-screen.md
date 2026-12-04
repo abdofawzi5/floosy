@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 302 (approved), 303, 304, 309, 310 (or skipped), 311, 312
 - **Can run in parallel with:** 314, 315, 316
 
@@ -34,3 +34,10 @@ web/screens/report.js (new), web/app.js
 - Export, saved reports, comparisons. Schema changes.
 
 ## Result
+- Files: web/screens/report.js (new), web/app.js (NAV, TABS, SCREENS, EN/AR label; Report is the last main tab), web/index.html (added `i-report` bars icon to the sprite; dom.js has no icon list).
+- Uses only shared parts: dateRange + rangePresets, combobox multiple, kpiCard, barChart, rankList, txRow(showDate), card/notice/state*. All maths via report-calc (select, summary, trend, byCategory/byTag/byMerchant, biggest, toUsd). Read of v_transactions paged by 1000 with `.range()`, months gte/lte + neq spend_amount 0, seq guard. URL `#report?from&to&cat&tag&merchant` written with replaceState, restored on open (unknown ids dropped, bad dates -> This month).
+- Drill-downs: Transactions has only `month` + single ids, so links carry month of `from`, plus a filter only when exactly one is picked; transactions.js untouched.
+- Deviations: biggest-transactions rows show their EGP amount even in USD mode (txRow is EGP only); month buckets at the range edges are not marked partial in the table; no merchant logos in the merchant filter (load() never fetches logo_data); dateRange `summary` line omitted (it would go stale, no rebuild on change). Extra columns in the select: amount_egp, account_id, source, rate_pending (txRow needs them).
+- Checked: `node --test web/tests/` 359 pass, 0 fail. A throwaway test with Nov 2026 data (EGP and USD, one category filter) rendered KPIs, chart, three cards and biggest list; removed after. Not checked in a browser.
+- Follow-up: txRow got option `spent: { amount, currency }` (spending rows only); Report passes each row's toUsd-converted spend_amount, so Biggest transactions now shows USD in USD mode. Other callers unchanged. Test added in web/tests/shared-components.test.mjs. 360 pass.
+- Fixes after review (318): (1) `loaded` flag in report.js, filter changes redraw only when rows match the range (test in screens-smoke); (2) rangeError/validDay moved to web/day-check.js, ui.js and report.js import it, tag-range-calc re-exports; (3) `.filters` grid in style.css (3 cols from 900px), unused `report-filters` class removed; (4) dateRange root gets aria-label from required labels.group, labels.invalid required, both passed in EN/AR; (5) combobox multiple throws if countLabel/removeLabel/clearLabel/doneLabel is missing (test added), report passes all four. Item 6 left as the known follow-up. 371 tests pass.

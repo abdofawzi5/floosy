@@ -735,3 +735,11 @@ button.lrow{cursor:pointer}button.lrow:hover{background:var(--tint)}
 .kpi-v{font-size:22px;font-weight:600}
 .kpi-h{font-size:12px;color:var(--color-text-muted)}
 @media (min-width:900px){.kpi-row{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi-v{font-size:24px}}
+
+/* combobox multiple (310) */
+.cb-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cb-chips:empty{display:none}.cb-chips .chip{min-height:36px}
+.cb-foot{display:flex;justify-content:space-between;gap:8px;padding:8px;border-top:1px solid var(--line,#ddd)}
+
+/* Report filters: three comboboxes in a row from 900px, stacked below */
+.filters{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.filters{grid-template-columns:repeat(3,minmax(0,1fr))}}

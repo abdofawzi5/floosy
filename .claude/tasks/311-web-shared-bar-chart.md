@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 302 (approved by user)
 - **Can run in parallel with:** 307, 308, 309, 310, 312
 
@@ -27,3 +27,9 @@ web/chart.js (new), web/screens/overview-charts-trend.js, web/style.css (only if
 - Report screen (313). Changing the pace chart's look.
 
 ## Result
+- Files: web/chart.js (new: s, f1, tick, H/ML/MR, fit, grid, empty, switchable, barChart), web/screens/overview-charts-trend.js (imports them, duplicates removed), web/tests/chart.test.mjs (new, 2 tests).
+- `switchable(title, build, labels)` now takes `{ table, chart }` texts as a 3rd arg (no screen text in chart.js); pace passes its own.
+- `niceMax` stays in the pure `chart-trend-calc.js` (chart.js imports it): one copy, and the calc test keeps importing it without the DOM.
+- `barChart({ title, sub, points:[{key,value,label,tick,tickSub?,count?}], format, ariaLabel, labels:{table,chart,help,period,spent,count?}, emptyTitle, emptyBody })` follows the design's options. Axis LTR always. Bar style is inline (`fill:var(--color-primary)`), so no style.css change.
+- Keyboard: the plot is one focus stop with arrow/Home/End (like pace), not a tab stop per bar (62 bars would be bad). Hover/touch via pointermove.
+- Checked: `node --test web/tests/` 358 pass, 0 fail. Not visually checked in a browser.

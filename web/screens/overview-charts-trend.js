@@ -1,8 +1,9 @@
 // Overview charts 1 and 2: spending vs pace, last 6 months. Inline SVG drawn at the real pixel width, no libraries.
-import { h, ico, kids } from '../dom.js';
+import { h } from '../dom.js';
 import { t } from '../i18n.js';
 import { money, monthLabel } from '../format.js';
 import { bidi, card as uiCard, dataTable } from '../ui.js';
+import { s, f1, tick, H, ML, MR, fit, grid, empty, switchable } from '../chart.js';
 import { monthRate } from '../data.js';
 import { daysIn } from './overview-calc.js';
 import { cumulative, paceLine, niceMax, dayTicks, monthValues } from './chart-trend-calc.js';
@@ -26,51 +27,6 @@ const T = {
     e_pace: 'لا مصروفات بعد في {m}', e_pace_b: 'يظهر الخط بعد أول مصروف.', e_6: 'لا مصروفات في آخر 6 أشهر' },
 };
 const tr = (k, v) => t(T, k, v);
-
-const SVG = 'http://www.w3.org/2000/svg';
-const s = (tag, attrs = {}, text) => {
-  const e = document.createElementNS(SVG, tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  if (text != null) e.textContent = text;
-  return e;
-};
-const f1 = v => v.toFixed(1);
-const tick = v => (v >= 10000 ? `${v / 1000}K` : v.toLocaleString('en-US', { maximumFractionDigits: 2 }));
-const H = 220, ML = 46, MR = 22;
-
-// Calls draw(width) -> svg now and on every width change; the plot div gets the new svg.
-function fit(plot, draw) {
-  let w = 0;
-  const go = () => { const nw = Math.floor(plot.clientWidth); if (nw >= 120 && nw !== w) { w = nw; plot.replaceChildren(draw(w)); } };
-  new ResizeObserver(go).observe(plot); go();
-}
-
-// Horizontal gridlines with value labels on the inline-start side.
-function grid(g, sc, y, w, rtl) {
-  const L = rtl ? MR : ML, R = rtl ? w - ML : w - MR;
-  for (let v = 0; v <= sc.max + 1e-9; v += sc.step) {
-    g.append(s('line', { class: v === 0 ? 'bl' : 'gl', x1: L, x2: R, y1: f1(y(v)), y2: f1(y(v)) }),
-      s('text', { class: 'ax', x: rtl ? w - ML + 8 : ML - 8, y: f1(y(v) + 4), 'text-anchor': rtl ? 'start' : 'end' }, tick(v)));
-  }
-  return { L, R };
-}
-
-const empty = (title, body) => h('div', { class: 'chart-empty' }, ico('over'), h('div', {}, h('p', {}, h('strong', { text: title })), body && h('p', { class: 'small muted', text: body })));
-
-// A card whose body switches between chart and table. build(showTable) -> { sub, nodes }.
-function switchable(title, build) {
-  let tbl = false;
-  const body = h('div'), btn = h('button', { class: 'btn btn-ghost', type: 'button', on: { click: () => { tbl = !tbl; draw(); } } });
-  const sec = uiCard({ title, action: btn }, body);
-  sec.classList.add('chart');
-  function draw() {
-    const { sub, nodes } = build(tbl);
-    btn.textContent = tr(tbl ? 'chart' : 'table');
-    body.replaceChildren(...kids(sub && h('p', { class: 'small muted', text: sub }), ...nodes));
-  }
-  draw();
-  return sec;
-}
 
 function paceCard(d) {
   const rtl = d.lang === 'ar', usd = d.currency === 'USD', k = usd ? 1 / d.rate : 1, cur = d.currency;
@@ -134,7 +90,7 @@ function paceCard(d) {
       ev.preventDefault(); plot.dataset.read = '1'; at(ev.key === 'Home' ? 1 : ev.key === 'End' ? dim : sel + step);
     });
     return { sub, nodes: [h('div', { class: 'legend' }, key(false), pl && key(true)), plot, ro] };
-  });
+  }, { table: tr('table'), chart: tr('chart') });
 }
 
 // "More detail": the last 6 months as a table (nothing is drawn).
