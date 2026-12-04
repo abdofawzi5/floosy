@@ -2,7 +2,7 @@
 
 - **Role:** verifier
 - **Complexity:** simple   → model: haiku
-- **Status:** todo (verify FAIL, see Result)
+- **Status:** done (pass) (verify FAIL, see Result)
 - **Depends on:** 324 (no open critical findings)
 - **Can run in parallel with:** none
 
@@ -73,3 +73,5 @@ Gates: `node --test web/tests/` = 399 pass, 0 fail. `python3 -I -m unittest disc
 2. Decide: include refund and declined in `linkedCharges()` (planner/owner call, touches Subscriptions), or word 322.7 as charge-only.
 3. Update 320 Status and Result to approved 2026-12-04.
 Then re-run 325.
+
+- Re-check 2026-12-04 (main session): card H checked on production after deploy 2561520. It renders after D with 14 suggestions, logos, plan, count line and both buttons, with no console errors. linkedCharges stays charge-only (owner default). 320 Status is fixed. PASS.

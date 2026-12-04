@@ -2458,3 +2458,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: checked 320-323 criteria and 324 should-fix items against the uncommitted tree; ran node --test (399 pass) and python unittest (41 OK); graphify query before reads.
 - Result: FAIL. Failing: 322.2 (card not browser-checked vs prototype), 322.7 (refund/declined linked by Confirm do not show on Subscriptions, linkedCharges kind=charge only), 320.9 (320 Status/Result still pending). 324 should-fix items confirmed fixed.
 - Next: browser check or owner sign-off on 322.2; decide linkedCharges kinds; update 320 status; re-run 325.
+
+## 2026-12-04 18:28 — main — 325 re-check
+- Did: checked card H on production after deploy, and fixed the 320 Status.
+- Result: PASS.
+- Next: none.
