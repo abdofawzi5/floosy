@@ -2,6 +2,7 @@ import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-quer
 import { useT } from '../../i18n/useT';
 import { settingsStrings } from '../../i18n/settings';
 import { queryKeys } from '../../services/queryKeys';
+import { invalidateKeys } from '../../services/queryClient';
 import { monthLabel } from '../../services/format';
 import { fmtRate } from '../../services/settingsCalc';
 import { saveDefaultCurrency, saveFlag, saveRate } from '../../services/settingsApi';
@@ -17,7 +18,7 @@ export const RATE_INVALIDATES: readonly QueryKey[] = [queryKeys.ref.rates(), que
 
 function useRefresh(keys: readonly QueryKey[]) {
   const client = useQueryClient();
-  return () => Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));
+  return () => invalidateKeys(client, keys);
 }
 
 export function useDefaultCurrency() {

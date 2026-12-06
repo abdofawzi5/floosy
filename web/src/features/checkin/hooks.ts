@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { queryKeys } from '../../services/queryKeys';
+import { invalidateKeys } from '../../services/queryClient';
 import type { WeekWindow } from '../../services/checkinCalc';
 import type { CheckinRow, RowPatch, TxFields } from '../../services/checkinCard';
 import { fetchDoneWeeks, fetchRegret, fetchWeekRows, saveCheckin, updateTransaction, writeTag } from '../../services/checkinService';
@@ -18,7 +19,7 @@ export const finishKeys = (weekStart: string): readonly QueryKey[] => [queryKeys
 /** `quiet` skips the invalidation: the caller sends several saves, then calls `invalidateCardSave` once. */
 export type CardJob = ({ id: string; fields: TxFields } | { id: string; tagId: string; on: boolean }) & { quiet?: boolean };
 
-export const invalidateCardSave = (qc: QueryClient) => Promise.all(CARD_SAVE_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })));
+export const invalidateCardSave = (qc: QueryClient) => invalidateKeys(qc, CARD_SAVE_KEYS);
 
 export function useCardSave(weekStart: string) {
   const qc = useQueryClient();
@@ -35,6 +36,6 @@ export function useFinishCheckin(weekStart: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { reviewed: number; changed: number }) => saveCheckin(weekStart, v.reviewed, v.changed),
-    onSuccess: () => Promise.all(finishKeys(weekStart).map((queryKey) => qc.invalidateQueries({ queryKey }))),
+    onSuccess: () => invalidateKeys(qc, finishKeys(weekStart)),
   });
 }

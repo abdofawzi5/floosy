@@ -1,3 +1,4 @@
+import { Ltr } from '../../components/Ltr';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -38,7 +39,7 @@ export function LoginPage() {
   const sent = (
     <div role="status" className="flex flex-col gap-3">
       <Typography ref={resultRef} tabIndex={-1} variant="h6" component="h2">{t('sent')}</Typography>
-      <Typography color="text.secondary">{before}<bdi dir="ltr">{f.email}</bdi>{after}</Typography>
+      <Typography color="text.secondary">{before}<Ltr>{f.email}</Ltr>{after}</Typography>
       <Button variant="outlined" fullWidth onClick={f.resend} disabled={f.busy} aria-busy={f.busy}>
         {t(f.busy ? 'sending' : 'again')}
       </Button>

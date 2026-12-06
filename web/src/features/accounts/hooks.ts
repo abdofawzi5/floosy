@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../services/queryKeys';
+import { invalidateKeys } from '../../services/queryClient';
 import { fetchAccounts, saveAccount } from '../../services/accountsData';
 
 export const useAccounts = () => useQuery({ queryKey: queryKeys.accounts.list(), queryFn: fetchAccounts });
@@ -12,6 +13,6 @@ export function useSaveAccount() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: saveAccount,
-    onSettled: () => Promise.all(SAVE_ACCOUNT_KEYS.map((queryKey) => client.invalidateQueries({ queryKey }))),
+    onSettled: () => invalidateKeys(client, SAVE_ACCOUNT_KEYS),
   });
 }

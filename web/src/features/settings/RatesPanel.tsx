@@ -1,3 +1,4 @@
+import { Ltr } from '../../components/Ltr';
 import { useState } from 'react';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
@@ -16,7 +17,7 @@ import { useRates } from '../reference/hooks';
 import { RateDialog, type RateTarget } from './RateDialog';
 import { useFxSources } from './useSettingsData';
 
-const ltr = (text: string) => <bdi dir="ltr">{text}</bdi>;
+const ltr = (text: string) => <Ltr>{text}</Ltr>;
 
 /** Settings > Rates: the USD rate of every month, with add/edit. */
 export function RatesPanel() {

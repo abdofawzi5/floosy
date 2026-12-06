@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../services/queryKeys';
+import { invalidateKeys } from '../../services/queryClient';
 import { fetchCharges, scopeKey, type ChargesScope } from '../../services/subChargesData';
 import { createLink, deleteLink, updateLink } from '../../services/subLinkData';
 
@@ -9,7 +10,7 @@ export const LINK_KEYS = [queryKeys.subscriptions.all, queryKeys.ref.linkedCharg
 
 function useInvalidating<V, R>(mutationFn: (v: V) => Promise<R>) {
   const client = useQueryClient();
-  return useMutation({ mutationFn, onSuccess: () => Promise.all(LINK_KEYS.map((queryKey) => client.invalidateQueries({ queryKey }))) });
+  return useMutation({ mutationFn, onSuccess: () => invalidateKeys(client, LINK_KEYS) });
 }
 
 export const useUpdateLink = () => useInvalidating(updateLink);

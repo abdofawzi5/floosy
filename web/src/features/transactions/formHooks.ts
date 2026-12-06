@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { queryKeys } from '../../services/queryKeys';
+import { invalidateKeys } from '../../services/queryClient';
 import { fetchMerchantTxCount, fetchTxForm, saveTransaction, setHidden, TagsNotSaved } from '../../services/txFormData';
 import { MONEY_KEYS } from './detailHooks';
 
@@ -14,12 +15,12 @@ export const useMerchantTxCount = (merchantId: string | null) =>
 
 export function useSaveTxForm() {
   const client = useQueryClient();
-  const refresh = () => Promise.all(FORM_KEYS.map((queryKey) => client.invalidateQueries({ queryKey })));
+  const refresh = () => invalidateKeys(client, FORM_KEYS);
   // A row saved with failed tags is still saved: refresh the lists, then let the form offer the tag retry.
   return useMutation({ mutationFn: saveTransaction, onSuccess: refresh, onError: (e) => (e instanceof TagsNotSaved ? refresh() : undefined) });
 }
 
 export function useHideTx() {
   const client = useQueryClient();
-  return useMutation({ mutationFn: setHidden, onSuccess: () => Promise.all(FORM_KEYS.map((queryKey) => client.invalidateQueries({ queryKey }))) });
+  return useMutation({ mutationFn: setHidden, onSuccess: () => invalidateKeys(client, FORM_KEYS) });
 }

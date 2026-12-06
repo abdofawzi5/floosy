@@ -1,3 +1,4 @@
+import { Ltr } from '../../components/Ltr';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
@@ -64,7 +65,7 @@ export function AccountEditDialog({ account, tags, onClose }: Props) {
             <dt>{t('type')}</dt>
             <dd className="m-0">{t(kind)}</dd>
             {kind !== 'cash' && <dt>{t('num')}</dt>}
-            {kind !== 'cash' && <dd className="m-0">{m ? <bdi dir="ltr">{m}</bdi> : t('none')}</dd>}
+            {kind !== 'cash' && <dd className="m-0">{m ? <Ltr>{m}</Ltr> : t('none')}</dd>}
           </Box>
         </section>
         {edit.failed && <Notice kind="err" body={t('fail')} />}

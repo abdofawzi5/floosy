@@ -1,6 +1,7 @@
 import { createElement, useEffect, useState } from 'react';
 import SvgIcon, { type SvgIconProps } from '@mui/material/SvgIcon';
-import { iconShapes, loadIconLib, type IconLib } from '../services/iconLib';
+import { BUILTIN_ICONS } from '../services/builtinIcons';
+import { iconShapes, libName, loadIconLib, type IconLib } from '../services/iconLib';
 
 type Props = {
   /** Stored icon name (a Lucide name or an old alias). Unknown names show the tag icon. */
@@ -10,16 +11,21 @@ type Props = {
   fontSize?: SvgIconProps['fontSize'];
 };
 
-/** One Lucide icon, one stroke weight, coloured by the text colour around it. */
+/** One Lucide icon, one stroke weight, coloured by the text colour around it. Built-in names draw at once; others load the full library. */
 export function AppIcon({ name, label, fontSize = 'inherit' }: Props) {
+  const key = libName(name);
+  const needsLib = key !== null && !Object.hasOwn(BUILTIN_ICONS, key);
   const [lib, setLib] = useState<IconLib | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
+    if (!needsLib) return;
     let live = true;
-    loadIconLib().then((l) => live && setLib(l), () => undefined);
+    loadIconLib().then((l) => live && setLib(l), () => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, []);
+  }, [needsLib]);
+  const source = needsLib ? (failed ? BUILTIN_ICONS : lib) : BUILTIN_ICONS;
   return (
     <SvgIcon
       fontSize={fontSize}
@@ -30,7 +36,7 @@ export function AppIcon({ name, label, fontSize = 'inherit' }: Props) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {lib ? iconShapes(lib, name).map((s, i) => createElement(s.tag, { key: i, ...s.attrs })) : null}
+      {source ? iconShapes(source, name).map((s, i) => createElement(s.tag, { key: i, ...s.attrs })) : null}
     </SvgIcon>
   );
 }

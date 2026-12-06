@@ -1,3 +1,4 @@
+import { Ltr } from '../../components/Ltr';
 import type { ReactNode } from 'react';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
@@ -81,7 +82,7 @@ export function TxFormFields(p: FieldsProps) {
           <KeyValueList items={[
             { label: t('amt_l'), value: <Money amount={Number(row.amount)} currency={row.currency} lang={lang} /> },
             { label: t('date'), value: date(row.occurred_at, lang, { day: 'numeric', month: 'short', year: 'numeric' }) },
-            { label: t('cur'), value: <bdi dir="ltr">{row.currency}</bdi> },
+            { label: t('cur'), value: <Ltr>{row.currency}</Ltr> },
           ]} />
           <Typography variant="body2" color="text.secondary">{t('bank_h')}</Typography>
         </div>
@@ -127,7 +128,7 @@ export function TxFormFields(p: FieldsProps) {
           <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>{t('merch_all')}</Typography>
           {row.merchant_id ? (
             <div className="flex items-center justify-between gap-2">
-              <Typography sx={{ fontWeight: 600 }} dir="auto">{merchantName(p.merchants, row.merchant_id)}<br /><bdi dir="ltr">{row.merchant_id}</bdi></Typography>
+              <Typography sx={{ fontWeight: 600 }} dir="auto">{merchantName(p.merchants, row.merchant_id)}<br /><Ltr>{row.merchant_id}</Ltr></Typography>
               <Button variant="outlined" sx={{ minHeight: 44 }} onClick={p.onRename} aria-label={t('rename_x', { n: merchantName(p.merchants, row.merchant_id) })}>{t('rename')}</Button>
             </div>
           ) : <Typography color="text.secondary">{t('no_merch_line')}</Typography>}

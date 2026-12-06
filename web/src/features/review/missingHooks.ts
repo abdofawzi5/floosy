@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { queryKeys } from '../../services/queryKeys';
+import { invalidateKeys } from '../../services/queryClient';
 import { patchLink, relinkCharges } from '../../services/reviewFixData';
 import { fetchAmountSuggestions, fetchMissingGroups } from '../../services/reviewMissingData';
 import { saveRate } from '../../services/settingsApi';
@@ -17,7 +18,7 @@ export const RELINK_KEYS: readonly QueryKey[] = [queryKeys.review.suggestions(),
 
 function useKeyed<V, R>(mutationFn: (v: V) => Promise<R>, keys: readonly QueryKey[]) {
   const client = useQueryClient();
-  return useMutation({ mutationFn, onSuccess: () => Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey }))) });
+  return useMutation({ mutationFn, onSuccess: () => invalidateKeys(client, keys) });
 }
 
 export const usePatchLink = () => useKeyed(patchLink, PATCH_KEYS);

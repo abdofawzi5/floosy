@@ -1,3 +1,4 @@
+import { Ltr } from './Ltr';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
@@ -16,7 +17,7 @@ type Props = {
 export function BankSaid({ value, label, resetLabel, resetAria, onReset }: Props) {
   return (
     <Typography variant="body2" color="text.secondary" className="flex flex-wrap items-center gap-2">
-      <span>{label} <bdi dir="ltr">{value}</bdi></span>
+      <span>{label} <Ltr>{value}</Ltr></span>
       <Button size="small" aria-label={resetAria} onClick={onReset} sx={{ minHeight: 44 }}>{resetLabel}</Button>
     </Typography>
   );

@@ -3,6 +3,7 @@ import { settingsTagsStrings } from '../../../i18n/settingsTags';
 import { useT } from '../../../i18n/useT';
 import { name } from '../../../services/referenceHelpers';
 import { queryKeys } from '../../../services/queryKeys';
+import { invalidateKeys } from '../../../services/queryClient';
 import { saveRange, saveTag, setTagDisabled, type RangeChange, type TagFields } from '../../../services/tagsApi';
 import { useToastStore } from '../../../stores/toastStore';
 import { useUiStore } from '../../../stores/uiStore';
@@ -13,7 +14,7 @@ export const TOGGLE_TAG_INVALIDATES: readonly QueryKey[] = [queryKeys.ref.tags()
 
 function useRefresh(keys: readonly QueryKey[]) {
   const client = useQueryClient();
-  return () => Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));
+  return () => invalidateKeys(client, keys);
 }
 
 export type SaveTagInput = {

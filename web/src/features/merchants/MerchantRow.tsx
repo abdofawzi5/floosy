@@ -1,3 +1,4 @@
+import { Ltr } from '../../components/Ltr';
 import { IconActionButton } from '../../components/IconActionButton';
 import { Avatar } from '../../components/Avatar';
 import { Combobox, type ComboOption } from '../../components/Combobox';
@@ -35,7 +36,7 @@ export function MerchantRow({ m, t, lang, options, onCategory, onEdit, onMerge, 
           lead={<Avatar name={nm} merchantLogo={m.logo_data} />}
           title={<bdi className="[overflow-wrap:anywhere]">{nm}</bdi>}
           meta={<>
-            {renamed && <div>{t('bank')} <bdi dir="ltr" className="font-mono">{m.id}</bdi></div>}
+            {renamed && <div>{t('bank')} <Ltr className="font-mono">{m.id}</Ltr></div>}
             <div>{none ? t('no_tx') : `${txs} · ${t('last', { d: date(m.last_seen ?? '', lang, { day: 'numeric', month: 'short', year: 'numeric' }) })}`}</div>
           </>}
           end={none ? <span aria-hidden>—</span> : <Money amount={Number(m.spent_egp)} lang={lang} />}

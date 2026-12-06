@@ -1,4 +1,6 @@
-// Stored icon names -> Lucide names, and the lazy Lucide library (web/vendor/lucide/icons.json, same origin chunk).
+import iconsUrl from '../../vendor/lucide/icons.json?url';
+
+// Stored icon names -> Lucide names, and the lazy Lucide library (web/vendor/lucide/icons.json, same-origin asset).
 export type IconShape = { tag: string; attrs: Record<string, string | number> };
 export type IconLib = Readonly<Record<string, { n: readonly (readonly unknown[])[]; t?: readonly string[] }>>;
 
@@ -39,10 +41,10 @@ export function iconShapes(lib: IconLib, key: unknown): IconShape[] {
 }
 
 let pending: Promise<IconLib> | null = null;
-/** Loaded once; a failed load is retried on the next call. */
+/** Loaded once as a same-origin asset (not a JS chunk); a failed load is retried on the next call. */
 export function loadIconLib(): Promise<IconLib> {
-  pending ??= import('../../vendor/lucide/icons.json')
-    .then((m) => m.default)
+  pending ??= fetch(iconsUrl)
+    .then((r) => (r.ok ? (r.json() as Promise<IconLib>) : Promise.reject(new Error(`icons ${r.status}`))))
     .catch((e: unknown) => {
       pending = null;
       throw e;

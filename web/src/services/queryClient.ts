@@ -9,3 +9,6 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+export const invalidateKeys = (client: QueryClient, keys: readonly (readonly unknown[])[]) =>
+  Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));

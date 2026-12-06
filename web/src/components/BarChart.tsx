@@ -1,3 +1,4 @@
+import { Ltr } from './Ltr';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import Typography from '@mui/material/Typography';
@@ -110,7 +111,7 @@ export function BarChart({ points, format, ariaLabel, help }: BarChartProps) {
         )}
       </div>
       <Typography id={readoutId} variant="body2" color="text.secondary" aria-live="polite" sx={{ mt: 1 }}>
-        {picked ? <>{picked.label} · <bdi dir="ltr">{format(picked.value)}</bdi></> : help}
+        {picked ? <>{picked.label} · <Ltr>{format(picked.value)}</Ltr></> : help}
       </Typography>
     </div>
   );

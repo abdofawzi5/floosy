@@ -1,3 +1,4 @@
+import { Ltr } from '../../components/Ltr';
 import { useQuery } from '@tanstack/react-query';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
@@ -101,7 +102,7 @@ export function SubLinkDialog({ row, data, onClose, fromTxn, onSaved }: Props) {
         {link && linkCount === 1 && mid && <Typography variant="body2" color="text.secondary">{t('lk_hint_one', { m: mName })}</Typography>}
         {detected && row && mid && (
           <Typography variant="body2">
-            {t('lk_bank')}: <bdi dir="ltr">{mid}</bdi> · {t('lk_last')}: <Money amount={Number(row.amount)} currency={row.currency ?? 'EGP'} lang={lang} />
+            {t('lk_bank')}: <Ltr>{mid}</Ltr> · {t('lk_last')}: <Money amount={Number(row.amount)} currency={row.currency ?? 'EGP'} lang={lang} />
           </Typography>
         )}
         {text('sl-name', t('lk_name'), 'name', f.set.name, 'name')}

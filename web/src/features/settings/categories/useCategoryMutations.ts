@@ -2,6 +2,7 @@ import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-quer
 import { settingsCategoriesStrings } from '../../../i18n/settingsCategories';
 import { useT } from '../../../i18n/useT';
 import { queryKeys } from '../../../services/queryKeys';
+import { invalidateKeys } from '../../../services/queryClient';
 import { applyNewCategoryTags, saveCategory, setCategoryDisabled, setCategoryTag, type CategoryRecord } from '../../../services/settingsCategoriesApi';
 import { useToastStore } from '../../../stores/toastStore';
 
@@ -13,7 +14,7 @@ export const CATEGORY_TAG_INVALIDATES: readonly QueryKey[] = [queryKeys.settings
 
 function useRefresh(keys: readonly QueryKey[]) {
   const client = useQueryClient();
-  return () => Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));
+  return () => invalidateKeys(client, keys);
 }
 const toast = (text: string) => useToastStore.getState().show(text);
 

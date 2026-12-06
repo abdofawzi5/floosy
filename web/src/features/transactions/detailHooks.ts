@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { queryKeys } from '../../services/queryKeys';
+import { invalidateKeys } from '../../services/queryClient';
 import { fetchLinks } from '../../services/subscriptionsData';
 import { fetchTagRanges } from '../../services/tagsApi';
 import {
@@ -25,7 +26,7 @@ export const useSubLinks = (enabled: boolean) => useQuery({ queryKey: queryKeys.
 
 function useInvalidating<V, R>(mutationFn: (v: V) => Promise<R>, keys: readonly QueryKey[]) {
   const client = useQueryClient();
-  return useMutation({ mutationFn, onSuccess: () => Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey }))) });
+  return useMutation({ mutationFn, onSuccess: () => invalidateKeys(client, keys) });
 }
 
 export const useSaveTransaction = () => useInvalidating(updateTransaction, MONEY_KEYS);
@@ -36,7 +37,7 @@ export function useDeleteTransaction() {
     // Drop the deleted row's own query first, so the open dialog does not refetch a row that is gone.
     onSuccess: (_done, id) => {
       client.removeQueries({ queryKey: queryKeys.transactions.detail(id) });
-      return Promise.all(MONEY_KEYS.map((queryKey) => client.invalidateQueries({ queryKey })));
+      return invalidateKeys(client, MONEY_KEYS);
     },
   });
 }

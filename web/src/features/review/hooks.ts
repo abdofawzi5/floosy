@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../services/queryKeys';
+import { invalidateKeys } from '../../services/queryClient';
 import { assignMerchants, fetchReviewItems } from '../../services/reviewData';
 
 export const useReviewItems = () => useQuery({ queryKey: queryKeys.review.items(), queryFn: fetchReviewItems });
@@ -11,6 +12,6 @@ export function useAssign() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: assignMerchants,
-    onSuccess: () => Promise.all(ASSIGN_KEYS.map((queryKey) => client.invalidateQueries({ queryKey }))),
+    onSuccess: () => invalidateKeys(client, ASSIGN_KEYS),
   });
 }

@@ -3176,3 +3176,38 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: owner sign-in confirmed on live site
 - Result: React migration done
 - Next: follow-ups in 421
+
+## 2026-12-06 22:22 — executor — 425
+- Did: invalidateKeys helper in services/queryClient.ts, used in 11 hooks, 1 test
+- Result: lint+tests green; typecheck/build blocked by 426 WIP (Ltr)
+- Next: re-run typecheck/build after 426
+
+## 2026-12-06 22:22 — executor — 426 bdi component
+- Did: added components/Ltr.tsx + test, replaced all dir=ltr bdi
+- Result: lint+tests green; typecheck/build blocked by 425 WIP
+- Next: rerun typecheck/build after 425
+
+## 2026-12-06 22:23 — executor — 427 bundle split
+- Did: icon lib as fetched asset; rolldown codeSplitting groups react/mui/supabase
+- Result: no 500kB warning; index 1072->164 kB
+- Next: none
+
+## 2026-12-06 22:23 — reviewer — 425/426/427
+- Did: reviewed diffs
+- Result: 425, 426 approved; 427 major (full icons.json still loaded on first paint via Shell AppIcon)
+- Next: executor fixes 427
+
+## 2026-12-06 22:25 — executor — 427 review fix
+- Did: built-in icon map, AppIcon fetch only for unknown names, failure fallback, test
+- Result: login first load requests no icons.json; all checks pass
+- Next: none
+
+## 2026-12-06 22:26 — executor (haiku) — icon map fix (alert-triangle, triangle-alert, review)
+- Did: web/src/services/builtinIcons.ts: alert-triangle and triangle-alert mapped to triangle-exclamation-point shapes, review to inbox shapes (copied from vendor/lucide/icons.json); comment line 4 updated. Appended a Result line to .claude/tasks/427-bundle-split.md.
+- Result: typecheck, lint, test (126 files, 1489 tests), build all pass. Nothing committed.
+- Next: review of the warning chip icons in the UI if the design expects a different glyph.
+
+## 2026-12-06 22:27 — verifier — 425/426/427
+- Did: ran typecheck, lint, test, build, e2e; proved 0 icons.json requests on signed-in shell
+- Result: PASS all three
+- Next: commit and push

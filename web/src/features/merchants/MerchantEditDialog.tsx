@@ -1,3 +1,4 @@
+import { Ltr } from '../../components/Ltr';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -38,7 +39,7 @@ export function MerchantEditDialog({ merchant, t, onClose, withDomain = false, t
         />
         {txCount && <Typography variant="body2" color="text.secondary">{t('e_count', { n: txCount })}</Typography>}
         <Typography variant="body2">
-          {t('bank')} <bdi dir="ltr">{merchant.id}</bdi>{' '}
+          {t('bank')} <Ltr>{merchant.id}</Ltr>{' '}
           <Button size="small" onClick={f.reset}>{t('e_reset')}</Button>
         </Typography>
         {withDomain && (

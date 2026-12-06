@@ -1,3 +1,4 @@
+import { Ltr } from '../../components/Ltr';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
@@ -51,7 +52,7 @@ export function FindApp({ find, t, onSearch, onPick }: Props) {
               <ul className="m-0 list-none p-0">
                 {state.results.map((r) => (
                   <li key={r.domain}>
-                    <ListRow lead={<Avatar name="" size={40} />} title={<bdi>{r.name}</bdi>} meta={<bdi dir="ltr">{r.domain}</bdi>} label={t('fd_use', { name: r.name, domain: r.domain })} onClick={() => onPick(r)} />
+                    <ListRow lead={<Avatar name="" size={40} />} title={<bdi>{r.name}</bdi>} meta={<Ltr>{r.domain}</Ltr>} label={t('fd_use', { name: r.name, domain: r.domain })} onClick={() => onPick(r)} />
                   </li>
                 ))}
               </ul>

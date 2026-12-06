@@ -1,3 +1,4 @@
+import { Ltr } from '../../../components/Ltr';
 import { useState } from 'react';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
@@ -73,7 +74,7 @@ export function TagsPanel() {
                   lead={<Avatar name="" icon="tag" color={palVar(g.color, g.color_hex)} />}
                   title={<><span>{label}</span>{alt && alt !== label && <Typography component="span" variant="body2" color="text.secondary" className="ms-2" lang={other}>{alt}</Typography>}</>}
                   meta={<>
-                    {r && facts && <span className="block"><bdi dir="ltr">{fmtRange(r.since, r.until, lang, today)}</bdi>{' · '}{r.since === r.until ? t('day1') : t('days', { n: facts.count })}</span>}
+                    {r && facts && <span className="block"><Ltr>{fmtRange(r.since, r.until, lang, today)}</Ltr>{' · '}{r.since === r.until ? t('day1') : t('days', { n: facts.count })}</span>}
                     {usageLine(usage.data.get(g.id) ?? NO_USE)}
                   </>}
                   chip={<span className="flex flex-wrap gap-1">

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../services/queryKeys';
+import { invalidateKeys } from '../../services/queryClient';
 import { droppedLinks } from '../../services/merchantsCalc';
 import { fetchLinkKeys, fetchMerchantList, mergeMerchants, setMerchantCategory, updateMerchant } from '../../services/merchantsData';
 
@@ -14,7 +15,7 @@ function useInvalidating<V, R>(mutationFn: (v: V) => Promise<R>, keys: readonly 
   const client = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey }))),
+    onSuccess: () => invalidateKeys(client, keys),
   });
 }
 
