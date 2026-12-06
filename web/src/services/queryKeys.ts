@@ -4,6 +4,10 @@ export type Month = string; // 'YYYY-MM'
 export type Filters = Readonly<Record<string, string | number | boolean | readonly string[] | null>>;
 
 export const queryKeys = {
+  auth: {
+    all: ['auth'] as const,
+    session: () => ['auth', 'session'] as const,
+  },
   ref: {
     all: ['ref'] as const,
     categories: () => ['ref', 'categories'] as const,

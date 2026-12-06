@@ -2811,3 +2811,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: ran typecheck/lint/test/build/playwright; spot-checked criteria 354-370 and review fixes
 - Result: PASS; vitest 1066, e2e 11
 - Next: commit and push; owner may eyeball #theme-preview
+
+## 2026-12-06 18:43 — executor — 373 react login
+- Did: LoginPage (EN/AR, sent/fail states), useSession via TanStack Query + onAuthChange, cache drop on sign-out, leftover ?code= cleanup, PrefButtons shared component, e2e login spec.
+- Result: typecheck, lint, test (1074), build, playwright (13) green.
+- Next: tester/reviewer; 374 wires data-theme and sign-out button.

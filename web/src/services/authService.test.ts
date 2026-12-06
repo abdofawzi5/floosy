@@ -1,4 +1,4 @@
-import { signInOutcome } from './authService';
+import { isEmail, signInOutcome, withoutAuthCode } from './authService';
 import { STORAGE_KEY } from './supabase';
 
 test('signInOutcome reports no error as sent', () => {
@@ -54,4 +54,37 @@ test('STORAGE_KEY matches the key the old app uses by default', () => {
 
   // Assert
   expect(key).toBe(oldAppKey);
+});
+
+test('withoutAuthCode removes the PKCE code and keeps the hash route', () => {
+  // Arrange
+  const href = 'https://app.example/next.html?code=abc&sb_flow_id=f1#transactions?cat=1';
+
+  // Act
+  const result = withoutAuthCode(href);
+
+  // Assert
+  expect(result).toBe('https://app.example/next.html#transactions?cat=1');
+});
+
+test('withoutAuthCode returns null when there is no code', () => {
+  // Arrange
+  const href = 'https://app.example/next.html#overview';
+
+  // Act
+  const result = withoutAuthCode(href);
+
+  // Assert
+  expect(result).toBeNull();
+});
+
+test('isEmail rejects an address without a domain', () => {
+  // Arrange
+  const value = 'someone@';
+
+  // Act
+  const result = isEmail(value);
+
+  // Assert
+  expect(result).toBe(false);
 });

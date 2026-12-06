@@ -43,3 +43,16 @@ export function onAuthChange(cb: (session: Session | null) => void): () => void 
   const { data } = db.auth.onAuthStateChange((_event, session) => cb(session));
   return () => data.subscription.unsubscribe();
 }
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const isEmail = (value: string): boolean => EMAIL.test(value);
+
+// supabase-js strips ?code= only when the exchange succeeds; a reused or expired link leaves it behind.
+// Returns the URL without the PKCE params (hash route kept), or null when there is nothing to remove.
+export function withoutAuthCode(href: string): string | null {
+  const url = new URL(href);
+  if (!url.searchParams.has('code') && !url.searchParams.has('sb_flow_id')) return null;
+  url.searchParams.delete('code');
+  url.searchParams.delete('sb_flow_id');
+  return url.toString();
+}
