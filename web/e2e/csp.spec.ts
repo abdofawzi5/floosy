@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
 import middleware from '../middleware';
 
-// Runs the real Vercel middleware locally: /next is answered by it, and it fetches /next.html from the preview server.
+// Runs the real Vercel middleware locally: / is answered by it, and it fetches /index.html from the preview server.
 test.beforeEach(async ({ page }) => {
-  await page.route('**/next', async (route) => {
+  await page.route((url) => url.pathname === '/', async (route) => {
     const response = await middleware(new Request(route.request().url()));
     await route.fulfill({
       status: response.status,
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('/next renders MUI without a CSP violation', async ({ page }) => {
+test('/ renders MUI without a CSP violation', async ({ page }) => {
   // Arrange
   const violations: string[] = [];
   page.on('console', (message) => {
@@ -26,7 +26,7 @@ test('/next renders MUI without a CSP violation', async ({ page }) => {
   });
 
   // Act
-  await page.goto('/next');
+  await page.goto('/');
   // The theme's h4 is 16px (MUI default 34px): reaching it means the nonce'd Emotion styles applied.
   await page.waitForFunction(() => getComputedStyle(document.querySelector('h1') ?? document.body).fontSize === '16px');
 
@@ -34,10 +34,10 @@ test('/next renders MUI without a CSP violation', async ({ page }) => {
   expect(violations).toEqual([]);
 });
 
-test('two loads of /next get different nonces', async ({ page }) => {
+test('two loads of / get different nonces', async ({ page }) => {
   // Arrange
   const nonceMeta = page.locator('meta[name="csp-nonce"]');
-  await page.goto('/next');
+  await page.goto('/');
   const first = await nonceMeta.getAttribute('content');
 
   // Act

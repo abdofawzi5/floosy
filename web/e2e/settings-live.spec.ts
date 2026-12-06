@@ -30,7 +30,7 @@ async function openLive(page: Page, hash: string) {
     return route.fulfill({ status: 200, headers: cors, json: db[table] ?? [] });
   });
   await signIn(page);
-  await page.goto(`/next.html${hash}`);
+  await page.goto(`/${hash}`);
   return gets;
 }
 

@@ -68,6 +68,17 @@ describe('signIn', () => {
       expect.objectContaining({ email: 'a@example.test', options: expect.objectContaining({ shouldCreateUser: false }) }),
     );
   });
+
+  it('sends the magic link back to the site root', async () => {
+    // Arrange
+    auth.signInWithOtp.mockResolvedValue({ error: null });
+    // Act
+    await signIn('a@example.test');
+    // Assert
+    expect(auth.signInWithOtp).toHaveBeenCalledWith(
+      expect.objectContaining({ options: expect.objectContaining({ emailRedirectTo: location.origin }) }),
+    );
+  });
 });
 
 describe('signOut', () => {

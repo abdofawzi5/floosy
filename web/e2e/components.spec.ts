@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 test.use({ baseURL: 'http://127.0.0.1:5174' });
 
 const open = async (page: Page) => {
-  await page.goto('/next.html#theme-preview');
+  await page.goto('/#theme-preview');
   await page.getByRole('heading', { name: 'Shared components' }).waitFor();
 };
 

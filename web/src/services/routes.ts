@@ -23,9 +23,3 @@ export function parseHash(hash: string): { name: RouteName; params: RouteParams;
 
 /** Side nav order: tabs, then Check-in when its flag is on, then Settings. */
 export const navRoutes = (checkin: boolean): RouteName[] => [...TABS, ...(checkin ? ['checkin' as const] : []), 'settings'];
-
-/** Same screen in the old dashboard (web/index.html), kept until cutover (task 418). */
-export function oldDashboardHref(name: RouteName, params: RouteParams): string {
-  const query = new URLSearchParams(params).toString();
-  return `index.html#${name}${query ? `?${query}` : ''}`;
-}

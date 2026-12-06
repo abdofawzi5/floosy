@@ -88,7 +88,7 @@ test('saving a website writes only the website', async ({ page }) => {
   await signIn(page);
   await page.route('**/rest/v1/subscription_links*', (route) => (route.request().method() === 'PATCH'
     ? route.fulfill({ status: 204, headers: cors }) : route.fallback()));
-  await page.goto('/next.html#review');
+  await page.goto('/#review');
   await page.locator('[data-case="B"]').click();
   await page.getByRole('textbox', { name: 'Website' }).fill('Acme.example');
 

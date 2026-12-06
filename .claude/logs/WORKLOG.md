@@ -3126,3 +3126,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: cross-feature.spec.ts, route-walk.spec.ts, fixtures/crossFeature.ts; optional before() hook on openWithBackend.
 - Result: typecheck, lint, test, build, e2e (199) all pass; no production bugs.
 - Next: verifier.
+
+## 2026-12-06 20:08 — executor — 418 React cutover
+- Did: React entry is now web/index.html; middleware nonce CSP on /, strict CSP on /index.html; magic link redirect = location.origin (as old app); removed NotMigrated; e2e paths moved to /.
+- Result: typecheck, lint, test (1483), build, e2e (199) pass; dist has index.html only.
+- Next: owner real magic-link sign-in after deploy; 419 deletes old files; ARCHITECTURE.md still mentions next.html.

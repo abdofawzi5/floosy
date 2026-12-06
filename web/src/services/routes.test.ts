@@ -1,4 +1,4 @@
-import { navRoutes, oldDashboardHref, parseHash } from './routes';
+import { navRoutes, parseHash } from './routes';
 
 test('parseHash reads the route name', () => {
   // Arrange
@@ -52,13 +52,4 @@ test('navRoutes leaves Check-in out when its flag is off', () => {
   const routes = navRoutes(on);
   // Assert
   expect(routes).not.toContain('checkin');
-});
-
-test('oldDashboardHref keeps the route and its params', () => {
-  // Arrange
-  const params = { cat: 'c1' };
-  // Act
-  const href = oldDashboardHref('transactions', params);
-  // Assert
-  expect(href).toBe('index.html#transactions?cat=c1');
 });

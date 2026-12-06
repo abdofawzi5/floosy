@@ -6,7 +6,7 @@ import { ROUTES } from '../src/services/routes';
 
 // The app is served through the real middleware (the nonce CSP), as on Vercel; the preview server alone sends no CSP.
 test.beforeEach(async ({ page }) => {
-  await page.route('**/next', async (route) => {
+  await page.route((url) => url.pathname === '/', async (route) => {
     const response = await middleware(new Request(route.request().url()));
     await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
   });
@@ -34,7 +34,7 @@ for (const look of LOOKS) {
       await signIn(page);
 
       // Act
-      await page.goto(`/next#${route}`);
+      await page.goto(`/#${route}`);
       await page.locator('main').waitFor();
       await page.getByRole('status', { name: 'Loading' }).first().waitFor({ state: 'detached' });
 

@@ -11,13 +11,13 @@
       ]
     },
     {
-      "source": "/((?!next).*)",
+      "source": "/((?!index\\.html).+)",
       "headers": [
         { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" }
       ]
     },
     {
-      "source": "/next.html",
+      "source": "/index.html",
       "headers": [
         { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://samakrgrdarewmzlondm.supabase.co https://api.brandfetch.io; img-src 'self' data:; font-src 'self'; frame-ancestors 'none'" }
       ]

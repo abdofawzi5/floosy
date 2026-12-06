@@ -3,7 +3,7 @@ import { LAYER, prefixer, type Middleware } from 'stylis';
 import rtlPlugin from 'stylis-plugin-rtl';
 import { NONCE_PLACEHOLDER } from './csp';
 
-/** The nonce web/middleware.ts wrote into next.html; undefined in dev or when the middleware did not run. */
+/** The nonce web/middleware.ts wrote into index.html; undefined in dev or when the middleware did not run. */
 export function readNonce(doc: Document): string | undefined {
   const value = doc.querySelector('meta[name="csp-nonce"]')?.getAttribute('content');
   return value && value !== NONCE_PLACEHOLDER ? value : undefined;

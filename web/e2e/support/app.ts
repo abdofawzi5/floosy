@@ -34,5 +34,5 @@ export const signIn = (page: Page) =>
 export async function openSignedIn(page: Page, { tables, hash = '' }: { tables?: Tables; hash?: string } = {}) {
   await mockSupabase(page, tables);
   await signIn(page);
-  await page.goto(`/next.html${hash}`);
+  await page.goto(`/${hash}`);
 }

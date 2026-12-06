@@ -1,4 +1,4 @@
-// Per-request CSP nonce for the React entry (next.html). Used by web/middleware.ts on Vercel.
+// Per-request CSP nonce for the React entry (index.html). Used by web/middleware.ts on Vercel.
 export const NONCE_PLACEHOLDER = '__CSP_NONCE__';
 
 /** 128 random bits, base64. A fresh value per HTML response; never cache or reuse it. */

@@ -8,7 +8,7 @@ import '../tokens.css';
 import './index.css';
 
 const root = document.getElementById('root');
-if (!root) throw new Error('next.html has no #root element');
+if (!root) throw new Error('index.html has no #root element');
 
 // AppProviders builds the style cache: MUI styles go in the `mui` layer declared in index.css, and every
 // <style> tag carries the CSP nonce from web/middleware.ts.

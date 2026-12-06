@@ -44,6 +44,6 @@ export async function openWithBackend(page: Page, hash: string, before?: (rows: 
   });
   await before?.(rows); // extra routes that read the live rows; registered last so they win
   await signIn(page);
-  await page.goto(`/next.html${hash}`);
+  await page.goto(`/${hash}`);
   return { rows, writes };
 }

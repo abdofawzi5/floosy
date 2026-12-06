@@ -12,7 +12,8 @@ export async function signIn(email: string): Promise<SignInResult> {
   try {
     const { error } = await db.auth.signInWithOtp({
       email,
-      options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname },
+      // The site root, as the old dashboard sent: it is the URL in Supabase's allowed redirect list.
+      options: { shouldCreateUser: false, emailRedirectTo: location.origin },
     });
     return signInOutcome(error);
   } catch {

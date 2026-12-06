@@ -12,11 +12,15 @@ vi.mock('../../services/reviewBadge', () => ({ fetchReviewBadge: vi.fn() }));
 vi.mock('../../services/referenceData', () => ({ fetchSettings: vi.fn() }));
 vi.mock('../../services/authService', () => ({ signOut: vi.fn() }));
 vi.mock('../transactions/TransactionForm', () => ({ TransactionFormHost: () => null, AddTransactionFab: () => null }));
-// Stub pages (heading + old-dashboard link) so the tests cover routing only, not real page content.
+// Stub pages (route heading + its params) so the tests cover routing only, not real page content.
 vi.mock('./pages', async () => {
   const { ROUTES } = await import('../../services/routes');
-  const { NotMigrated } = await import('./NotMigrated');
-  return { PAGES: Object.fromEntries(ROUTES.map((route) => [route, (props: PageProps) => <NotMigrated {...props} route={route} />])) };
+  const { PageHeader } = await import('../../components/PageHeader');
+  const { shellStrings } = await import('../../i18n/shell');
+  const stub = (route: (typeof ROUTES)[number]) => function StubPage({ params }: PageProps) {
+    return <><PageHeader title={shellStrings.en[route]} /><p>{new URLSearchParams(params).toString()}</p></>;
+  };
+  return { PAGES: Object.fromEntries(ROUTES.map((route) => [route, stub(route)])) };
 });
 
 function renderShell(hash: string, flags: Record<string, true> = {}, badge = 0) {
@@ -38,13 +42,13 @@ test('the route in the hash renders its page heading', async () => {
   expect(heading).toHaveTextContent('Subscriptions');
 });
 
-test('an unmigrated route links to the same screen in the old dashboard', async () => {
+test('an old hash URL passes its params to the same screen', async () => {
   // Arrange
   renderShell('#transactions?cat=c1');
   // Act
-  const link = await screen.findByRole('link', { name: 'Open in the current dashboard' });
+  const params = await screen.findByText('cat=c1');
   // Assert
-  expect(link).toHaveAttribute('href', 'index.html#transactions?cat=c1');
+  expect(params).toBeVisible();
 });
 
 test('an unknown hash is replaced with #overview', async () => {

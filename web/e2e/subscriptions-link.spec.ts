@@ -26,7 +26,7 @@ async function openWithStatefulLinks(page: Page) {
     if (table === 'subscription_links') return route.fulfill({ status: 200, headers: cors, json: [link] });
     return route.fallback();
   });
-  await page.goto('/next.html#subscriptions');
+  await page.goto('/#subscriptions');
   await page.getByRole('button', { name: /^Edit Acme Video/ }).waitFor();
   return { reads, patches };
 }

@@ -18,7 +18,7 @@ async function openReview(page: Page, tables: Parameters<typeof mockSupabase>[1]
     return route.fulfill({ status: 200, headers: cors, json: charges });
   });
   await signIn(page);
-  const go = async () => { await page.goto('/next.html#review'); };
+  const go = async () => { await page.goto('/#review'); };
   return Object.assign(go, { seen });
 }
 
