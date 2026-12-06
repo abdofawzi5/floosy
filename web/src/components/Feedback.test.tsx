@@ -10,13 +10,13 @@ import { renderThemed } from './a.test-utils';
 afterEach(() => act(() => useToastStore.getState().hide()));
 
 describe('Toast', () => {
-  it('shows nothing until a toast is shown', () => {
+  it('keeps an empty live region mounted before any toast', () => {
     // Arrange
     renderThemed(<Toast />);
     // Act
-    const found = screen.queryByRole('status');
+    const found = screen.getByRole('status');
     // Assert
-    expect(found).toBeNull();
+    expect(found).toBeEmptyDOMElement();
   });
 
   it('shows the text with role=status', async () => {
@@ -32,11 +32,11 @@ describe('Toast', () => {
     // Arrange
     renderThemed(<Toast />);
     act(() => useToastStore.getState().show('First'));
-    await screen.findByText('First');
+    await screen.findByRole('status');
     // Act
     act(() => useToastStore.getState().show('Second'));
     // Assert
-    expect(await screen.findByText('Second')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('Second');
   });
 
   it('action button runs its callback', async () => {
@@ -64,7 +64,7 @@ describe('Toast', () => {
     // Arrange
     renderThemed(<Toast />);
     act(() => useToastStore.getState().show('Plain'));
-    await screen.findByText('Plain');
+    await screen.findByRole('status');
     // Act
     const button = screen.queryByRole('button');
     // Assert

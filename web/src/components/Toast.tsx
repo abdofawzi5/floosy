@@ -1,3 +1,4 @@
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Snackbar from '@mui/material/Snackbar';
 import { useToastStore } from '../stores/toastStore';
@@ -10,13 +11,18 @@ export function Toast() {
   const hide = useToastStore((s) => s.hide);
   const action = current?.action;
   return (
-    <Snackbar
+    <>
+      {/* Always mounted so the first announcement is not missed. */}
+      <Box role="status" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' }}>
+        {current?.text}
+      </Box>
+      <Snackbar
       key={current?.id}
       open={current !== null}
       autoHideDuration={HIDE_AFTER_MS}
       onClose={(_event, reason) => reason !== 'clickaway' && hide()}
       message={current?.text}
-      slotProps={{ content: { role: 'status' } }}
+      slotProps={{ content: { role: undefined } }}
       action={
         action && (
           <Button
@@ -32,5 +38,6 @@ export function Toast() {
         )
       }
     />
+    </>
   );
 }

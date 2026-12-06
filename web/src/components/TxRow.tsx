@@ -23,11 +23,13 @@ export type TxRowProps = {
   struck?: boolean;
   /** The one accessible name (title, amount, meta, chip text). */
   label?: string;
+  /** Extra control after the amount (receipt / charges button), built by the screen. */
+  action?: ReactNode;
   onClick?: () => void;
 };
 
 /** The one transaction row. No fetching: the caller passes what a click does. */
-export function TxRow({ lead, title, meta, chips, amount, currency, lang, sign, muted, struck, label, onClick }: TxRowProps) {
+export function TxRow({ lead, title, meta, chips, amount, currency, lang, sign, muted, struck, label, action, onClick }: TxRowProps) {
   return (
     <ListRow
       lead={lead}
@@ -35,6 +37,7 @@ export function TxRow({ lead, title, meta, chips, amount, currency, lang, sign, 
       meta={meta}
       chip={chips}
       label={label}
+      action={action}
       onClick={onClick}
       end={
         <Box component="span" sx={{ color: muted ? 'text.secondary' : 'text.primary', textDecoration: struck ? 'line-through' : 'none' }}>

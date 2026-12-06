@@ -310,7 +310,7 @@ describe('IconPicker', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzzzqqqq' } });
     // Act
     await screen.findByRole('heading', { name: 'No icons match' });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Clear search' })[1] as HTMLElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Show all icons' }));
     // Assert
     expect(screen.getByRole('searchbox')).toHaveValue('');
   });

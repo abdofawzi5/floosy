@@ -32,14 +32,14 @@ export const colorFieldStrings = defineStrings({
 
 export const iconPickerStrings = defineStrings({
   en: {
-    title: 'Choose an icon', select: 'Select', search: 'Search icons', help: 'Search uses English words and tags.', clear: 'Clear search',
+    title: 'Choose an icon', select: 'Select', search: 'Search icons', help: 'Search uses English words and tags.', clear: 'Clear search', showAll: 'Show all icons', none_: '—',
     suggested: 'Suggested', all: 'All icons', results: 'Results', loading: 'Loading icons…', partial: 'Only the suggested icons are searched until the full library loads.',
     fail: 'Couldn’t load more icons. Check your connection.', retry: 'Retry', none: 'No icons match', noneHelp: 'Try another word, such as food or car.',
     countAll: '{n} icons', countQuery: 'Showing {n} for “{q}”', more: 'Keep typing to narrow the list.', selected: 'Selected: {n}',
     utensils: 'Food', cart: 'Cart', car: 'Car', zap: 'Bills', heart: 'Health', bag: 'Shopping', sub: 'Subscriptions', terminal: 'Terminal', calendar: 'Calendar', gift: 'Gift', home: 'Home', plane: 'Travel', book: 'Education', coffee: 'Coffee', phone: 'Phone', card: 'Card',
   },
   ar: {
-    title: 'اختر أيقونة', select: 'اختيار', search: 'بحث في الأيقونات', help: 'يعتمد البحث على كلمات ووسوم إنجليزية.', clear: 'مسح البحث',
+    title: 'اختر أيقونة', select: 'اختيار', search: 'بحث في الأيقونات', help: 'يعتمد البحث على كلمات ووسوم إنجليزية.', clear: 'مسح البحث', showAll: 'عرض كل الأيقونات', none_: '—',
     suggested: 'مقترحة', all: 'كل الأيقونات', results: 'النتائج', loading: 'جارٍ تحميل الأيقونات…', partial: 'يشمل البحث الأيقونات المقترحة فقط حتى تكتمل المكتبة.',
     fail: 'تعذّر تحميل المزيد من الأيقونات. تحقق من اتصالك.', retry: 'إعادة المحاولة', none: 'لا توجد أيقونات مطابقة', noneHelp: 'جرّب كلمة أخرى مثل food أو car.',
     countAll: '{n} أيقونة', countQuery: 'عرض {n} لـ «{q}»', more: 'اكتب أكثر لتضييق القائمة.', selected: 'المحددة: {n}',

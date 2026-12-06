@@ -9,6 +9,8 @@ export type ListRowProps = {
   /** A chip (or chips) under the text. */
   chip?: ReactNode;
   end?: ReactNode;
+  /** An extra control after `end` (e.g. receipt button). Kept outside the clickable row so buttons never nest. */
+  action?: ReactNode;
   /** The one accessible name (include the amount). Required for a clickable row. */
   label?: string;
   /** Makes the row a real button. */
@@ -29,7 +31,7 @@ const sx = {
 } as const;
 
 /** The one list row: lead, title, meta, chip, end. A button when `onClick` is given. */
-export function ListRow({ lead, title, meta, chip, end, label, onClick }: ListRowProps) {
+export function ListRow({ lead, title, meta, chip, end, action, label, onClick }: ListRowProps) {
   const body = (
     <>
       {lead}
@@ -41,7 +43,7 @@ export function ListRow({ lead, title, meta, chip, end, label, onClick }: ListRo
       {end && <Box sx={{ flex: 'none' }}>{end}</Box>}
     </>
   );
-  return onClick ? (
+  const row = onClick ? (
     <ButtonBase onClick={onClick} aria-label={label} sx={sx}>
       {body}
     </ButtonBase>
@@ -50,4 +52,10 @@ export function ListRow({ lead, title, meta, chip, end, label, onClick }: ListRo
       {body}
     </Box>
   );
+  return action ? (
+    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+      <Box sx={{ flex: 1, minWidth: 0 }}>{row}</Box>
+      {action}
+    </Box>
+  ) : row;
 }

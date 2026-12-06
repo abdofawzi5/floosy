@@ -14,6 +14,13 @@ describe('ListRow', () => {
     expect(screen.getByText('Meta')).toBeInTheDocument();
   });
 
+  it('shows the action slot next to the row', () => {
+    // Arrange / Act
+    renderThemed(<ListRow title="Title" action={<button type="button">Receipt</button>} />);
+    // Assert
+    expect(screen.getByRole('button', { name: 'Receipt' })).toBeInTheDocument();
+  });
+
   it('without onClick it is not a button', () => {
     // Arrange / Act
     renderThemed(<ListRow title="Title" />);

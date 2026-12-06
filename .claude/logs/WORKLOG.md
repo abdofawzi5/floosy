@@ -2786,3 +2786,13 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: 211 tests for 361-367 components plus avatarCalc textOn/usableLogos/firstLetter.
 - Result: typecheck, lint, vitest (1065), build pass; no production bugs.
 - Next: none.
+
+## 2026-12-06 18:27 — reviewer — 370 review components
+- Did: reviewed 355-369
+- Result: 0 critical, 2 important, 3 minor + chargesButton note
+- Next: executor fixes Toast, IconPicker
+
+## 2026-12-06 18:29 — executor — 370 fixes
+- Did: Toast live region, IconPicker fixes, ListRow/TxRow action slot, tests
+- Result: typecheck/lint/test/build green
+- Next: screens build the receipt button

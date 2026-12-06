@@ -49,12 +49,9 @@ function IconPickerBody({ open, current, onPick, onClose, suggested, t, closeLab
   const body = useRef<HTMLDivElement>(null);
 
   const load = () => {
-    setStatus('loading');
     loadIconLib().then((l) => { setLib(l); setStatus('ready'); }, () => setStatus('error'));
   };
-  useEffect(() => {
-    loadIconLib().then((l) => { setLib(l); setStatus('ready'); }, () => setStatus('error'));
-  }, []);
+  useEffect(() => load(), []);
 
   const q = query.trim();
   const names = suggested.map((s) => s.value);
@@ -69,14 +66,14 @@ function IconPickerBody({ open, current, onPick, onClose, suggested, t, closeLab
       ];
   const total = sections.reduce((n, s) => n + s.values.length, 0);
   const count = q ? t('countQuery', { n: results.length, q }) : status === 'ready' && lib ? t('countAll', { n: total }) : status === 'loading' ? t('loading') : '';
-  const selectedName = picked ? label(picked) : '—';
+  const selectedName = picked ? label(picked) : t('none_');
   // Roving tabindex: the active cell, else the selected one, else the first.
   const first = sections[0]?.values[0];
   const tabbable = [active, picked].find((v) => v && sections.some((s) => s.values.includes(v))) ?? first;
 
   const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const cells = [...(body.current?.querySelectorAll<HTMLElement>('[data-icon]') ?? [])];
-    const i = cells.indexOf(document.activeElement as HTMLElement);
+    const i = document.activeElement instanceof HTMLElement ? cells.indexOf(document.activeElement) : -1;
     if (i < 0) return;
     const grid = document.activeElement?.parentElement;
     const cols = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 1;
@@ -107,7 +104,7 @@ function IconPickerBody({ open, current, onPick, onClose, suggested, t, closeLab
       </ButtonBase>
     );
   };
-  const retry = <Button variant="outlined" onClick={load}>{t('retry')}</Button>;
+  const retry = <Button variant="outlined" onClick={() => { setStatus('loading'); load(); }}>{t('retry')}</Button>;
   const failed = status === 'error' && (
     <Box role="alert" className="flex items-center justify-between gap-2"><Typography color="error">{t('fail')}</Typography>{retry}</Box>
   );
@@ -149,7 +146,7 @@ function IconPickerBody({ open, current, onPick, onClose, suggested, t, closeLab
           <Box className="flex flex-col items-start gap-2">
             <Typography variant="h3" component="h3">{t('none')}</Typography>
             <Typography color="text.secondary">{t('noneHelp')}</Typography>
-            <Button variant="outlined" onClick={() => setQuery('')}>{t('clear')}</Button>
+            <Button variant="outlined" onClick={() => setQuery('')}>{t('showAll')}</Button>
           </Box>
         )}
         {q && status === 'loading' && <Typography variant="body2" color="text.secondary">{t('partial')}</Typography>}
