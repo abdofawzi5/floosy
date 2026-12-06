@@ -2576,3 +2576,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: applied 032 to live, ran live/032_check.sql (8 pass), committed and pushed.
 - Result: done.
 - Next: optional follow-up: check-in cards and regret for spending transfers.
+
+## 2026-12-06 16:13 — executor — 337 follow-up: report COLS is_spend
+- Did: added is_spend to report.js COLS; new smoke test asserting the report read selects is_spend; task Result line added.
+- Result: node --test web/tests/ 410 pass, 0 fail. Not committed.
+- Next: main session to review and commit with the 337 work.

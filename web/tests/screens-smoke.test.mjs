@@ -1294,6 +1294,13 @@ test('report: a short first page is the only read', async () => {
   await withReport({}, () => stubbed(t => (t === 'v_transactions' ? q : undefined), async () => { await repMount(RP); assert.equal(ranges.length, 1); }));
 });
 
+test('report: the read selects is_spend, so an xfer_out that counts as spending is not labelled "Not an expense"', async () => {
+  const selects = [];
+  const q = new Proxy({}, { get: (_, k) => (k === 'select' ? c => (selects.push(c), q) : k === 'then' ? (ok, bad) => Promise.resolve({ data: RR, error: null }).then(ok, bad) : () => q) });
+  await withReport({}, () => stubbed(t => (t === 'v_transactions' ? q : undefined), async () => { await repMount(RP); }));
+  assert.ok(selects.length >= 1 && selects.every(c => c.split(',').includes('is_spend')), selects.join(' | '));
+});
+
 test('report: a failing read shows the error state; Try again reads again', async () => {
   let fail = true;
   await withReport({}, () => stubbed(t => (t === 'v_transactions' ? chain(fail ? { data: null, error: { message: 'down' } } : { data: RR, error: null }) : undefined), async () => {

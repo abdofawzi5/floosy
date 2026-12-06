@@ -50,7 +50,7 @@ const T = {
 };
 const tr = (k, v) => t(T, k, v);
 const PAGE = 1000;
-const COLS = 'id,occurred_at,month,kind,currency,amount,amount_egp,spend_amount,category_id,merchant_id,account_id,source,rate_pending,tag_ids,description';
+const COLS = 'id,occurred_at,month,kind,currency,amount,amount_egp,spend_amount,category_id,merchant_id,account_id,source,rate_pending,tag_ids,description,is_spend';
 
 // All rows of the months the range touches. PostgREST caps a response at 1000 rows, so page until a short page.
 async function fetchRows(from, to) {

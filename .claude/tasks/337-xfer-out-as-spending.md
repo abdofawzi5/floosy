@@ -100,6 +100,7 @@ Left / notes:
 - Risk: any live `xfer_out` already overridden to a non-`transfer_out` category (e.g. a transfer-type category) becomes spending on apply. Worth a count before applying: `select category_override, count(*) from transactions where kind='xfer_out' and category_override is not null and category_override <> 'transfer_out' group by 1`.
 
 - Copy: `h_xfer_out` hint (EN + AR) in `web/dialogs/manual-transaction.js` reworded to the spending-once-categorised/tagged wording; `node --test web/tests/` 409 pass, 0 fail.
+- Follow-up (executor, 2026-12-06): `web/screens/report.js` COLS now ends `,is_spend` so txRow no longer falls back to kind for xfer_out in the report; new test `report: the read selects is_spend...` in `web/tests/screens-smoke.test.mjs`; `node --test web/tests/` 410 pass, 0 fail. Not committed.
 
 ## Review (reviewer, 2026-12-06)
 Verdict: Approved. No critical or major findings.
