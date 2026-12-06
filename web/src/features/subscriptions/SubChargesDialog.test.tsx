@@ -72,6 +72,13 @@ describe('SubChargesDialog', () => {
     expect(await screen.findByText('Total of the latest 1')).toBeInTheDocument();
   });
 
+  test('charges on the same day of different years show their years', async () => {
+    // Arrange / Act
+    show({ rows: [{ ...tx('a', 'charge', 100), occurred_at: '2024-08-18T10:00:00Z' }, { ...tx('b', 'charge', 100), occurred_at: '2023-08-18T10:00:00Z' }] });
+    // Assert
+    expect(await screen.findByText('18 Aug 2023')).toBeInTheDocument();
+  });
+
   test('a full list is labelled Total paid with no cut-off note', async () => {
     // Arrange / Act
     show({ rows: [tx('a', 'charge', 100)] });

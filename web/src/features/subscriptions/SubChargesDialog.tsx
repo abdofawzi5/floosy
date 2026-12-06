@@ -12,7 +12,7 @@ import { StateLoading } from '../../components/StateLoading';
 import { TxRow } from '../../components/TxRow';
 import { subscriptionsStrings } from '../../i18n/subscriptions';
 import { useT } from '../../i18n/useT';
-import { date, money } from '../../services/format';
+import { dateWithYear, money } from '../../services/format';
 import { rowLabel } from '../../services/referenceHelpers';
 import { isCut, totalsByCurrency } from '../../services/subChargesCalc';
 import { CHARGES_LIMIT, type ChargesScope } from '../../services/subChargesData';
@@ -62,7 +62,7 @@ export function SubChargesDialog({ row, data, name, onClose }: Props) {
             <Card>
               {rows.map((x) => {
                 const title = rowLabel(x, data.ctx.merchants) || name;
-                const when = date(x.occurred_at, lang);
+                const when = dateWithYear(x.occurred_at, lang);
                 return (
                   <TxRow
                     key={x.id} title={title} meta={when} lang={lang} amount={Number(x.amount)} currency={x.currency ?? 'EGP'}

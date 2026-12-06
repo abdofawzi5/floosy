@@ -3236,3 +3236,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: AppIcon forwards className/style; unit + e2e test
 - Result: all checks green
 - Next: commit
+
+## 2026-12-06 23:14 — executor — 432 dates show year
+- Did: dateWithYear helper; used in SubChargesDialog, ReviewRow, AskCategoryDialog; tests
+- Result: typecheck, lint, test, build, e2e green
+- Next: none

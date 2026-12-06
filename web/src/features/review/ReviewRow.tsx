@@ -8,7 +8,7 @@ import { ChargesButton } from '../../components/ChargesButton';
 import type { ComboOption } from '../../components/Combobox';
 import { Disclosure } from '../../components/Disclosure';
 import { TxRow } from '../../components/TxRow';
-import { date, money } from '../../services/format';
+import { dateWithYear, money } from '../../services/format';
 import type { ReviewRow as Row } from '../../services/reviewCalc';
 import type { Suggestion } from '../../services/reviewSuggestCalc';
 import { CategoryPick } from './CategoryPick';
@@ -42,7 +42,7 @@ export function ReviewRow({ row, name, allIds, t, lang, options, suggestion, sug
   const value = pick ?? suggestion?.category_id ?? null;
   const suggested = suggestion !== undefined && value === suggestion.category_id;
   const charges = row.tx_count === 1 ? t('charge1') : t('charges', { n: row.tx_count });
-  const when = t('last_seen', { d: date(row.last_seen ?? '', lang) });
+  const when = t('last_seen', { d: dateWithYear(row.last_seen ?? '', lang) });
   const label = suggested ? t('cat_for_sug', { m: name, c: suggestedCategory }) : t('cat_for', { m: name });
   const needCategory = () => setWarn(true);
   return (

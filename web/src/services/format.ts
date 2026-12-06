@@ -49,6 +49,10 @@ export const date = (
 ): string =>
   new Intl.DateTimeFormat(locale(lang), { ...opts, timeZone: 'UTC' }).format(new Date(`${dayOf(d)}T00:00:00Z`));
 
+/** Like date(), plus the year when it is not the year of `today` (so rows from several years stay apart). */
+export const dateWithYear = (d: string | number | Date, lang: Lang = 'en', today: string = cairoToday()): string =>
+  date(d, lang, { day: 'numeric', month: 'short', ...(dayOf(d).slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) });
+
 export const monthLabel = (m: string, lang: Lang = 'en'): string =>
   new Intl.DateTimeFormat(locale(lang), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(`${m}-01T00:00:00Z`),

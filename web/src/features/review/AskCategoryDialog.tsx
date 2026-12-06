@@ -3,7 +3,7 @@ import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { AppDialog } from '../../components/AppDialog';
 import type { ComboOption } from '../../components/Combobox';
-import { date } from '../../services/format';
+import { dateWithYear } from '../../services/format';
 import type { ReviewRow } from '../../services/reviewCalc';
 import type { Suggestion } from '../../services/reviewSuggestCalc';
 import { CategoryPick } from './CategoryPick';
@@ -40,7 +40,7 @@ export function AskCategoryDialog({ rows, t, lang, options, suggestions, catName
     // A failed write keeps the walk on this merchant (the page already toasted).
     if ((await onAssign(id, pick)).ok) next();
   };
-  const hint = t('hint_cat', { c: row.tx_count === 1 ? t('charge1') : t('charges', { n: row.tx_count }), d: t('last_seen', { d: date(row.last_seen ?? '', lang) }) });
+  const hint = t('hint_cat', { c: row.tx_count === 1 ? t('charge1') : t('charges', { n: row.tx_count }), d: t('last_seen', { d: dateWithYear(row.last_seen ?? '', lang) }) });
   return (
     <AppDialog
       open title={t('q_cat', { m: name })} closeLabel={t('close')} cancelLabel={t('close')} onClose={onClose}

@@ -1,5 +1,5 @@
 import { afterEach } from 'vitest';
-import { cairoNoon, cairoMonth, dayLabel, largestRemainder, money, monthLabel, prevMonth, rate } from './format';
+import { cairoNoon, cairoMonth, dateWithYear, dayLabel, largestRemainder, money, monthLabel, prevMonth, rate } from './format';
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const ARABIC_DIGITS = /[٠-٩]/;
@@ -245,4 +245,20 @@ test('dayLabel uses the Cairo day: 22:30Z is already tomorrow in Cairo', () => {
 
   // Assert
   expect(label).toBe('Today');
+});
+
+test.each([
+  ['en', '2026-08-18', '18 Aug'],
+  ['en', '2024-08-18', '18 Aug 2024'],
+  ['ar', '2026-08-18', '18 أغسطس'],
+  ['ar', '2024-08-18', '18 أغسطس 2024'],
+] as const)('dateWithYear(%s, %s) is %s', (lang, day, expected) => {
+  // Arrange
+  const today = '2026-12-06';
+
+  // Act
+  const result = dateWithYear(day, lang, today);
+
+  // Assert
+  expect(result).toBe(expected);
 });
