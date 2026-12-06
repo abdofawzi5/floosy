@@ -64,7 +64,7 @@ export function CategoriesPanel() {
                       })}
                     </div>
                   ) : undefined}
-                  end={<Switch checked={!c.disabled} label={`${t('enabledSw')} · ${label}`} onChange={(enabled) => toggle.mutate({ id: c.id, enabled, name: label })} />}
+                  end={<Switch checked={!c.disabled} label={t(c.disabled ? 'swOff' : 'swOn')} name={`${t('enabledSw')} · ${label}`} onChange={(enabled) => toggle.mutate({ id: c.id, enabled, name: label })} />}
                   action={<Button aria-label={t('editNamed', { n: label })} sx={{ minHeight: 44 }} onClick={() => setTarget(c.id)}>{t('edit')}</Button>}
                 />
               </li>

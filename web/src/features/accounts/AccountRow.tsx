@@ -40,7 +40,7 @@ export function AccountRow({ account: a, tags, t, lang, onEdit }: Props) {
         title={<bdi>{nm}</bdi>}
         meta={(
           <>
-            <div>{kindText}{m && <> · <bdi dir="ltr" style={{ fontFamily: 'var(--font-mono)' }}>{m}</bdi></>}</div>
+            <div>{kindText}{m && <> · <bdi dir="ltr" style={{ fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap', unicodeBidi: 'isolate' }}>{m}</bdi></>}</div>
             <div>{none ? t('notx') : `${txs}${last && ` · ${last}`}`}</div>
           </>
         )}

@@ -3111,3 +3111,13 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: checked 378,379,380,381,423,382 criteria; typecheck, lint, vitest 1476, build, playwright overview 33
 - Result: PASS; visual 375/1280, AR, dark left to manager
 - Next: manager browser check, commit
+
+## 2026-12-06 19:56 — executor — screenshot-check fixes
+- Did: shared Logo (shell, login), FAB mobile-only + sidebar Add transaction, h1 variant on PageHeader, categories switch visible On/Off with Enabled · name as aria-label (Switch got optional name); tests.
+- Result: lint/test/build/e2e green except others WIP: merchants/index.test.tsx tsc error, ListRowStack.test fail, zz-shots lint.
+- Next: TagsPanel has same Enabled · name visible text.
+
+## 2026-12-06 19:58 — executor — narrow-screen fixes
+- Did: ListRow stacks end/action under text below sm (covers TxRow, accounts, subs, review); Chip label wraps (no ellipsis); account mask nowrap bdi; merchants search placeholder dropped; checkin done icon large. Tests: ListRowStack, AccountRow, merchants page.
+- Result: typecheck, vitest 1483+, playwright accounts/merchants/checkin pass; lint error only in zz-shots (ignored).
+- Next: manager re-screenshot 375px subs/review/accounts.

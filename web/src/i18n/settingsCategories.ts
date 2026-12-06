@@ -5,7 +5,7 @@ export const settingsCategoriesStrings = defineStrings({
   en: {
     title: 'Categories',
     help: 'Disabled categories are hidden from pickers. They stay on old transactions, in history and in charts. You can enable them again.',
-    enabledSw: 'Enabled', add: 'Add category', edit: 'Edit', editNamed: 'Edit · {n}', editTitle: 'Edit category',
+    enabledSw: 'Enabled', swOn: 'On', swOff: 'Off', add: 'Add category', edit: 'Edit', editNamed: 'Edit · {n}', editTitle: 'Edit category',
     loading: 'Loading', errTitle: 'Couldn’t load categories', errBody: 'Check your connection and try again.', retry: 'Try again',
     emptyTitle: 'No categories yet', emptyBody: 'Add one to start sorting your spending.',
     cancel: 'Cancel', save: 'Save', close: 'Close', disabled: 'Disabled',
@@ -38,7 +38,7 @@ export const settingsCategoriesStrings = defineStrings({
   ar: {
     title: 'التصنيفات',
     help: 'التصنيفات المعطّلة تختفي من القوائم. وتبقى على المعاملات القديمة وفي السجل والرسوم. يمكنك تفعيلها من جديد.',
-    enabledSw: 'مفعّل', add: 'إضافة تصنيف', edit: 'تعديل', editNamed: 'تعديل · {n}', editTitle: 'تعديل التصنيف',
+    enabledSw: 'مفعّل', swOn: 'تشغيل', swOff: 'إيقاف', add: 'إضافة تصنيف', edit: 'تعديل', editNamed: 'تعديل · {n}', editTitle: 'تعديل التصنيف',
     loading: 'جارٍ التحميل', errTitle: 'تعذّر تحميل التصنيفات', errBody: 'تحقق من اتصالك وحاول مرة أخرى.', retry: 'حاول مرة أخرى',
     emptyTitle: 'لا توجد تصنيفات بعد', emptyBody: 'أضف تصنيفًا لتبدأ في ترتيب مصروفاتك.',
     cancel: 'إلغاء', save: 'حفظ', close: 'إغلاق', disabled: 'معطّل',

@@ -269,3 +269,12 @@ describe('RatingToggle', () => {
     expect(found).toBeInTheDocument();
   });
 });
+
+describe('Switch name', () => {
+  it('keeps the visible label and gives the input its own accessible name', () => {
+    // Arrange / Act
+    renderThemed(<Switch checked label="On" name="Enabled · Food" onChange={() => {}} />);
+    // Assert
+    expect(screen.getByRole('switch', { name: 'Enabled · Food' })).toBeInTheDocument();
+  });
+});

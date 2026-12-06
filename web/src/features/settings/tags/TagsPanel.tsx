@@ -81,7 +81,7 @@ export function TagsPanel() {
                     {g.disabled && <Chip label={t('disabledChip')} />}
                   </span>}
                   end={<span className="flex items-center gap-1">
-                    <Switch checked={!g.disabled} label={`${t('enabledSw')} · ${label}`} disabled={toggle.isPending} onChange={(enabled) => toggle.mutate({ tag: g, enabled })} />
+                    <Switch checked={!g.disabled} label={t(g.disabled ? 'swOff' : 'swOn')} name={`${t('enabledSw')} · ${label}`} disabled={toggle.isPending} onChange={(enabled) => toggle.mutate({ tag: g, enabled })} />
                     <Button size="small" aria-label={`${t('edit')} · ${label}`} sx={{ minHeight: 44 }} onClick={() => setTarget({ tag: g })}>{t('edit')}</Button>
                   </span>}
                 />

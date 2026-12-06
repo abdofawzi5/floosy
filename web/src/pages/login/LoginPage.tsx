@@ -2,6 +2,7 @@ import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { Card } from '../../components/Card';
+import { Logo } from '../../components/Logo';
 import { Field } from '../../components/Field';
 import { Notice } from '../../components/Notice';
 import { useLoginForm } from '../../features/auth/useLoginForm';
@@ -48,7 +49,7 @@ export function LoginPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 p-4">
       <div className="flex items-center gap-3">
-        <img src="favicon.svg" alt="" width={40} height={40} />
+        <Logo size={56} />
         <Typography variant="h5" component="span">{t('brand')}</Typography>
       </div>
       <Card>

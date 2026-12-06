@@ -36,6 +36,9 @@ const fill = (color: string) => {
   return { bgcolor: color, color: text, '& .MuiChip-icon': { color: text }, '&:hover, &:focus-visible': { bgcolor: color }, '&.Mui-selected': { outline: '2px solid', outlineOffset: 2 } };
 };
 
+// Status text is information: wrap it, never cut it with an ellipsis.
+const wrap = { height: 'auto', minHeight: 32, '& .MuiChip-label': { whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', py: 0.5 } };
+
 export function Chip({ label, icon, tone, onRemove, removeLabel, onClick, selected, pressed, color, title, className }: ChipProps) {
   return (
     <MuiChip
@@ -47,7 +50,7 @@ export function Chip({ label, icon, tone, onRemove, removeLabel, onClick, select
       title={title}
       aria-pressed={pressed}
       className={[className, selected ? 'Mui-selected' : ''].filter(Boolean).join(' ') || undefined}
-      sx={color ? fill(color) : tone ? { '& .MuiChip-icon': { color: (t) => t.vars.palette[tone].main } } : undefined}
+      sx={[wrap, ...(color ? [fill(color)] : tone ? [{ '& .MuiChip-icon': { color: (t: Theme) => t.vars.palette[tone].main } }] : [])]}
     />
   );
 }

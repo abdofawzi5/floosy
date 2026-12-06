@@ -99,7 +99,7 @@ export function AddTransactionFab() {
   const t = useT(txFormStrings);
   const open = useUiStore((s) => s.openDialog);
   return (
-    <Fab color="primary" aria-label={t('fab')} onClick={() => open(ADD_ID)} sx={{ position: 'fixed' }} className="end-4 bottom-[calc(var(--tabbar-h)+var(--space-16))] z-10 md:bottom-6">
+    <Fab color="primary" aria-label={t('fab')} onClick={() => open(ADD_ID)} sx={{ position: 'fixed', display: { xs: 'inline-flex', md: 'none' } }} className="end-4 bottom-[calc(var(--tabbar-h)+var(--space-16))] z-10">
       <AppIcon name="plus" />
     </Fab>
   );

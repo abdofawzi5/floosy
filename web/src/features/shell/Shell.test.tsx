@@ -11,6 +11,7 @@ import type { PageProps } from '../../services/routes';
 vi.mock('../../services/reviewBadge', () => ({ fetchReviewBadge: vi.fn() }));
 vi.mock('../../services/referenceData', () => ({ fetchSettings: vi.fn() }));
 vi.mock('../../services/authService', () => ({ signOut: vi.fn() }));
+vi.mock('../transactions/TransactionForm', () => ({ TransactionFormHost: () => null, AddTransactionFab: () => null }));
 // Stub pages (heading + old-dashboard link) so the tests cover routing only, not real page content.
 vi.mock('./pages', async () => {
   const { ROUTES } = await import('../../services/routes');
@@ -123,3 +124,13 @@ test('a sign-out that fails even locally shows an error toast', async () => {
 });
 
 afterEach(() => act(() => { useUiStore.getState().setLang('en'); useUiStore.getState().setTheme('system'); }));
+
+test('the sidebar Add transaction button opens the add dialog', async () => {
+  // Arrange
+  renderShell('#overview');
+  await screen.findByRole('heading', { level: 1 });
+  // Act
+  fireEvent.click(within(screen.getByRole('complementary')).getByRole('button', { name: 'Add transaction' }));
+  // Assert
+  expect(useUiStore.getState().dialog).toBe('transaction-add');
+});

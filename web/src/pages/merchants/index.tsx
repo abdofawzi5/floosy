@@ -35,7 +35,7 @@ export default function MerchantsPage({ params }: PageProps) {
           <Field
             id="merchants-search" label={t('search')}
             control={(f) => (
-              <TextField {...f} type="search" value={p.q} onChange={(e) => p.setQ(e.target.value)} placeholder={t('search')} fullWidth
+              <TextField {...f} type="search" value={p.q} onChange={(e) => p.setQ(e.target.value)} fullWidth
                 slotProps={{ htmlInput: { dir: 'auto', maxLength: 100, autoComplete: 'off' } }} />
             )}
           />

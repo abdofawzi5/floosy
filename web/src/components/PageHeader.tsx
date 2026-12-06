@@ -14,7 +14,7 @@ interface Props {
 export function PageHeader({ title, month, updated, actions }: Props) {
   return (
     <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <Typography variant="h4" component="h1">
+      <Typography variant="h1" component="h1">
         {title}
       </Typography>
       {(month || actions) && (

@@ -13,6 +13,7 @@ import ListItemText from '@mui/material/ListItemText';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import { AppIcon } from '../../components/AppIcon';
+import { Logo } from '../../components/Logo';
 import { StateError } from '../../components/StateError';
 import { StateLoading } from '../../components/StateLoading';
 import { Toast } from '../../components/Toast';
@@ -22,6 +23,8 @@ import { PrefToggles } from '../prefs/PrefToggles';
 import { PageBoundary } from './PageBoundary';
 import { PAGES } from './pages';
 import { useRoute } from './useRoute';
+import { ADD_ID } from '../../services/txDialogIds';
+import { useUiStore } from '../../stores/uiStore';
 import { useShell, type NavItem } from './useShell';
 
 const inlineBadge = { '& .MuiBadge-badge': { position: 'static', transform: 'none' } };
@@ -29,7 +32,7 @@ const inlineBadge = { '& .MuiBadge-badge': { position: 'static', transform: 'non
 function Brand({ label, wordmarkClass }: { label: string; wordmarkClass?: string }) {
   return (
     <Link href="#overview" underline="none" color="inherit" aria-label={label} className="flex min-h-11 items-center gap-2">
-      <img src="favicon.svg" alt="" width={32} height={32} />
+      <Logo />
       <Typography variant="h3" component="span" className={wordmarkClass}>{label}</Typography>
     </Link>
   );
@@ -71,6 +74,7 @@ function TabBar({ items, label, value }: { items: NavItem[]; label: string; valu
 export function Shell() {
   const { name, params } = useRoute();
   const { t, items, tabs, settings, mainRef, signOut, skipToMain } = useShell(name);
+  const openDialog = useUiStore((s) => s.openDialog);
   const Page = PAGES[name];
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[var(--sidebar-w)_1fr] md:items-start">
@@ -79,6 +83,7 @@ export function Shell() {
       </Link>
       <aside className="sticky top-0 hidden h-dvh flex-col gap-4 border-e border-line bg-panel px-4 py-6 md:flex">
         <Brand label={t('brand')} />
+        <Button variant="contained" startIcon={<AppIcon name="plus" />} onClick={() => openDialog(ADD_ID)}>{t('add')}</Button>
         <SideNav items={items} label={t('main')} />
         <div className="mt-auto grid gap-2">
           <PrefToggles />

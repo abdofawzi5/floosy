@@ -20,6 +20,7 @@ export type ListRowProps = {
 const sx = {
   display: 'flex',
   alignItems: 'center',
+  flexWrap: { xs: 'wrap', sm: 'nowrap' },
   gap: 1.5,
   width: '100%',
   minHeight: 56,
@@ -30,7 +31,7 @@ const sx = {
   '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
 } as const;
 
-/** The one list row: lead, title, meta, chip, end. A button when `onClick` is given. */
+/** The one list row: lead, title, meta, chip, end. A button when `onClick` is given. Below `sm` the amount and action stack under the text. */
 export function ListRow({ lead, title, meta, chip, end, action, label, onClick }: ListRowProps) {
   const body = (
     <>
@@ -40,7 +41,7 @@ export function ListRow({ lead, title, meta, chip, end, action, label, onClick }
         {meta && <Box sx={{ width: '100%', color: 'text.secondary', typography: 'body2' }}>{meta}</Box>}
         {chip}
       </Box>
-      {end && <Box sx={{ flex: 'none' }}>{end}</Box>}
+      {end && <Box sx={{ flex: { xs: '1 1 100%', sm: 'none' }, textAlign: { xs: 'start', sm: 'end' } }}>{end}</Box>}
     </>
   );
   const row = onClick ? (
@@ -53,8 +54,8 @@ export function ListRow({ lead, title, meta, chip, end, action, label, onClick }
     </Box>
   );
   return action ? (
-    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-      <Box sx={{ flex: 1, minWidth: 0 }}>{row}</Box>
+    <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
+      <Box sx={{ flex: { xs: '1 1 100%', sm: 1 }, minWidth: 0 }}>{row}</Box>
       {action}
     </Box>
   ) : row;

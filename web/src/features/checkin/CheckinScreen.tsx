@@ -40,7 +40,7 @@ export function CheckinScreen() {
   } else if (done.data.includes(w.start)) {
     const next = date(w.next, lang, { weekday: 'long', day: 'numeric', month: 'short' });
     const range = t('range', { a: date(w.start, lang, { weekday: 'long', day: 'numeric', month: 'short' }), b: date(w.end, lang, { weekday: 'long', day: 'numeric', month: 'short' }) });
-    body = <StateEmpty icon={<AppIcon name="check" />} title={t('doneH', { r: range })} body={`${t('streak', { n: streak(done.data, w.start) })}. ${t('doneBody', { d: next })}`} />;
+    body = <StateEmpty icon={<AppIcon name="check" fontSize="large" />} title={t('doneH', { r: range })} body={`${t('streak', { n: streak(done.data, w.start) })}. ${t('doneBody', { d: next })}`} />;
   } else {
     body = <CheckinFlow w={w} rows={rows.data} done={done.data} lang={lang} worthOn={isOn(flags.data ?? {}, 'worth_it')} merchants={merchants.data} categories={categories.data} tags={tags.data} />;
   }
