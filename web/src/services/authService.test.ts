@@ -1,4 +1,4 @@
-import { isEmail, signInOutcome, withoutAuthCode } from './authService';
+import { isEmail, isFailedAuthReturn, signInOutcome, takeFailedAuthReturn, withoutAuthCode } from './authService';
 import { STORAGE_KEY } from './supabase';
 
 test('signInOutcome reports no error as sent', () => {
@@ -84,6 +84,47 @@ test('isEmail rejects an address without a domain', () => {
 
   // Act
   const result = isEmail(value);
+
+  // Assert
+  expect(result).toBe(false);
+});
+
+test('withoutAuthCode removes the error params of a failed link and keeps the hash route', () => {
+  // Arrange
+  const href = 'https://app.example/next.html?error=access_denied&error_code=otp_expired&error_description=x#overview';
+
+  // Act
+  const result = withoutAuthCode(href);
+
+  // Assert
+  expect(result).toBe('https://app.example/next.html#overview');
+});
+
+test('isFailedAuthReturn spots an expired link', () => {
+  // Arrange
+  const href = 'https://app.example/next.html?error_code=otp_expired#overview';
+
+  // Act
+  const result = isFailedAuthReturn(href);
+
+  // Assert
+  expect(result).toBe(true);
+});
+
+test('isFailedAuthReturn ignores a normal visit', () => {
+  // Arrange
+  const href = 'https://app.example/next.html#overview';
+
+  // Act
+  const result = isFailedAuthReturn(href);
+
+  // Assert
+  expect(result).toBe(false);
+});
+
+test('takeFailedAuthReturn is false when the page did not load from a failed link', () => {
+  // Arrange / Act
+  const result = takeFailedAuthReturn();
 
   // Assert
   expect(result).toBe(false);

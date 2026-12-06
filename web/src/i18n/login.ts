@@ -7,6 +7,7 @@ export const loginStrings = defineStrings({
     sentBody: 'We sent a link to {e}. Open it on this device.', again: 'Send again', other: 'Use a different email',
     fail: 'We couldn’t send the link. Check the address and try again, or wait a minute if you asked several times.',
     loading: 'Loading',
+    expired: 'That sign-in link has expired or is invalid. Send a new one.',
   },
   ar: {
     brand: 'فلوسي', title: 'تسجيل الدخول', sub: 'سنرسل لك رابطًا على بريدك. بدون كلمة مرور.', email: 'البريد الإلكتروني', help: 'استخدم العنوان الذي سجلت به.',
@@ -14,5 +15,6 @@ export const loginStrings = defineStrings({
     sentBody: 'أرسلنا رابطًا إلى {e}. افتحه على هذا الجهاز.', again: 'إرسال مرة أخرى', other: 'استخدام بريد آخر',
     fail: 'تعذّر إرسال الرابط. تحقق من العنوان وحاول مرة أخرى، أو انتظر دقيقة إذا طلبت عدة مرات.',
     loading: 'جارٍ التحميل',
+    expired: 'انتهت صلاحية رابط تسجيل الدخول أو أنه غير صالح. أرسل رابطًا جديدًا.',
   },
 });

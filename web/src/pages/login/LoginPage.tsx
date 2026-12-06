@@ -58,6 +58,7 @@ export function LoginPage() {
             <Typography color="text.secondary">{t('sub')}</Typography>
           </div>
           {f.step === 'fail' && <Notice kind="err" body={t('fail')} />}
+          {f.expired && f.step === 'form' && <Notice kind="warn" body={t('expired')} />}
           {f.step === 'sent' ? sent : form}
           <PrefToggles />
         </div>

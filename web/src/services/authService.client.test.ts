@@ -80,18 +80,36 @@ describe('signOut', () => {
     expect(result).toBe('ok');
   });
 
-  it('reports failed when Supabase returns an error', async () => {
+  it('falls back to a local sign-out when the global one fails', async () => {
     // Arrange
-    auth.signOut.mockResolvedValue({ error: { status: 500 } });
+    auth.signOut.mockResolvedValueOnce({ error: { status: 500 } }).mockResolvedValueOnce({ error: null });
+    // Act
+    await signOut();
+    // Assert
+    expect(auth.signOut).toHaveBeenLastCalledWith({ scope: 'local' });
+  });
+
+  it('reports ok when the local fallback clears the device but cannot reach the server', async () => {
+    // Arrange
+    auth.signOut.mockResolvedValueOnce({ error: { status: 0 } }).mockResolvedValueOnce({ error: { status: 0 } });
     // Act
     const result = await signOut();
     // Assert
-    expect(result).toBe('failed');
+    expect(result).toBe('ok');
   });
 
-  it('reports failed when the call throws', async () => {
+  it('reports ok when the global call throws and the local fallback works', async () => {
     // Arrange
-    auth.signOut.mockRejectedValue(new Error('offline'));
+    auth.signOut.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ error: null });
+    // Act
+    const result = await signOut();
+    // Assert
+    expect(result).toBe('ok');
+  });
+
+  it('reports failed when even the local sign-out throws', async () => {
+    // Arrange
+    auth.signOut.mockRejectedValue(new Error('storage'));
     // Act
     const result = await signOut();
     // Assert

@@ -15,6 +15,7 @@ import Typography from '@mui/material/Typography';
 import { AppIcon } from '../../components/AppIcon';
 import { StateError } from '../../components/StateError';
 import { StateLoading } from '../../components/StateLoading';
+import { Toast } from '../../components/Toast';
 import { PrefToggles } from '../prefs/PrefToggles';
 import { PageBoundary } from './PageBoundary';
 import { PAGES } from './pages';
@@ -105,6 +106,7 @@ export function Shell() {
         </main>
       </div>
       <TabBar items={tabs} label={t('main')} value={name} />
+      <Toast />
     </div>
   );
 }

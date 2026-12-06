@@ -1,12 +1,13 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderThemed } from '../../components/a.test-utils';
-import { signIn } from '../../services/authService';
+import { signIn, takeFailedAuthReturn } from '../../services/authService';
 import { LoginPage } from './LoginPage';
 
 vi.mock('../../services/authService', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../services/authService')>(),
   signIn: vi.fn(),
+  takeFailedAuthReturn: vi.fn(() => false),
 }));
 
 const setup = () => renderThemed(<QueryClientProvider client={new QueryClient()}><LoginPage /></QueryClientProvider>);
@@ -60,4 +61,15 @@ test('the email field allows pasting', () => {
 
   // Assert
   expect(allowed).toBe(true);
+});
+
+test('a failed magic-link return shows the "link expired" notice', () => {
+  // Arrange
+  vi.mocked(takeFailedAuthReturn).mockReturnValueOnce(true);
+
+  // Act
+  setup();
+
+  // Assert
+  expect(screen.getByRole('status')).toHaveTextContent('That sign-in link has expired or is invalid');
 });

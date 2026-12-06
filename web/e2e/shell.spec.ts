@@ -38,6 +38,18 @@ test('the Review nav link carries the count of open gaps', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Review, 2 to review' })).toBeVisible();
 });
 
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 412, height: 915 } });
+
+  test('the Review tab carries the count of open gaps', async ({ page }) => {
+    // Arrange / Act
+    await openSignedIn(page, { tables: { v_review: reviewRows } });
+
+    // Assert
+    await expect(page.locator('.MuiBottomNavigation-root').getByRole('link', { name: 'Review, 2 to review' })).toBeVisible();
+  });
+});
+
 test('the Review nav link has no count when nothing is open', async ({ page }) => {
   // Arrange / Act
   await openSignedIn(page);

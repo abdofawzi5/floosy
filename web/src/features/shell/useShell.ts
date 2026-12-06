@@ -6,6 +6,7 @@ import { queryKeys } from '../../services/queryKeys';
 import { fetchReviewBadge } from '../../services/reviewBadge';
 import { navRoutes, TABS, type RouteName } from '../../services/routes';
 import { signOut } from '../../services/authService';
+import { useToastStore } from '../../stores/toastStore';
 import { shellStrings } from '../../i18n/shell';
 import { useDocumentTitle } from '../../i18n/useDocumentTitle';
 import { useT } from '../../i18n/useT';
@@ -19,7 +20,7 @@ export interface NavItem {
   route: RouteName;
   href: string;
   label: string;
-  /** Accessible name: the label, plus the count when a badge shows (the badge itself is aria-hidden). */
+  /** Accessible name: the label, plus the count when a badge shows (this overrides the link's text, so the badge is not read twice). */
   name: string;
   icon: string;
   current: boolean;
@@ -32,7 +33,8 @@ export function useShell(name: RouteName) {
   const t = useT(shellStrings);
   const badge = useQuery({ queryKey: queryKeys.review.badge(), queryFn: fetchReviewBadge }).data ?? 0;
   const checkin = isOn(useFlags().data ?? {}, 'checkin');
-  const out = useMutation({ mutationFn: signOut }); // the auth event clears the cache and shows the login page
+  // On success the auth event clears the cache and shows the login page.
+  const out = useMutation({ mutationFn: signOut, onSuccess: (r) => { if (r === 'failed') useToastStore.getState().show(t('outFail')); } });
   const mainRef = useRef<HTMLElement>(null);
   useDocumentTitle(t(name));
   useEffect(() => { mainRef.current?.focus({ preventScroll: true }); }, [name]);

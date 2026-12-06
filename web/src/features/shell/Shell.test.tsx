@@ -1,6 +1,7 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AppProviders } from '../../AppProviders';
 import { queryClient } from '../../services/queryClient';
+import { signOut } from '../../services/authService';
 import { fetchSettings } from '../../services/referenceData';
 import { fetchReviewBadge } from '../../services/reviewBadge';
 import { useUiStore } from '../../stores/uiStore';
@@ -8,6 +9,7 @@ import { Shell } from './Shell';
 
 vi.mock('../../services/reviewBadge', () => ({ fetchReviewBadge: vi.fn() }));
 vi.mock('../../services/referenceData', () => ({ fetchSettings: vi.fn() }));
+vi.mock('../../services/authService', () => ({ signOut: vi.fn() }));
 
 function renderShell(hash: string, flags: Record<string, true> = {}, badge = 0) {
   queryClient.clear();
@@ -100,6 +102,17 @@ test('switching to Arabic sets <html dir>', async () => {
   act(() => useUiStore.getState().setLang('ar'));
   // Assert
   expect(document.documentElement.dir).toBe('rtl');
+});
+
+test('a sign-out that fails even locally shows an error toast', async () => {
+  // Arrange
+  vi.mocked(signOut).mockResolvedValue('failed');
+  renderShell('#overview');
+  await screen.findByRole('heading', { level: 1 });
+  // Act
+  fireEvent.click(screen.getAllByRole('button', { name: 'Sign out' })[0] ?? document.body);
+  // Assert
+  expect(await screen.findByText('Couldn’t sign out. Try again.', { selector: '.MuiSnackbarContent-message' })).toBeVisible();
 });
 
 afterEach(() => act(() => { useUiStore.getState().setLang('en'); useUiStore.getState().setTheme('system'); }));

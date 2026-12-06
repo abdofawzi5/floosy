@@ -2831,3 +2831,13 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: Review nav link aria-label includes count (shell strings EN/AR, useShell, Shell); e2e asserts name.
 - Result: see checks.
 - Next: none
+
+## 2026-12-06 18:58 — reviewer — 376 review shell/auth
+- Did: security/UX review of 372-375; ran typecheck, lint, vitest, build, e2e shell+login, ad-hoc mobile TabBar name check.
+- Result: 1 major (offline sign-out silently keeps session, authService.ts:23 / useShell.ts:35), 4 minor. Explicit checks pass.
+- Next: 374 back to executor for local-scope sign-out fallback.
+
+## 2026-12-06 19:00 — executor — 376 review fixes
+- Did: sign-out local fallback + error toast (Toast mounted in Shell), clear toast/dialog on sign-out, strip error params + expired-link notice, comment fix, phone TabBar e2e.
+- Result: typecheck, lint, Vitest, build, Playwright 34/34 green.
+- Next: re-review/verify 374.

@@ -20,10 +20,16 @@ export async function signIn(email: string): Promise<SignInResult> {
   }
 }
 
+// Global sign-out keeps the local session when the server is unreachable (offline, 5xx); then sign out this device only.
 export async function signOut(): Promise<SignOutResult> {
   try {
     const { error } = await db.auth.signOut();
-    return error ? 'failed' : 'ok';
+    if (!error) return 'ok';
+  } catch { /* fall back to local */ }
+  try {
+    // Local scope clears storage and fires SIGNED_OUT before its best-effort revoke, so a returned error still means signed out.
+    await db.auth.signOut({ scope: 'local' });
+    return 'ok';
   } catch {
     return 'failed';
   }
@@ -47,12 +53,27 @@ export function onAuthChange(cb: (session: Session | null) => void): () => void 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const isEmail = (value: string): boolean => EMAIL.test(value);
 
-// supabase-js strips ?code= only when the exchange succeeds; a reused or expired link leaves it behind.
-// Returns the URL without the PKCE params (hash route kept), or null when there is nothing to remove.
+const AUTH_PARAMS = ['code', 'sb_flow_id', 'error', 'error_code', 'error_description'];
+
+// supabase-js strips ?code= only when the exchange succeeds; a reused or expired link leaves it (or ?error=) behind.
+// Returns the URL without the magic-link params (hash route kept), or null when there is nothing to remove.
 export function withoutAuthCode(href: string): string | null {
   const url = new URL(href);
-  if (!url.searchParams.has('code') && !url.searchParams.has('sb_flow_id')) return null;
-  url.searchParams.delete('code');
-  url.searchParams.delete('sb_flow_id');
+  if (!AUTH_PARAMS.some((p) => url.searchParams.has(p))) return null;
+  AUTH_PARAMS.forEach((p) => url.searchParams.delete(p));
   return url.toString();
+}
+
+/** True when the URL is a failed magic-link return (expired, reused or invalid link). */
+export const isFailedAuthReturn = (href: string): boolean => {
+  const { searchParams } = new URL(href);
+  return searchParams.has('error') || searchParams.has('error_code');
+};
+
+// Read once at load, before useSession strips the params; the login page takes it so the notice shows only once.
+let failedReturn = isFailedAuthReturn(location.href);
+export function takeFailedAuthReturn(): boolean {
+  const failed = failedReturn;
+  failedReturn = false;
+  return failed;
 }

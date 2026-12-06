@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { isEmail, signIn } from '../../services/authService';
+import { isEmail, signIn, takeFailedAuthReturn } from '../../services/authService';
 
 export type LoginStep = 'form' | 'sent' | 'fail';
 type Focus = { target: 'input' | 'result' | null; n: number };
@@ -10,6 +10,7 @@ export function useLoginForm() {
   const [email, setEmail] = useState('');
   const [invalid, setInvalid] = useState(false);
   const [step, setStep] = useState<LoginStep>('form');
+  const [expired] = useState(takeFailedAuthReturn);
   const [focus, setFocusState] = useState<Focus>({ target: null, n: 0 });
   // A new object each time, so asking for the same target twice still moves focus.
   const setFocus = (target: Focus['target']) => setFocusState((f) => ({ target, n: f.n + 1 }));
@@ -39,7 +40,7 @@ export function useLoginForm() {
   };
 
   return {
-    email, invalid, step, inputRef, resultRef, busy: send.isPending,
+    email, invalid, step, expired, inputRef, resultRef, busy: send.isPending,
     setEmail: (value: string) => setEmail(value),
     submit,
     resend: () => send.mutate(email),
