@@ -2,7 +2,7 @@
 
 - **Role:** verifier
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 370
 - **Can run in parallel with:** none
 
@@ -26,4 +26,10 @@ Pass/fail of tasks 355–369.
 - Editing code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+
+**Verdict: PASS (354-370).** Evidence from `cd web`: typecheck, lint exit 0; vitest 1066/1066; build ok; `npx playwright test` 11/11 (e2e/components.spec.ts: 44px targets, RTL dir, Esc dialog focus return, Combobox keys, bar chart arrows, no console errors EN/AR).
+- 354: DESIGN.md + prototype.html exist in docs/design/mui-theme; owner approval recorded in task 354 Status.
+- 355: src/theme/ (createAppTheme, tokens.ts, tokens.test.ts drift test, theme.test.ts) pass.
+- 356-367: each component file exists in web/src/components; no `features/` import, no `any`, no hex literal in components (grep empty); 12 component test files cover them (368, 369).
+- Fixes confirmed: Combobox 44px option via listbox override (createAppTheme.ts:174-175, e2e 44px test green); Chip remove (368); Avatar textOn; review 370 fixes: Toast persistent role=status region (Toast.tsx:16), ListRow/TxRow `action` slot (TxRow.tsx:27,40), IconPicker empty label; no setTimeout/waitForTimeout in tests.
+- Not done: manual visual check of #theme-preview at 375/1280 light/dark; covered only by e2e (EN/AR, console clean, 44px). Owner eyeball still advised.
