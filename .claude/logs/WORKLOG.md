@@ -3121,3 +3121,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: ListRow stacks end/action under text below sm (covers TxRow, accounts, subs, review); Chip label wraps (no ellipsis); account mask nowrap bdi; merchants search placeholder dropped; checkin done icon large. Tests: ListRowStack, AccountRow, merchants page.
 - Result: typecheck, vitest 1483+, playwright accounts/merchants/checkin pass; lint error only in zz-shots (ignored).
 - Next: manager re-screenshot 375px subs/review/accounts.
+
+## 2026-12-06 20:05 — tester — 417 cross-feature flows
+- Did: cross-feature.spec.ts, route-walk.spec.ts, fixtures/crossFeature.ts; optional before() hook on openWithBackend.
+- Result: typecheck, lint, test, build, e2e (199) all pass; no production bugs.
+- Next: verifier.

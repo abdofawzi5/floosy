@@ -11,11 +11,11 @@ export const flowCategories = [
 ];
 const flowAccounts = [{ id: 'cash', label: null }, ...txAccounts];
 
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 const eqParam = (url: URL, name: string) => url.searchParams.get(name)?.replace(/^eq\./, '') ?? null;
 
 /** Opens the signed-in app at `hash`; returns the live rows and the writes the app sent. */
-export async function openWithBackend(page: Page, hash: string) {
+export async function openWithBackend(page: Page, hash: string, before?: (rows: Row[]) => Promise<void>) {
   const rows: Row[] = txRows.map((r) => ({ ...r, category_override: null, note: null }));
   const writes: { method: string; body: Row }[] = [];
   await mockSupabase(page, { categories: flowCategories, v_accounts: flowAccounts });
@@ -42,6 +42,7 @@ export async function openWithBackend(page: Page, hash: string) {
     }
     return route.fulfill({ status: 200, headers: cors, json: [{ id }] });
   });
+  await before?.(rows); // extra routes that read the live rows; registered last so they win
   await signIn(page);
   await page.goto(`/next.html${hash}`);
   return { rows, writes };
