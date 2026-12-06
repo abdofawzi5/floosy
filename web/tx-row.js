@@ -35,7 +35,7 @@ const rowChip = (x, spend) => x.kind === 'declined' ? chip.declined() : x.rate_p
 // showDate: date first in the meta line (for lists with no day heading). No onClick: a plain row, not a button.
 // spent: { amount, currency } shows that as the spent amount instead of EGP (a spending row only; e.g. already converted to USD).
 export function txRow(x, { onClick, showDate = false, spent }) {
-  const spend = EXPENSE.includes(x.kind);
+  const spend = x.is_spend ?? EXPENSE.includes(x.kind); // v_transactions decides (032); kind list for other rows
   const cat = spend ? category(x.category_id) : null;
   const kindName = tr(`k_${x.kind}`) === `k_${x.kind}` ? tr('k_other') : tr(`k_${x.kind}`);
   const title = rowLabel(x) || kindName;

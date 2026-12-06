@@ -764,6 +764,12 @@ test('transactions: merchant param filters by merchant_id across months, shows c
     assert.ok(box.textContent.includes('All months'), 'note replaces the picker');
   });
 });
+test('transactions: the Expenses filter asks v_transactions for is_spend=true, not a kind list', async () => {
+  await txCalls({ show: 'exp' }, (box, calls) => {
+    assert.ok(calls.some(c => c[0] === 'eq' && c[1] === 'is_spend' && c[2] === true), JSON.stringify(calls));
+    assert.ok(!calls.some(c => c[0] === 'in' && c[1] === 'kind'), 'no kind list');
+  });
+});
 test('transactions: without a merchant param the month filter applies, no chip, Back and note hidden', async () => {
   await txCalls({ q: 'zzz' }, (box, calls) => {
     assert.ok(calls.some(c => c[0] === 'eq' && c[1] === 'month'));

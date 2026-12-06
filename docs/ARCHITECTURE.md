@@ -57,7 +57,7 @@ Tables:
 - `transactions` (one per parsed SMS, same id as its `raw_sms` row);
 - `subscriptions` (rebuilt each sync).
 
-Added by migrations 004–030 (the header of each file has the detail):
+Added by migrations 004–032 (the header of each file has the detail):
 - **004** `transactions`: `source` (`sms`, `manual`, `statement`), `description`, kind `cash_expense` (hand-added cash, counts as spending); USD columns `fx_rate`, `fx_source` and generated `amount_egp` (a foreign row with no rate is pending and in no total); generated `sms_id` (the id only for SMS rows, FK to `raw_sms`). An ATM withdrawal is no longer spending (`cash_withdrawn_egp`).
 - **005** `categories` look fields (EN/AR name, icon, colour, budget, disabled; `name` stays the English name); `tags`; `transaction_tags` (hand-added); `category_tags` (a category's tag with `since`/`until`, `until` exclusive). `v_transactions` gains tag arrays (`tag_ids`, `inherited_tag_ids`).
 - **006** `settings` (one row; `default_currency`); `fx_rates` (EGP per 1 unit, per currency and month; `api` or `manual`, manual wins); view `v_month_rates` (rate per month, estimate flag).
@@ -82,6 +82,7 @@ Added by migrations 004–030 (the header of each file has the detail):
 - **029** (applied 2026-12-02) `merge_merchants` repoints `manual` and `claude` links from a deleted duplicate link to the kept one, source kept (028's before-delete trigger would otherwise reset them to `auto`).
 - **030** (applied 2026-12-02) `v_transactions` gains `subscription_link_id` and `subscription_link_source` (appended) and a linked row counts under its subscription's category.
 - **031** (applied 2026-12-04) `merchant_aliases(id, merchant_id)`: `id` is a merged-away merchant id, `merchant_id` the kept merchant. `merge_merchants` writes one alias per merged id, repoints aliases that pointed at a merged id to `keep` (chains stay flat) and deletes an alias whose id is `keep` first. `ingest()` maps transaction and subscription merchant ids through the aliases, so a merged merchant is never re-created. Subscriptions that collide on (merchant, currency, amount) after mapping keep one row: the newest `last_charge`, then the lowest id. Merges made before 031 have no alias.
+- **032** (applied 2026-12-06) an outgoing transfer (`xfer_out`) is spending when the owner set `category_override` to anything but `transfer_out`, or hand-added a tag (`transaction_tags`; inherited tags do not count). `v_transactions` gains `is_spend` (appended; true for charge, refund, cash_expense and spending transfers), the only place the rule lives. `v_spending` lets those rows in; `v_monthly_totals` gains `transfers_spent_egp` (appended) and `transfers_out_egp` keeps only non-spending transfers.
 
 **A category lives on the merchant, not the transaction.** A transaction's category is worked out in this order:
 1. `category_override` on the transaction;
@@ -99,7 +100,7 @@ Triggers:
 
 Views for readers (`security_invoker`):
 - `v_transactions`;
-- `v_spending` (expense, cash and installment only);
+- `v_spending` (expense and installment categories, plus spending transfers: rows with `is_spend` and a non-zero `spend_amount`; web filters read `is_spend`, never the kind list);
 - `v_monthly_summary` (month × category);
 - `v_monthly_totals`;
 - `v_review` (uncategorised merchants seen in SMS, biggest spend first);
@@ -131,6 +132,7 @@ Months are in Africa/Cairo time.
 - Tests: `mac-sync/tests/`, `mcp-server/tests/` (Python `unittest`) and `web/tests/` (`node --test`), all with made-up samples only.
 
 ## Decisions (newest first)
+- 2026-12-06: An outgoing transfer counts as spending when the owner categorised it (not `transfer_out`) or hand-tagged it; `v_transactions.is_spend` is the one place the rule lives.
 - 2026-12-02: Finding an app's domain calls Brandfetch Brand Search from the browser on button press (public client ID, empty hides the button). This partly supersedes the 2026-11-29 line that the CSP never calls out; logos are still fetched only by the Mac sync.
 - 2026-12-02: A linked transaction counts under its subscription's category in every view; a per-transaction override still wins.
 - 2026-12-02: A transaction stores its subscription (auto by rule, manual, claude); the rule never overwrites manual or claude rows; amount is never matched.

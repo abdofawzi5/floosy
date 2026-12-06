@@ -1,4 +1,4 @@
--- View arithmetic check for migrations 004..010 (cash/USD, categories/tags, settings/fx_rates,
+-- View arithmetic check for migrations 004..010 and 032 (cash/USD, categories/tags, settings/fx_rates,
 -- FX sync RPCs, fail-closed token, custom colours/icons, merchant names/logos). Task 019.
 -- Runs in the Supabase SQL editor as the table owner, inside ONE transaction, and never saves anything:
 -- the final DO block always raises the report (which aborts the transaction) and `rollback;` follows.
@@ -994,6 +994,164 @@ $sql10$;
   perform set_config('views_check.applied', current_setting('views_check.applied') || ' 010:embedded', true);
 end $mig$;
 
+-- ---------- 1c. migration 032 (task 337) ----------
+-- Verbatim copy of supabase/migrations/032_xfer_out_spending.sql; needs 001..031 live. Skipped when 032 is
+-- live (v_transactions.is_spend exists). Verify: python3 -I supabase/tests/live/check_embed.py ../views_check.sql 032_xfer_out_spending.sql
+do $mig$
+begin
+  if exists (select 1 from pg_attribute where attrelid = 'public.v_transactions'::regclass and attname = 'is_spend' and not attisdropped) then
+    raise notice 'migration 032: already applied, testing live state';
+    perform set_config('views_check.applied', current_setting('views_check.applied') || ' 032:live', true);
+    return;
+  end if;
+  raise notice 'migration 032: not live, applying inside this transaction';
+  execute $sql032$
+-- 032: an outgoing transfer counts as spending when the owner categorised or tagged it (task 337).
+-- NOT APPLIED by the task that wrote it (337). The main session applies it after review, with the
+-- owner's go-ahead.
+--
+-- What changes and why:
+--   * Rule (only here; the web and MCP read the result): an xfer_out row is spending when
+--     (a) category_override is set and is not 'transfer_out', or (b) it has at least one hand-added
+--     tag (a transaction_tags row). Inherited category, range and account tags do not count. The view
+--     computes it live, so removing the override or the last hand tag makes it non-spending again.
+--   * v_transactions: 030's body, same columns, same order, plus is_spend appended at the end
+--     (true for charge, refund, cash_expense and spending xfer_out). spend_amount: amount_egp for
+--     charge, cash_expense and spending xfer_out, -amount_egp for refund, else 0. A pending foreign
+--     spending xfer_out gives null, like a charge. Category precedence is unchanged: with (a) the
+--     override wins, with (b) only the row stays under 'transfer_out'.
+--   * v_spending: an explicit column list equal to its frozen one (004's v.* plus category_name and
+--     category_type), because v.* would now pull is_spend in before category_name. The filter also
+--     lets in spending xfer_out rows whose category is not an expense type (a tagged-only transfer
+--     counts under 'transfer_out'). v_monthly_summary, v_month_rates, v_merchants and v_accounts
+--     follow with no change of their own. v_monthly_regret (charge and cash_expense) and v_review
+--     (charge per merchant) are not spending totals and stay as they are.
+--   * v_monthly_totals: 020's body. spent_egp gains spending transfers through v_spending;
+--     transfers_spent_egp is appended at the end; transfers_out_egp counts only non-spending
+--     transfers, so no transfer is counted twice in the money-flow numbers.
+--   * security_invoker stays on. Grants: unchanged (select to authenticated, restated). No RLS or
+--     ingest() change. Manual steps: none.
+
+-- ---------- v_transactions: 030's body, plus is_spend ----------
+create or replace view public.v_transactions with (security_invoker = true) as
+select t.id, t.occurred_at, t.bank, t.account_id, t.kind, t.currency, t.amount, t.merchant_id,
+       t.category_override, t.note, t.source, t.description, t.fx_rate, t.fx_source, t.amount_egp,
+       t.sms_id,
+       c.category_id,
+       to_char(t.occurred_at at time zone 'Africa/Cairo', 'YYYY-MM') as month,
+       -- EGP. Non-spending rows are 0; a pending foreign row gives null.
+       case when t.kind = 'refund' then -t.amount_egp
+            when sp.is_spend then t.amount_egp else 0 end as spend_amount,
+       (t.currency <> 'EGP' and t.amount_egp is null and t.kind <> 'declined') as rate_pending,  -- spending and flow rows
+       coalesce(g.tag_ids, '{}')           as tag_ids,            -- hand-added, category, range and account
+       coalesce(g.inherited_tag_ids, '{}') as inherited_tag_ids,  -- category, range and account, minus hand-added
+       t.worth_it,                                                -- 013: null = not rated
+       (t.source = 'sms' and t.bank_values <> '{}'::jsonb) as edited,  -- 020: kind, account, rate or description
+       t.bank_values,                                             -- 020: the bank's first values
+       t.subscription_link_id,                                    -- 030 (028): null = not a subscription
+       t.subscription_link_source,                                -- 030 (028): auto, manual or claude
+       sp.is_spend                                                -- 032: counts in spend_amount
+from public.transactions t
+left join public.merchants m on m.id = t.merchant_id
+left join public.subscription_links sl on sl.id = t.subscription_link_id  -- 030: by the stored id
+cross join lateral (
+  select coalesce(t.category_override,
+                  case t.kind when 'atm' then 'cash' when 'xfer_out' then 'transfer_out'
+                              when 'xfer_in' then 'transfer_in' when 'salary' then 'salary'
+                              when 'card_payment' then 'card_repayment' end,
+                  sl.category_id,  -- 030 (D2)
+                  m.category_id, 'uncategorised') as category_id) c
+cross join lateral (
+  -- 032: the one place the rule lives. coalesce keeps it a plain true/false.
+  select t.kind in ('charge','refund','cash_expense')
+         or (t.kind = 'xfer_out'
+             and (coalesce(t.category_override, 'transfer_out') <> 'transfer_out'
+                  or exists (select 1 from public.transaction_tags h where h.transaction_id = t.id))) as is_spend) sp
+cross join lateral (
+  select array_agg(distinct x.tag_id order by x.tag_id) as tag_ids,
+         array_agg(distinct x.tag_id order by x.tag_id) filter (where not x.hand) as inherited_tag_ids
+  from (
+    select tt.tag_id, true as hand from public.transaction_tags tt where tt.transaction_id = t.id
+    union all
+    select ct.tag_id, false from public.category_tags ct
+    where ct.category_id = c.category_id
+      and (ct.since is null or (t.occurred_at at time zone 'Africa/Cairo')::date >= ct.since)
+      and (ct.until is null or (t.occurred_at at time zone 'Africa/Cairo')::date <  ct.until)
+      and not exists (select 1 from public.transaction_tags h where h.transaction_id = t.id and h.tag_id = ct.tag_id)
+    union all
+    select r.tag_id, false from public.tag_ranges r
+    where (t.occurred_at at time zone 'Africa/Cairo')::date between r.since and r.until  -- 015, inclusive
+      and not exists (select 1 from public.transaction_tags h where h.transaction_id = t.id and h.tag_id = r.tag_id)
+    union all
+    select ag.tag_id, false from public.account_tags ag  -- 027
+    where ag.account_id = t.account_id
+      and not exists (select 1 from public.transaction_tags h where h.transaction_id = t.id and h.tag_id = ag.tag_id)
+  ) x) g
+where not t.hidden;  -- 020
+grant select on public.v_transactions to authenticated;
+
+-- ---------- v_spending: 004's frozen columns, by name; spending transfers let in ----------
+create or replace view public.v_spending with (security_invoker = true) as
+select v.id, v.occurred_at, v.bank, v.account_id, v.kind, v.currency, v.amount, v.merchant_id,
+       v.category_override, v.note, v.source, v.description, v.fx_rate, v.fx_source, v.amount_egp,
+       v.sms_id, v.category_id, v.month, v.spend_amount, v.rate_pending,
+       c.name as category_name, c.type as category_type
+from public.v_transactions v join public.categories c on c.id = v.category_id
+where v.spend_amount <> 0 and (c.type in ('expense','installment') or v.kind = 'xfer_out');  -- 032
+grant select on public.v_spending to authenticated;
+
+-- ---------- v_monthly_totals: 020's body, plus transfers_spent_egp ----------
+-- spent_egp = card_egp + foreign_egp + cash_spent_egp + transfers_spent_egp - refunds_egp (each coalesced to 0).
+-- transfers_out_egp counts only non-spending transfers; spending ones are in transfers_spent_egp.
+create or replace view public.v_monthly_totals with (security_invoker = true) as
+with s as (
+  select month,
+         sum(spend_amount) spent_egp,
+         sum(spend_amount) filter (where kind='charge' and currency='EGP') card_egp,
+         sum(spend_amount) filter (where kind='charge' and currency<>'EGP') foreign_egp,
+         count(*)          filter (where kind='charge' and currency<>'EGP') foreign_count,
+         sum(spend_amount) filter (where kind='cash_expense') cash_spent_egp,
+         -sum(spend_amount) filter (where kind='refund') refunds_egp,
+         sum(spend_amount) filter (where category_id in ('subscriptions','dev_tools')) subscriptions_egp,
+         sum(spend_amount) filter (where category_type='installment') installments_egp,
+         count(*) filter (where kind <> 'refund') tx_count,
+         sum(spend_amount) filter (where kind='xfer_out') transfers_spent_egp  -- 032
+  from public.v_spending group by month),
+f as (
+  select month,
+         sum(amount_egp) filter (where kind='atm') cash_withdrawn_egp,
+         sum(amount_egp) filter (where kind='xfer_out' and not is_spend) transfers_out_egp,  -- 032
+         sum(amount_egp) filter (where kind='xfer_in') transfers_in_egp,
+         sum(amount_egp) filter (where kind='salary') salary_egp,
+         sum(amount_egp) filter (where kind='card_payment') card_repayments_egp,
+         count(*)    filter (where rate_pending) foreign_pending_count
+  from public.v_transactions group by month),
+-- Pending amounts per currency, e.g. {"USD": 12.50, "EUR": 3.00}; never added across currencies.
+p as (
+  select month, jsonb_object_agg(currency, amt) foreign_pending
+  from (select month, currency::text currency, sum(amount) amt from public.v_transactions
+        where rate_pending group by month, currency) x
+  group by month),
+-- 018: fees stated in charge SMS; informational, already inside spent_egp. 020: hidden rows out.
+e as (
+  select to_char(t.occurred_at at time zone 'Africa/Cairo', 'YYYY-MM') as month,
+         sum(t.fee_egp) fees_egp, count(*) fee_count
+  from public.transactions t where t.fee_egp is not null and not t.hidden group by 1)
+select coalesce(s.month, f.month) as month,
+       s.spent_egp, s.card_egp, s.foreign_egp, s.foreign_count, s.cash_spent_egp, s.refunds_egp,
+       s.subscriptions_egp, s.installments_egp, s.tx_count,
+       f.cash_withdrawn_egp, f.transfers_out_egp, f.transfers_in_egp, f.salary_egp, f.card_repayments_egp,
+       f.foreign_pending_count, p.foreign_pending,
+       e.fees_egp, coalesce(e.fee_count, 0) as fee_count,
+       s.transfers_spent_egp  -- 032
+from s full join f on f.month = s.month
+left join p on p.month = coalesce(s.month, f.month)
+left join e on e.month = coalesce(s.month, f.month);
+grant select on public.v_monthly_totals to authenticated;
+$sql032$;
+  perform set_config('views_check.applied', current_setting('views_check.applied') || ' 032:embedded', true);
+end $mig$;
+
 -- ---------- 2. made-up test data (as the session role, i.e. postgres) ----------
 insert into private.config (key, value) values ('ingest_token', 'zztest-token-not-real')
 on conflict (key) do update set value = excluded.value;
@@ -1030,7 +1188,7 @@ insert into zz_tx values
   ('zztest-v-usdp2',  '2000-03-10 10:00+00', 'charge',       'USD',    3.00, 'zz_test_a',    null),
   ('zztest-v-eurp',   '2000-03-10 10:00+00', 'charge',       'EUR',    4.00, 'zz_test_b',    null),
   ('zztest-v-refund', '2000-03-10 10:00+00', 'refund',       'EGP',   20.00, 'zz_test_a',    null),
-  ('zztest-v-xout',   '2000-03-10 10:00+00', 'xfer_out',     'EGP', 1000.00, 'zz_test_xfer', null),
+  ('zztest-v-xout',   '2000-03-10 10:00+00', 'xfer_out',     'EGP', 1000.00, null,           null),  -- 032: an override would make it spending
   ('zztest-v-repay',  '2000-03-10 10:00+00', 'card_payment', 'EGP',  700.00, 'zz_test_xfer', null),
   -- 2000-04: tags. D = 2000-04-10, D-1 = 2000-04-09
   ('zztest-v-tag-d',    '2000-04-10 10:00+00', 'charge', 'EGP', 1.00, 'zz_test_a', null),
@@ -1048,7 +1206,7 @@ insert into zz_tx values
   ('zztest-v-fl-egp',     '2000-07-10 10:00+00', 'charge',       'EGP', 100.00, 'zz_test_a',    null),
   ('zztest-v-fl-atm-egp', '2000-07-10 10:00+00', 'atm',          'EGP',  50.00, 'zz_test_cash', null),
   ('zztest-v-fl-atm',     '2000-07-10 10:00+00', 'atm',          'USD',  10.00, 'zz_test_cash', null),
-  ('zztest-v-fl-xout',    '2000-07-10 10:00+00', 'xfer_out',     'USD',  20.00, 'zz_test_xfer', null),
+  ('zztest-v-fl-xout',    '2000-07-10 10:00+00', 'xfer_out',     'USD',  20.00, null,           null),  -- 032: no override
   ('zztest-v-fl-xin',     '2000-07-10 10:00+00', 'xfer_in',      'USD',  30.00, 'zz_test_xfer', null),
   ('zztest-v-fl-sal',     '2000-07-10 10:00+00', 'salary',       'USD',  40.00, 'zz_test_xfer', null),
   ('zztest-v-fl-repay',   '2000-07-10 10:00+00', 'card_payment', 'USD',   5.00, 'zz_test_xfer', null),
@@ -1071,6 +1229,35 @@ insert into category_tags (category_id, tag_id, since, until) values
 insert into fx_rates (currency, month, egp_per_unit, source) values
   ('USD', '2000-02-01', 45, 'manual'),
   ('EUR', '2000-01-01', 99, 'manual');   -- a EUR rate must not leak into v_month_rates (USD only)
+
+-- 032 (task 337), month 2000-08: outgoing transfers, spending only when categorised or hand-tagged.
+-- ZZTEST:0008 holds the spending rows; ZZTEST:0009 only the account-tag transfer (its tag would reach every row).
+insert into accounts (id, bank, type) values ('ZZTEST:0008', 'CIB', 'credit card'), ('ZZTEST:0009', 'CIB', 'credit card')
+on conflict (id) do nothing;
+insert into tags (id, name, name_ar, color) values ('zztest-vtag-x', 'ZZTEST xfer', 'ZZTEST xfer', 5);
+-- category_source 'manual': otherwise merchants_categorise (001) replaces the category from the rules on insert.
+insert into merchants (id, category_id, category_source) values ('ZZTEST X MER', 'zz_test_a', 'manual');
+create temp table zz_x (id text, ts timestamptz, acct text, kind text, cur text, amt numeric, cat text, mer text);
+insert into zz_x values
+  ('zztest-v-x-plain', '2000-08-10 10:00+00', 'ZZTEST:0008', 'xfer_out', 'EGP', 100.00, null,           null),
+  ('zztest-v-x-ovrxo', '2000-08-10 10:00+00', 'ZZTEST:0008', 'xfer_out', 'EGP', 200.00, 'transfer_out', null),
+  ('zztest-v-x-food',  '2000-08-10 10:00+00', 'ZZTEST:0008', 'xfer_out', 'EGP', 300.00, 'zz_test_a',    'ZZTEST X MER'),
+  ('zztest-v-x-tag',   '2000-08-10 10:00+00', 'ZZTEST:0008', 'xfer_out', 'EGP', 400.00, null,           null),
+  ('zztest-v-x-usd',   '2000-08-10 10:00+00', 'ZZTEST:0008', 'xfer_out', 'USD',  10.00, 'zz_test_a',    null),
+  ('zztest-v-x-chg',   '2000-08-10 10:00+00', 'ZZTEST:0008', 'charge',   'EGP',  10.00, 'zz_test_a',    null),
+  ('zztest-v-x-ref',   '2000-08-11 10:00+00', 'ZZTEST:0008', 'refund',   'EGP',   4.00, 'zz_test_a',    null),
+  ('zztest-v-x-cat',   '2000-08-25 10:00+00', 'ZZTEST:0008', 'xfer_out', 'EGP',  50.00, null,           null),
+  ('zztest-v-x-rng',   '2000-08-20 10:00+00', 'ZZTEST:0008', 'xfer_out', 'EGP',  60.00, null,           null),
+  ('zztest-v-x-acct',  '2000-08-15 10:00+00', 'ZZTEST:0009', 'xfer_out', 'EGP',  70.00, null,           null);
+insert into raw_sms (id, received_at, sender, body, parsed)
+  select id, ts, 'ZZTEST', 'Fake SMS ' || id, true from zz_x;
+insert into transactions (id, occurred_at, bank, account_id, kind, currency, amount, category_override, merchant_id)
+  select id, ts, 'CIB', acct, kind, cur, amt, cat, mer from zz_x;
+insert into transaction_tags (transaction_id, tag_id) values ('zztest-v-x-tag', 'zztest-vtag-x');
+-- inherited only: a category tag on transfer_out (2000-08-25 only), a range on 2000-08-20, an account tag on ZZTEST:0009
+insert into category_tags (category_id, tag_id, since, until) values ('transfer_out', 'zztest-vtag-x', '2000-08-25', '2000-08-26');
+insert into tag_ranges (tag_id, since, until) values ('zztest-vtag-x', '2000-08-20', '2000-08-20');
+insert into account_tags (account_id, tag_id) values ('ZZTEST:0009', 'zztest-vtag-x');
 
 -- ---------- 3. check harness ----------
 create temp table views_results (n serial, check_name text, result text, detail text);
@@ -1243,6 +1430,53 @@ begin
   perform pg_temp.chk('rated: 2000-07 spent_egp still 100', format(t7, 'spent_egp'), '100.00');
   perform pg_temp.chk('rated: still no flow or declined row in v_spending',
     $q$select count(*)::text from v_spending where id like 'zztest-v-fl-%' and id <> 'zztest-v-fl-egp'$q$, '0');
+
+  -- 032 (task 337): xfer_out is spending only when categorised (not transfer_out) or hand-tagged. Month 2000-08.
+  -- x: '<is_spend>/<spend_amount>' of one row in v_transactions
+  perform pg_temp.chk('032 plain xfer_out: not spending, spend 0',
+    $q$select is_spend || '/' || spend_amount from v_transactions where id = 'zztest-v-x-plain'$q$, 'false/0');
+  perform pg_temp.chk('032 xfer_out overridden to transfer_out: not spending, spend 0',
+    $q$select is_spend || '/' || spend_amount from v_transactions where id = 'zztest-v-x-ovrxo'$q$, 'false/0');
+  perform pg_temp.chk('032 xfer_out overridden to an expense category: spending, spend = amount_egp',
+    $q$select is_spend || '/' || spend_amount from v_transactions where id = 'zztest-v-x-food'$q$, 'true/300.00');
+  perform pg_temp.chk('032 xfer_out with a hand tag: spending, category stays transfer_out',
+    $q$select is_spend || '/' || spend_amount || '/' || category_id from v_transactions where id = 'zztest-v-x-tag'$q$, 'true/400.00/transfer_out');
+  perform pg_temp.chk('032 inherited tags only (category, range, account): carries the tag, not spending, spend 0',
+    $q$select string_agg(id || ':' || ('zztest-vtag-x' = any(inherited_tag_ids)) || '/' || is_spend || '/' || spend_amount, ',' order by id)
+       from v_transactions where id in ('zztest-v-x-cat','zztest-v-x-rng','zztest-v-x-acct')$q$,
+    'zztest-v-x-acct:true/false/0,zztest-v-x-cat:true/false/0,zztest-v-x-rng:true/false/0');
+  perform pg_temp.chk('032 pending foreign spending xfer_out: spend null, rate_pending, like a charge',
+    $q$select (is_spend and spend_amount is null and rate_pending)::text from v_transactions where id = 'zztest-v-x-usd'$q$, 'true');
+  perform pg_temp.chk('032 other kinds keep spend_amount; is_spend only for charge, refund, cash_expense',
+    $q$select string_agg(kind || ':' || is_spend || '/' || spend_amount, ',' order by kind) from v_transactions
+       where id in ('zztest-v-card1','zztest-v-refund','zztest-v-cash','zztest-v-atm','zztest-v-fl-xin')$q$,
+    'atm:false/0,cash_expense:true/30.00,charge:true/100.00,refund:true/-20.00,xfer_in:false/0');
+  perform pg_temp.chk('032 v_spending: only the two spending transfers, each under its category',
+    $q$select string_agg(id || ':' || category_id, ',' order by id) from v_spending where id like 'zztest-v-x-%' and kind = 'xfer_out'$q$,
+    'zztest-v-x-food:zz_test_a,zztest-v-x-tag:transfer_out');
+  perform pg_temp.chk('032 summary zz_test_a 2000-08 = 10 - 4 + 300',
+    $q$select round(spent_egp, 2)::text from v_monthly_summary where month = '2000-08' and category_id = 'zz_test_a'$q$, '306.00');
+  perform pg_temp.chk('032 summary transfer_out 2000-08 = 400 (tagged only)',
+    $q$select round(spent_egp, 2)::text from v_monthly_summary where month = '2000-08' and category_id = 'transfer_out'$q$, '400.00');
+  perform pg_temp.chk('032 spent_egp 2000-08 = 10 - 4 + 300 + 400',
+    $q$select round(spent_egp, 2)::text from v_monthly_totals where month = '2000-08'$q$, '706.00');
+  perform pg_temp.chk('032 transfers_spent_egp 2000-08 = 300 + 400',
+    $q$select round(transfers_spent_egp, 2)::text from v_monthly_totals where month = '2000-08'$q$, '700.00');
+  perform pg_temp.chk('032 transfers_out_egp 2000-08 = non-spending only: 100 + 200 + 50 + 60 + 70',
+    $q$select round(transfers_out_egp, 2)::text from v_monthly_totals where month = '2000-08'$q$, '480.00');
+  perform pg_temp.chk('032 spent_egp = card + foreign + cash_spent + transfers_spent - refunds (2000-08)',
+    $q$select (spent_egp = coalesce(card_egp,0) + coalesce(foreign_egp,0) + coalesce(cash_spent_egp,0)
+                          + coalesce(transfers_spent_egp,0) - coalesce(refunds_egp,0))::text
+       from v_monthly_totals where month = '2000-08'$q$, 'true');
+  perform pg_temp.chk('032 v_merchants.spent_egp includes the spending transfer',
+    $q$select round(spent_egp, 2)::text from v_merchants where id = 'ZZTEST X MER'$q$, '300.00');
+  perform pg_temp.chk('032 v_accounts.spent_egp = 10 - 4 + 300 + 400 (pending USD left out)',
+    $q$select round(spent_egp, 2)::text from v_accounts where id = 'ZZTEST:0008'$q$, '706.00');
+  perform pg_temp.chk('032 v_accounts.spent_egp for the account-tag transfer only = 0',
+    $q$select round(spent_egp, 2)::text from v_accounts where id = 'ZZTEST:0009'$q$, '0.00');
+  delete from transaction_tags where transaction_id = 'zztest-v-x-tag';
+  perform pg_temp.chk('032 removing the last hand tag makes it non-spending again (Q3)',
+    $q$select is_spend || '/' || spend_amount from v_transactions where id = 'zztest-v-x-tag'$q$, 'false/0');
 
   -- v_month_rates: months 2000-01 (no USD rate), 2000-02 (own), 2000-03 (falls back to 2000-02)
   perform pg_temp.chk('own month rate: egp_per_usd 45',

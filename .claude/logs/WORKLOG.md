@@ -2551,3 +2551,28 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: live alias + 335 checks via MCP
 - Result: PASS (sync recheck pending owner)
 - Next: commit, push
+
+## 2026-12-06 15:59 — planner — 337 xfer_out as spending
+- Did: planned task 337 (migration 032: v_transactions is_spend + spend_amount for categorised/hand-tagged xfer_out; v_spending filter; v_monthly_totals transfers_spent_egp; web txRow + Expenses filter read is_spend).
+- Result: .claude/tasks/337-xfer-out-as-spending.md, complex/opus, executor.
+- Next: owner answers Q1-Q3 (defaults set), then executor.
+
+## 2026-12-06 16:04 — executor — 337 xfer_out as spending
+- Did: migration 032 (v_transactions.is_spend, v_spending explicit columns + xfer_out filter, v_monthly_totals.transfers_spent_egp), views_check cases (embeds 032), live/032_check.sql, txRow/Expenses filter read is_spend, web tests, ARCHITECTURE.
+- Result: web 409 pass, mac-sync 41 OK, embed identical. SQL checks not run (no DB access). Migration NOT applied.
+- Next: run views_check + rls_check, review, then apply 032 with owner go-ahead and run live/032_check.sql.
+
+## 2026-12-06 16:07 — reviewer — 337 xfer_out as spending
+- Did: reviewed 032 SQL vs 020/030/004, web tx-row/transactions, tests
+- Result: Approved, 4 minor notes in task Result
+- Next: verifier, then apply 032
+
+## 2026-12-06 16:07 — executor (haiku) — 337 hint copy: h_xfer_out
+- Did: reworded h_xfer_out hint in web/dialogs/manual-transaction.js (EN + AR) to say an outgoing transfer counts as an expense once a category or tag is set; nothing else touched. Added one line to task 337 Result.
+- Result: node --test web/tests/ → 409 pass, 0 fail. Not committed. Browser preview not run (copy-only change, no preview server).
+- Next: none for this copy change; task 337 still needs the owner-approved commit flow and migration 032 apply checks.
+
+## 2026-12-06 16:09 — main — 337 xfer_out as spending
+- Did: applied 032 to live, ran live/032_check.sql (8 pass), committed and pushed.
+- Result: done.
+- Next: optional follow-up: check-in cards and regret for spending transfers.

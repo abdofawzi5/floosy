@@ -161,6 +161,19 @@ test('dateRange: presets from a fixed Cairo today are inclusive; preset click an
   assert.equal(calls.length, 1); assert.ok(el.textContent.includes('no from'));
 });
 
+test('txRow: an xfer_out row follows is_spend (032), not its kind', async () => {
+  const { txRow } = await import('../tx-row.js');
+  const x = { kind: 'xfer_out', occurred_at: '2026-11-03T10:00:00Z', amount: 50, amount_egp: 50, currency: 'EGP', category_id: 'zz-none', description: 'Made-up transfer' };
+  const amt = row => all(row).find(e => e.classList.contains('tx-a'));
+  const spent = txRow({ ...x, is_spend: true }, {});
+  assert.ok(spent.textContent.includes('Uncategorised') && !spent.textContent.includes('Transfer out'), spent.textContent);
+  assert.ok(!amt(spent).classList.contains('dim'), 'spend styling, not dimmed');
+  const moved = txRow({ ...x, is_spend: false }, {});
+  assert.ok(moved.textContent.includes('Transfer out') && moved.textContent.includes('Not an expense'), moved.textContent);
+  assert.ok(amt(moved).classList.contains('dim'), 'transfer styling, dimmed');
+  assert.ok(txRow(x, {}).textContent.includes('Transfer out'), 'no is_spend: falls back to the kind list');
+});
+
 test('txRow: `spent` swaps the spent amount and currency; without it the EGP amount shows as before', async () => {
   const { txRow } = await import('../tx-row.js');
   const x = { kind: 'charge', occurred_at: '2026-11-03T10:00:00Z', amount: 100, amount_egp: 100, spend_amount: 2, currency: 'EGP', description: 'Made-up shop' };

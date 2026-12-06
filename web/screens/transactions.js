@@ -4,7 +4,7 @@ import { db } from '../api.js';
 import { lang, t } from '../i18n.js';
 import { money, dayLabel, cairoMonth, prevMonth, monthLabel } from '../format.js';
 import { chipOf, monthPicker, pageHeader, moneyNode, dialogShell, dialogFooter, openDialog, stateLoading, stateEmpty, stateError } from '../ui.js';
-import { txRow, EXPENSE } from '../tx-row.js';
+import { txRow } from '../tx-row.js';
 import { combobox } from '../combobox.js';
 import { load, category, tag, name, merchantName, accountName, latestBankSms } from '../data.js';
 
@@ -47,7 +47,7 @@ function apply(q, f) {
   if (f.cat) q = q.eq('category_id', f.cat);
   if (f.acct) q = q.eq('account_id', f.acct);
   if (f.tag === '_none') q = q.eq('tag_ids', '{}'); else if (f.tag) q = q.contains('tag_ids', [f.tag]);
-  if (f.show === 'exp') q = q.in('kind', EXPENSE);
+  if (f.show === 'exp') q = q.eq('is_spend', true);
   else if (f.show === 'cash') q = q.eq('kind', 'cash_expense');
   else if (f.show === 'usd') q = q.eq('currency', 'USD');
   else if (f.show === 'pend') q = q.eq('rate_pending', true);
