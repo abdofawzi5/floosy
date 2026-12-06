@@ -2606,3 +2606,33 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: web/middleware.ts (Vercel routing middleware, /next) adds per-request nonce + strict CSP + no-store; services/csp.ts, services/styleCache.ts (Emotion cache key mui, nonce, @layer mui); main.tsx uses CacheProvider; vercel.json strict no-nonce CSP on /next.html; added @emotion/cache; ARCHITECTURE Security note.
 - Result: typecheck, lint, test (6), build, playwright (3) pass; negative check fails as expected.
 - Next: tester/reviewer; verify on a real preview deploy (middleware runtime defaults to nodejs per current Vercel docs).
+
+## 2026-12-06 18:04 — executor — 341 react supabase auth
+- Did: added web/src/config.ts, services/supabase.ts (typed PKCE client, shared storage key), services/authService.ts (typed results, 422/otp_disabled = sent) and its test.
+- Result: typecheck, lint, test (11), build pass.
+- Next: tester/reviewer; owner adds /next to the Supabase redirect allow-list.
+
+## 2026-12-06 18:04 — executor — 346 svc-core-utils
+- Did: ported pure helpers to web/src/services (format, dates, color, textSearch, brandSearch, rank, chartScale, kinds)
+- Result: typecheck, lint, test, build pass; differences listed in task Result
+- Next: tests in 350; niceMax port not covered
+
+## 2026-12-06 18:04 — executor — 348 svc subs/review calcs
+- Did: ported 6 calc modules to web/src/services/*.ts (typed, pure)
+- Result: lint/test/build pass; typecheck errors only in other tasks files
+- Next: tests 351
+
+## 2026-12-06 18:06 — executor — 349 svc misc calcs
+- Did: ported accounts, merchants, report, check-in, tag-range, edit calcs to web/src/services/*.ts
+- Result: tsc/eslint clean on the files; test and build pass
+- Next: tests in 351
+
+## 2026-12-06 18:06 — executor — 347 svc overview calcs
+- Did: ported 9 overview calc modules to web/src/services/*.ts (typed, pure)
+- Result: typecheck, lint, test, build pass; no tests added (350)
+- Next: 350 tests
+
+## 2026-12-06 18:06 — designer — 354 design-mui-theme
+- Did: DESIGN.md (token to MUI/Tailwind map, RTL, overrides, contrast) and prototype.html in docs/design/mui-theme/
+- Result: design ready, owner approval NOT yet recorded
+- Next: main session gets owner approval, then records it in DESIGN.md and task Result before task 355

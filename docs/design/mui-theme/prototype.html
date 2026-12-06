@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>floosy MUI theme prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<!-- The real token file: the prototype never copies a value from it. -->
+<link rel="stylesheet" href="../../../web/tokens.css">
+<style>
+/* Emulates what the MUI overrides in DESIGN.md section 6 produce. Only tokens, no raw colours. */
+*{box-sizing:border-box}
+:root{--input-border:var(--color-border-strong);--scrim:color-mix(in srgb,var(--color-text) 50%,transparent)}
+[data-theme="light"]{color-scheme:light}[data-theme="dark"]{color-scheme:dark}
+body{margin:0;background:var(--color-background);color:var(--color-text);font-family:var(--font-body);font-size:16px;line-height:var(--text-body-line-height)}
+html[lang="ar"] body{line-height:var(--text-line-height-body-arabic)}
+html[lang="ar"] *{letter-spacing:0!important}
+:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:4px}
+h1,h2,h3,p{margin:0}
+h1{font-size:var(--text-h1-size-mobile);line-height:var(--text-h1-line-height);font-weight:600}
+h2{font-size:var(--text-h2-size-mobile);line-height:var(--text-h2-line-height);font-weight:600}
+h3{font-size:var(--text-h3-size-mobile);line-height:var(--text-h3-line-height);font-weight:600}
+@media(min-width:900px){h1{font-size:var(--text-h1-size-desktop)}h2{font-size:var(--text-h2-size-desktop)}}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:var(--space-8);align-items:center;padding:var(--space-12) var(--space-16);background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.bar b{margin-inline-end:auto}
+main{max-width:var(--content-max);margin-inline:auto;padding:var(--space-24) var(--space-16) var(--space-48);display:grid;gap:var(--space-24)}
+.grid{display:grid;gap:var(--space-24)}@media(min-width:900px){.grid{grid-template-columns:1fr 1fr}}
+.stack{display:grid;gap:var(--space-12)}.row{display:flex;flex-wrap:wrap;gap:var(--space-8);align-items:center}
+.muted{color:var(--color-text-muted)}.small{font-size:14px}
+.amt{unicode-bidi:isolate;direction:ltr;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Card: Paper outlined */
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);padding:var(--space-16);display:grid;gap:var(--space-12);align-content:start}
+/* Button */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-8);min-height:var(--button-min-height);padding:var(--space-8) var(--space-16);border-radius:var(--radius-button);border:1px solid transparent;font:600 16px/1.5 var(--font-body);text-transform:none;letter-spacing:0;cursor:pointer;transition:background var(--motion-fast) var(--ease-standard)}
+.btn-c{background:var(--color-primary);color:var(--color-on-primary)}.btn-c:hover{background:var(--color-primary-hover)}
+.btn-o{background:transparent;color:var(--color-primary);border-color:var(--color-primary)}.btn-o:hover,.btn-t:hover{background:var(--color-primary-tint)}
+.btn-t{background:transparent;color:var(--color-primary)}
+.btn-e{background:transparent;color:var(--color-error);border-color:var(--color-error)}.btn-e:hover{background:color-mix(in srgb,var(--color-error) 13%,var(--color-surface))}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+/* Input / Select: label above, 44px, strong border */
+.field{display:grid;gap:var(--space-4)}.field label{font-weight:600;font-size:14px}
+.input{width:100%;min-height:44px;padding:var(--space-8) var(--space-12);background:var(--color-surface);color:var(--color-text);border:1px solid var(--input-border);border-radius:var(--radius-button);font:inherit}
+.input[aria-invalid="true"]{border:2px solid var(--color-error)}
+.help{font-size:14px;color:var(--color-text-muted)}.errmsg{font-size:14px;color:var(--color-error);display:flex;gap:var(--space-4);align-items:center}
+/* Chip: neutral fill, only icon coloured */
+.chip{display:inline-flex;align-items:center;gap:var(--space-4);padding:2px var(--space-8);border-radius:var(--radius-chip);font-size:12px;font-weight:600;line-height:1.5;background:var(--color-surface-sunken);color:var(--color-text);white-space:nowrap}
+.chip svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip.ok svg{color:var(--color-success)}.chip.warn svg{color:var(--color-warning)}.chip.err svg{color:var(--color-error)}
+button.chip{border:0;min-height:44px;padding-inline:var(--space-12);cursor:pointer;font-family:inherit}
+button.chip[aria-pressed="true"]{background:var(--color-primary-tint);color:var(--color-primary)}
+/* Switch: 44px hit area, off state border >=3:1 */
+.sw{display:inline-flex;align-items:center;gap:var(--space-12);min-height:44px;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:44px;height:44px;margin:0}
+.sw .tr{width:44px;height:26px;border-radius:13px;background:var(--color-surface-sunken);border:2px solid var(--color-border-strong);position:relative;transition:background var(--motion-fast) var(--ease-standard)}
+.sw .tr::after{content:"";position:absolute;inset-block-start:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:var(--color-border-strong);transition:inset-inline-start var(--motion-fast) var(--ease-standard)}
+.sw input:checked+.tr{background:var(--color-primary);border-color:var(--color-primary)}
+.sw input:checked+.tr::after{inset-inline-start:21px;background:var(--color-on-primary)}
+.sw input:focus-visible+.tr{outline:3px solid var(--color-primary);outline-offset:2px}
+/* Tabs */
+.tabs{display:flex;border-block-end:1px solid var(--color-border)}
+.tabs button{min-height:44px;padding:0 var(--space-16);background:none;border:0;border-block-end:3px solid transparent;color:var(--color-text-muted);font:500 16px var(--font-body);cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--color-primary);border-color:var(--color-primary);font-weight:600}
+.tabs button:hover{background:var(--color-surface-sunken)}
+/* Snackbar (inline preview) */
+.snack{display:flex;gap:var(--space-8);align-items:center;max-width:420px;padding:var(--space-12) var(--space-16);border-radius:var(--radius-button);background:var(--color-text);color:var(--color-background);font-weight:500;box-shadow:var(--elevation-popover)}
+.snack .btn{min-height:44px;color:inherit;text-decoration:underline;margin-inline-start:auto;padding-inline:var(--space-8)}
+/* Dialog: centred on desktop, bottom sheet under 900px (or when "sheet" is forced) */
+dialog{border:0;padding:0;background:var(--color-surface);color:var(--color-text);width:min(520px,calc(100% - 32px));max-height:92vh;border-radius:var(--radius-card);overflow:auto;box-shadow:var(--elevation-popover)}
+dialog::backdrop{background:var(--scrim)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:var(--space-8) var(--space-8) var(--space-8) var(--space-16);padding-inline:var(--space-16) var(--space-8);border-block-end:1px solid var(--color-border)}
+.dh button{min-width:44px;min-height:44px;background:none;border:0;color:inherit;cursor:pointer;font-size:20px}
+.db{padding:var(--space-16);display:grid;gap:var(--space-16)}
+.df{display:flex;gap:var(--space-8);justify-content:flex-end;padding:0 var(--space-16) var(--space-16)}
+dialog.sheet{width:100%;max-width:none;margin:auto 0 0;border-radius:var(--radius-card) var(--radius-card) 0 0;max-height:94vh}
+@media(max-width:899px){dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:var(--radius-card) var(--radius-card) 0 0;max-height:94vh}}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:var(--space-8) var(--space-4);text-align:start;border-block-end:1px solid var(--color-border)}
+.pass{font-weight:600}.fail{color:var(--color-error);font-weight:600}
+.sw-chip{display:inline-block;width:20px;height:20px;border-radius:4px;border:1px solid var(--color-border-strong);vertical-align:middle}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/><circle cx="12" cy="12" r="10"/></symbol></svg>
+
+<div class="bar" role="toolbar" aria-label="Prototype controls">
+  <b>MUI theme prototype</b>
+  <button class="btn btn-o" id="tTheme" aria-pressed="false">Theme: light</button>
+  <button class="btn btn-o" id="tLang" aria-pressed="false">Language: EN</button>
+  <button class="btn btn-o" id="tSheet" aria-pressed="false">Force mobile sheet</button>
+</div>
+
+<main>
+  <div>
+    <h1 data-t="h1">Theme controls</h1>
+    <p class="muted" data-t="intro">Every control below uses only tokens from web/tokens.css. Resize under 900px to see the dialog become a bottom sheet.</p>
+  </div>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="b-h">
+      <h2 id="b-h" data-t="button">Button</h2>
+      <div class="row">
+        <button class="btn btn-c" data-t="save">Save</button>
+        <button class="btn btn-o" data-t="cancel">Cancel</button>
+        <button class="btn btn-t" data-t="more">Show more</button>
+        <button class="btn btn-e" data-t="delete">Delete rule</button>
+        <button class="btn btn-c" disabled data-t="save">Save</button>
+      </div>
+      <p class="small muted" data-t="btnNote">Min height 44px, radius 12, weight 600, no ripple, no uppercase.</p>
+    </section>
+
+    <section class="card" aria-labelledby="i-h">
+      <h2 id="i-h" data-t="input">Input and select</h2>
+      <div class="field"><label for="n1" data-t="name">Merchant name</label><input class="input" id="n1" dir="auto" value="Cafe Nile"><span class="help" data-t="help">Shown in lists and reports.</span></div>
+      <div class="field"><label for="n2" data-t="amount">Amount</label><input class="input amt" id="n2" aria-invalid="true" aria-describedby="e2" value="-12x"><span class="errmsg" id="e2" role="alert"><svg class="chip" style="background:none;padding:0;width:16px;height:16px"><use href="#i-warn"/></svg><span data-t="err">Enter a number such as 120.50.</span></span></div>
+      <div class="field"><label for="s1" data-t="cat">Category</label><select class="input" id="s1"><option data-t="o1">Groceries</option><option data-t="o2">Transport</option></select></div>
+    </section>
+
+    <section class="card" aria-labelledby="c-h">
+      <h2 id="c-h" data-t="chip">Chip</h2>
+      <div class="row">
+        <span class="chip ok"><svg><use href="#i-ok"/></svg><span data-t="cOk">Categorised</span></span>
+        <span class="chip warn"><svg><use href="#i-warn"/></svg><span data-t="cWarn">Needs review</span></span>
+        <span class="chip err"><svg><use href="#i-warn"/></svg><span data-t="cErr">Missing rate</span></span>
+      </div>
+      <div class="row"><button class="chip" aria-pressed="false" id="fchip" data-t="filter">This month</button><button class="chip" aria-pressed="true" data-t="filter2">Card</button></div>
+      <p class="small muted" data-t="chipNote">Status chips are neutral; only the icon is coloured. Filter chips are 44px tall.</p>
+    </section>
+
+    <section class="card" aria-labelledby="s-h">
+      <h2 id="s-h" data-t="switch">Switch</h2>
+      <label class="sw"><input type="checkbox" role="switch" checked><span class="tr"></span><span data-t="sw1">Count toward budget</span></label>
+      <label class="sw"><input type="checkbox" role="switch"><span class="tr"></span><span data-t="sw2">Hide card numbers</span></label>
+    </section>
+
+    <section class="card" aria-labelledby="t-h">
+      <h2 id="t-h" data-t="tabs">Tabs</h2>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-t="t1">General</button>
+        <button role="tab" aria-selected="false" data-t="t2">Rates</button>
+        <button role="tab" aria-selected="false" data-t="t3">Data</button>
+      </div>
+      <p class="small muted" data-t="tabNote">Indicator 3px primary; selected weight 600.</p>
+    </section>
+
+    <section class="card" aria-labelledby="k-h">
+      <h2 id="k-h" data-t="card">Card and snackbar</h2>
+      <p class="muted small" data-t="spent">Spent this month</p>
+      <p class="amt" style="font:600 var(--text-hero-size-mobile)/var(--text-hero-line-height) var(--font-mono)">-4,820.00 EGP</p>
+      <div class="snack" role="status"><span data-t="saved">Transaction saved</span><button class="btn" data-t="undo">Undo</button></div>
+      <button class="btn btn-c" id="openDlg" data-t="openDlg">Open dialog</button>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="ct-h">
+    <h2 id="ct-h">Contrast (live, current theme)</h2>
+    <p class="small muted">Text pairs need 4.5:1, UI pairs 3:1. Computed from the active token values.</p>
+    <table id="ct"><thead><tr><th>Pair</th><th>Sample</th><th>Ratio</th><th>Need</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <div class="dh"><h2 id="dt" data-t="dTitle">Edit merchant</h2><button id="dx" aria-label="Close">&times;</button></div>
+  <div class="db"><div class="field"><label for="dn" data-t="name">Merchant name</label><input class="input" id="dn" dir="auto" value="Cafe Nile"></div></div>
+  <div class="df"><button class="btn btn-o" id="dc" data-t="cancel">Cancel</button><button class="btn btn-c" id="ds" data-t="save">Save</button></div>
+</dialog>
+
+<script>
+const AR={h1:'عناصر السمة',intro:'كل عنصر هنا يستخدم رموز web/tokens.css فقط. صغّر العرض تحت 900 بكسل ليتحول الحوار إلى ورقة سفلية.',button:'زر',save:'حفظ',cancel:'إلغاء',more:'عرض المزيد',delete:'حذف القاعدة',btnNote:'أقل ارتفاع 44 بكسل، نصف قطر 12، وزن 600، بلا تموج.',input:'حقل وقائمة',name:'اسم التاجر',help:'يظهر في القوائم والتقارير.',amount:'المبلغ',err:'أدخل رقماً مثل 120.50.',cat:'الفئة',o1:'بقالة',o2:'مواصلات',chip:'شريحة',cOk:'مصنّف',cWarn:'يحتاج مراجعة',cErr:'سعر صرف ناقص',filter:'هذا الشهر',filter2:'بطاقة',chipNote:'الشرائح محايدة؛ الأيقونة وحدها ملونة. شرائح التصفية بارتفاع 44.',switch:'مفتاح',sw1:'يُحتسب من الميزانية',sw2:'إخفاء أرقام البطاقات',tabs:'تبويبات',t1:'عام',t2:'الأسعار',t3:'البيانات',tabNote:'المؤشر 3 بكسل بلون أساسي؛ التبويب المحدد وزن 600.',card:'بطاقة وإشعار',spent:'المصروف هذا الشهر',saved:'تم حفظ المعاملة',undo:'تراجع',openDlg:'افتح الحوار',dTitle:'تعديل التاجر'};
+const EN={};document.querySelectorAll('[data-t]').forEach(e=>EN[e.dataset.t]??=e.textContent);
+const root=document.documentElement,$=id=>document.getElementById(id);
+let theme='light',lang='en';
+function apply(){root.dataset.theme=theme;root.lang=lang;root.dir=lang==='ar'?'rtl':'ltr';
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=(lang==='ar'?AR:EN)[e.dataset.t]??EN[e.dataset.t]);
+ $('tTheme').textContent='Theme: '+theme;$('tLang').textContent='Language: '+lang.toUpperCase();contrast()}
+$('tTheme').onclick=()=>{theme=theme==='light'?'dark':'light';apply()};
+$('tLang').onclick=()=>{lang=lang==='en'?'ar':'en';apply()};
+$('tSheet').onclick=e=>{const p=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',p);$('dlg').classList.toggle('sheet',p)};
+$('openDlg').onclick=()=>$('dlg').showModal();
+['dx','dc','ds'].forEach(i=>$(i).onclick=()=>$('dlg').close());
+$('fchip').onclick=e=>e.target.setAttribute('aria-pressed',e.target.getAttribute('aria-pressed')!=='true');
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b)));
+// contrast
+const probe=document.createElement('i');document.body.append(probe);
+function rgb(v){probe.style.color=v;const m=getComputedStyle(probe).color.match(/[\d.]+/g).map(Number);return m.slice(0,3)}
+function lum(c){const [r,g,b]=c.map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b}
+function ratio(a,b){const[x,y]=[lum(rgb(a)),lum(rgb(b))].sort((p,q)=>q-p);return(x+.05)/(y+.05)}
+const P=[['text on background','--color-text','--color-background',4.5],['text on surface','--color-text','--color-surface',4.5],['muted on surface','--color-text-muted','--color-surface',4.5],['muted on sunken (chip)','--color-text-muted','--color-surface-sunken',4.5],['on-primary on primary (button)','--color-on-primary','--color-primary',4.5],['on-primary on primary-hover','--color-on-primary','--color-primary-hover',4.5],['primary on surface (outline button, link, tab)','--color-primary','--color-surface',4.5],['primary on primary-tint (selected chip, hover)','--color-primary','--color-primary-tint',4.5],['error on surface (text)','--color-error','--color-surface',4.5],['success on surface','--color-success','--color-surface',4.5],['warning on surface','--color-warning','--color-surface',4.5],['info on surface','--color-info','--color-surface',4.5],['accent-text on surface','--color-accent-text','--color-surface',4.5],['background on text (snackbar)','--color-background','--color-text',4.5],['border-strong on surface (input, switch off)','--color-border-strong','--color-surface',3],['border-strong on sunken (switch thumb off)','--color-border-strong','--color-surface-sunken',3],['primary focus ring on background','--color-primary','--color-background',3]];
+function contrast(){const cs=getComputedStyle(root),g=v=>`var(${v})`;
+ $('ct').tBodies[0].innerHTML=P.map(([n,a,b,min])=>{const r=ratio(g(a),g(b));return`<tr><td>${n}</td><td><span class="sw-chip" style="background:${g(b)};border-color:${g(a)}"></span></td><td class="${r>=min?'pass':'fail'}">${r.toFixed(2)}</td><td>${min}:1 ${r>=min?'pass':'FAIL'}</td></tr>`}).join('')}
+apply();
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 338, 340
 - **Can run in parallel with:** 341, 342, 347, 348, 349
 
@@ -27,4 +27,11 @@ Port the pure helpers that many screens use into typed services, one responsibil
 - Removing the old files (419).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files (web/src/services/): format.ts, dates.ts, color.ts, textSearch.ts, brandSearch.ts, rank.ts, chartScale.ts, kinds.ts. Checked: typecheck, lint, test, build pass. Old web/tests not re-run against ports (tests are task 350).
+Differences from old code:
+- `Lang` type exported from format.ts; `optLabel` takes `lang` as required arg (old read it from i18n.js).
+- `findBrands(name, clientId)` takes the Brandfetch client id as a parameter (old imported config.js); returns same result shape.
+- chartScale.ts: only pure parts. `s`, `fit` (DOM) left to chart components; `grid` became pure `gridLines(sc, w, rtl)` returning values and L/R. `niceMax` is not ported here (lives in chart-trend-calc.js, not in this task's list); `Scale` = {max, step}.
+- kinds.ts: `EXPENSE` and `SPEND_KINDS` are the same list, both exported.
+- `money` uses one shared `Intl.NumberFormat('en-US')` (same output as old toLocaleString).
+- `validDay(undefined)` accepted (typed), same result as old.

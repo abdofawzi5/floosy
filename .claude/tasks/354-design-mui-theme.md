@@ -2,7 +2,7 @@
 
 - **Role:** designer
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (owner approved 2026-12-06 in chat, parity mapping, no stop)
 - **Depends on:** 338, 339
 - **Can run in parallel with:** 340–353
 
@@ -28,4 +28,6 @@ Decide how every token in `web/tokens.css` maps to MUI (palette, typography, sha
 - Changing token values (only if the owner asks).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: `docs/design/mui-theme/DESIGN.md`, `docs/design/mui-theme/prototype.html` (links `web/tokens.css` live; theme/EN-AR/mobile-sheet toggles; live contrast table). Contrast for all on-colour pairs computed (light and dark), all pass; listed in DESIGN.md section 8.
+Decisions: tokens.css stays the source (`?raw` parse into typed object, MUI `cssVariables` + colorSchemes, Tailwind aliases to the same CSS vars); drift caught by Vitest. Spacing: Tailwind `--spacing:4px` and MUI `spacing=4` give exactly the 7 tokens. Single breakpoint `md` = 900.
+Left: owner approval (NOT recorded). Open points in DESIGN.md section 9 (11px tab label, 700 vs 600 option weight, Arabic heading line-height, MUI 9 selector and stylis-plugin-rtl spike in 355).

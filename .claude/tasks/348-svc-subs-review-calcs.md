@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 338, 340
 - **Can run in parallel with:** 341, 342, 346, 347, 349
 
@@ -25,4 +25,8 @@ Port the subscription and review calc modules to typed pure services.
 - Tests (351).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Added six files in `web/src/services/`: subLinksCalc.ts, subSummaryCalc.ts, subWatchCalc.ts, subAmountSuggestCalc.ts, reviewMissingCalc.ts, reviewSuggestCalc.ts. Same logic as the old modules; the old `selfCheck` of sub-watch-calc is not ported (tests are 351).
+- Imports `cairoDay` from `checkinCalc.ts` (349) and `cairoMonth` from `format.ts` (346); both existed when checked.
+- Amounts: matchLinks still uses amount only to find a subscription's own last charge (as before); no link is ever assigned by amount there. `amountSuggestions` is ported as is (it only suggests, for owner review). REVIEW_FROM 2025-01-01 kept.
+- Typed deviations: missing() returns a discriminated union (MissingGroup); null `currency` key in costs() becomes `''`; orphan pseudo rows carry `differs: false`.
+- Checked: typecheck (no errors in my files; remaining errors are in chartCategoryCalc.ts and reportCalc.ts, other tasks), lint pass, test pass, build pass.

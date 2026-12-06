@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 338, 340
 - **Can run in parallel with:** 341, 342, 346, 347, 348
 
@@ -25,4 +25,6 @@ Port the remaining calc modules to typed pure services.
 - Tests (351).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Added in `web/src/services/`: accountsCalc.ts, merchantsCalc.ts, reportCalc.ts, checkinCalc.ts, tagRangeCalc.ts, editCalc.ts. Imports 346/347 helpers (textSearch, dates, kinds, breakdownCalc).
+Checked: tsc (no errors in these files), eslint on them, `npm run test` (11 pass), `npm run build` pass.
+Differences: view columns are nullable, so null guards added (same results for non-null). `selfCheck` functions dropped (tests are 351). editCalc `bankRecord` rules unchanged (5 editable fields, never bank_values/amount/date/currency/merchant; no rate when empty). tagRangeCalc re-exports validDay/rangeError from dates.ts.
