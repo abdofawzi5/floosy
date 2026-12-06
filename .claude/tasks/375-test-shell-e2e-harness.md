@@ -2,7 +2,7 @@
 
 - **Role:** tester
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (harness + shell part; CI step and uiStore/useT unit tests not touched)
 - **Depends on:** 374
 - **Can run in parallel with:** none
 
@@ -28,4 +28,9 @@ Build the Playwright harness the later flow tests reuse, then test login and she
 - Production code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: `web/e2e/support/app.ts` (`mockSupabase(page, tables)`, `signIn(page)`, `openSignedIn(page, {tables, hash})`), `web/e2e/fixtures/tables.ts` (made-up rows: `reviewRows`, `settingsRow(features)`), `web/e2e/shell.spec.ts` (19 tests), +1 in `login.spec.ts`.
+Covered: signed-in lands on Overview, nav to 8 routes, Review badge count (and none), dark/light `data-theme`, AR `dir=rtl`, sign-out to login, unknown hash to `#overview`, focus on `<main>`, Check-in nav on/off, login 200 "Check your email".
+Use in a screen task: `await openSignedIn(page, { tables: { v_transactions: [...] }, hash: '#transactions' })`; add rows to `fixtures/tables.ts`. Unlisted tables answer `[]`.
+Run: `npx playwright test` 33 passed; typecheck, lint clean.
+Finding (production, not fixed): the Review badge count is `aria-hidden` (MUI Badge default), so the link's accessible name is "Review" without the count. `web/src/features/shell/Shell.tsx` (SideNav/TabBar Badge). Test checks visible text only.
+Not done: uiStore persistence and useT tests already exist in Vitest; CI workflow has no e2e step (not a test file).

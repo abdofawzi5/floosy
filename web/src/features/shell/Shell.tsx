@@ -37,7 +37,7 @@ function SideNav({ items, label }: { items: NavItem[]; label: string }) {
     <nav aria-label={label}>
       <List disablePadding className="grid gap-1">
         {items.map((i) => (
-          <ListItemButton key={i.route} component="a" href={i.href} selected={i.current} aria-current={i.current ? 'page' : undefined}>
+          <ListItemButton key={i.route} component="a" href={i.href} selected={i.current} aria-label={i.name} aria-current={i.current ? 'page' : undefined}>
             <ListItemIcon><AppIcon name={i.icon} /></ListItemIcon>
             <ListItemText primary={i.label} />
             {i.badge > 0 && <Badge badgeContent={i.badge} color="primary" max={999} sx={inlineBadge} />}
@@ -54,7 +54,7 @@ function TabBar({ items, label, value }: { items: NavItem[]; label: string; valu
       <BottomNavigation showLabels value={value} className="h-tabbar justify-start overflow-x-auto">
         {items.map((i) => (
           <BottomNavigationAction
-            key={i.route} value={i.route} component="a" href={i.href} label={i.label} aria-current={i.current ? 'page' : undefined}
+            key={i.route} value={i.route} component="a" href={i.href} label={i.label} aria-label={i.name} aria-current={i.current ? 'page' : undefined}
             icon={<Badge badgeContent={i.badge} color="primary" max={999}><AppIcon name={i.icon} /></Badge>}
             className="shrink-0"
           />

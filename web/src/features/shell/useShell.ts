@@ -19,6 +19,8 @@ export interface NavItem {
   route: RouteName;
   href: string;
   label: string;
+  /** Accessible name: the label, plus the count when a badge shows (the badge itself is aria-hidden). */
+  name: string;
   icon: string;
   current: boolean;
   /** Review only: open gaps. 0 shows no badge. */
@@ -36,7 +38,7 @@ export function useShell(name: RouteName) {
   useEffect(() => { mainRef.current?.focus({ preventScroll: true }); }, [name]);
 
   const items: NavItem[] = navRoutes(checkin).map((route) => ({
-    route, href: `#${route}`, label: t(route), icon: ICONS[route], current: route === name, badge: route === 'review' ? badge : 0,
+    route, href: `#${route}`, label: t(route), name: route === 'review' && badge > 0 ? t('reviewCount', { n: badge }) : t(route), icon: ICONS[route], current: route === name, badge: route === 'review' ? badge : 0,
   }));
   return {
     t,

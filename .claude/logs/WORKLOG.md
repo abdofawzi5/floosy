@@ -2821,3 +2821,13 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: hash router + lazy page registry (9 placeholder pages), MUI sidebar/top bar/bottom tabs, Review badge key review.badge, checkin flag gate, sign-out, per-route title, html data-theme from store.
 - Result: typecheck, lint, test (1092), build, playwright (13) green.
 - Next: 375 shell e2e harness; screen tasks replace web/src/pages/<route>/index.tsx.
+
+## 2026-12-06 18:55 — tester — 375 shell e2e harness
+- Did: e2e/support/app.ts harness, fixtures/tables.ts, shell.spec.ts (19), login 200 test
+- Result: playwright 33 passed, typecheck+lint clean; a11y finding: Review badge aria-hidden
+- Next: reviewer; CI e2e step
+
+## 2026-12-06 18:55 — executor — 374 badge a11y name
+- Did: Review nav link aria-label includes count (shell strings EN/AR, useShell, Shell); e2e asserts name.
+- Result: see checks.
+- Next: none
