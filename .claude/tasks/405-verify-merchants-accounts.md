@@ -2,7 +2,7 @@
 
 - **Role:** verifier
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 404
 - **Can run in parallel with:** 384, 390, 395, 400, 410, 416
 
@@ -24,4 +24,8 @@ Pass/fail of tasks 401–403.
 - Editing code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+PASS (2026-12-06, verifier). Evidence: vitest scoped 55/55; full vitest 1476/1476; playwright merchants*+accounts* 19/19; typecheck, lint clean; build ok.
+401: merge RPC only via ConfirmDialog (MergeDialog.tsx:61, merchantsData.ts:29; e2e merchants.spec 'merge asks for confirmation...permanent', merchants-merge Back/Escape send no RPC) PASS. Invalidation arrays exported (features/merchants/hooks.ts:9-11) + mutationInvalidation.test PASS. Query keys from queryKeys, useState only UI state PASS. Shared components/state components (pages use StateEmpty/Loading/Error) PASS. No any/silencing as, EN+AR i18n present PASS. Gates PASS. Visual parity 375/1280 EN/AR light/dark: not verifiable here, manager checks in browser.
+402: SAVE_ACCOUNT_KEYS (features/accounts/hooks.ts:8) = accounts.all, ref.accounts; e2e accounts-edit: label-only write, tag add/remove, refetch list not tags PASS. Other criteria as 401 PASS. Visual parity: not verifiable here, manager checks in browser.
+403: tests Arrange/Act/Assert lint passes; e2e rename without reload, Cancel sends no RPC PASS; 14 added e2e + 22 vitest all green. Fixtures made-up (not deeply audited).
+Review findings critical/major: none seen in task files. Tasks 401-403 may be set done pending manager visual check.

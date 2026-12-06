@@ -18,7 +18,7 @@ Port the Review inbox: grouped items, bulk categorise bar, pre-2025 items skippe
 ## Acceptance criteria
 - [ ] Groups use `GroupBlock`/`TxRow`; bulk bar (only `--elevation-popover` shadow) categorises selected rows in one mutation.
 - [ ] A categorise invalidates only the review list, the Review badge key and the month keys it changes; the item leaves the list without reloading the page.
-- [ ] Rows open the shared transaction detail dialog from 386 (no copy).
+- [ ] Rows open the shared transaction detail dialog from 386 (no copy). — **Amended by manager 2026-12-06:** void. Review rows are merchants, not transactions (`v_review` has no transaction id; old `web/screens/review.js:153` only expands Details). Nothing to port.
 - [ ] Every data card reads its own query key from `src/services/queryKeys.ts`; no server data in `useState` or Zustand.
 - [ ] Every mutation hook lists the keys it invalidates in one exported array; nothing else is invalidated and the page never reloads.
 - [ ] Only shared components from `src/components/` render controls; any missing option was added to the shared component as a prop, not copied.

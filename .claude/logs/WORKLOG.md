@@ -3076,3 +3076,38 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: added SubLinkDialog.test.tsx, SubChargesDialog.test.tsx, e2e/subscriptions-link-form.spec.ts.
 - Result: lint clean, vitest 1476 pass, subscriptions e2e 18 pass; no bugs found.
 - Next: visual 375/1280/AR/dark check still open.
+
+## 2026-12-06 19:48 — verifier — 405
+- Did: verified 401-403 criteria; vitest/playwright/typecheck/lint/build
+- Result: PASS; visual parity left to manager
+- Next: manager browser check
+
+## 2026-12-06 19:49 — verifier — 416 verify settings
+- Did: checked 411-414, 424 criteria; typecheck, lint, test (1476), build, settings e2e (10/10).
+- Result: PASS; visual 375/1280/AR/dark left to manager.
+- Next: manager browser check, commit.
+
+## 2026-12-06 19:49 — verifier — 390 verify transactions
+- Did: checked 385-388 criteria, vitest/playwright/typecheck/lint/build
+- Result: PASS; visual 375/1280/AR/dark left to manager
+- Next: commit and push
+
+## 2026-12-06 19:50 — verifier — 410
+- Did: verified 406-408 criteria, ran vitest/playwright/lint/typecheck/build
+- Result: PASS; visual checks left to manager
+- Next: commit
+
+## %Y-%m-%d %H:%M — verifier — 400 verify subscriptions
+- Did: checked ACs of 396-398 with vitest, playwright subscriptions*, typecheck, lint, build.
+- Result: PASS; visual 375/1280/AR/dark left to manager.
+- Next: commit and push.
+
+## 2026-12-06 19:50 — verifier — 395
+- Did: checked ACs of 391-393 with vitest, playwright review*, typecheck, lint, build.
+- Result: FAIL on 391 "rows open transaction detail dialog" (not implemented); rest pass; visual left to manager. e2e flaky under parallel load.
+- Next: manager decides on 391 deviation.
+
+## 2026-12-06 19:51 — verifier — 384 verify overview
+- Did: checked 378,379,380,381,423,382 criteria; typecheck, lint, vitest 1476, build, playwright overview 33
+- Result: PASS; visual 375/1280, AR, dark left to manager
+- Next: manager browser check, commit
