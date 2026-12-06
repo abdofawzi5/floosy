@@ -2991,3 +2991,88 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: added mutationRefresh.test.tsx (invalidation scope) and transactions-flow.spec.ts + fixtures/transactionsFlow.ts (filter/back, edit category refresh, FAB add).
 - Result: lint clean, vitest 1343 pass, transaction e2e specs pass; no production bugs.
 - Next: none; parallel runs share the :4173 preview server and can flake with ERR_CONNECTION_REFUSED.
+
+## 2026-12-06 19:36 — reviewer — 404
+- Did: reviewed 401-403 (merchants, accounts)
+- Result: approved, 6 minors, no critical/major
+- Next: optional minors; manual AR/dark pass
+
+## 2026-12-06 19:36 — reviewer — 415
+- Did: reviewed settings 411-414,424
+- Result: 0 critical, 2 major (dark-theme chip text contrast; category list tag chips lost colour), 5 minor; see task Result
+- Next: executor fixes majors
+
+## 2026-12-06 19:36 — reviewer — 409
+- Did: reviewed 406-408 report + check-in (read-only)
+- Result: 1 major (checkin CARD_SAVE_KEYS missing report.all, review.all), 4 minor; RankList colour used; is_spend loaded
+- Next: executor fixes major in features/checkin/hooks.ts
+
+## 2026-12-06 19:37 — reviewer — 383 review overview
+- Did: read-only review of overview 378-382,423,424.
+- Result: 0 critical, 3 major (dark-theme text colour in Chip/Avatar, missing 382 tests), 5 minor. See task Result.
+- Next: executor fix color/Avatar; tester add card tests.
+
+## 2026-12-06 19:37 — reviewer — 389 review transactions
+- Did: reviewed 385-388 (grants, frozen fields, invalidation, a11y, parity)
+- Result: no critical, 1 major (delete without backup), 6 minor; see task Result
+- Next: executor fixes major
+
+## 2026-12-06 19:37 — reviewer — 394 review of Review screen (391-393)
+- Did: read-only review of review page, features, services, i18n, subscription dialog options.
+- Result: 0 critical, 2 major (dialog advances on failed write; JS-vs-Postgres regex hazard), 9 minor. See task 394 Result.
+- Next: executor fixes majors in 391/392.
+
+## 2026-12-06 19:37 — reviewer — 399 review subscriptions
+- Did: read-only review of 396-398 (page, link/charges dialogs, Find app, tests)
+- Result: 0 critical, 4 major (shared-component copies, shared useSubCard, link_source AC, test/visual gaps), 8 minor; Brandfetch check passes
+- Next: executor fixes 396/397 majors, tester 398
+
+## 2026-12-06 19:38 — executor — 404 review fixes
+- Did: minors 1-5 in merchants/accounts (merge cap 50, tags error Notice, AccountRow props, CATEGORY_KEYS+subscriptions, 402 note)
+- Result: merchants/accounts vitest + playwright pass; typecheck/test failures remain only in other in-progress screens
+- Next: minor 6 manual visual pass
+
+## 2026-12-06 19:38 — executor — 404 review fixes
+- Did: minors 1-5 in merchants/accounts (merge cap 50, tags error Notice, AccountRow props, CATEGORY_KEYS+subscriptions, 402 note)
+- Result: merchants/accounts vitest + playwright pass; typecheck/test failures remain only in other in-progress screens
+- Next: minor 6 manual visual pass
+
+## 2026-12-06 19:39 — executor — review fixes 383/409
+- Did: fixed overview/report/checkin review findings (non-colour)
+- Result: typecheck, lint, vitest (own areas), playwright overview/report/checkin green; unrelated failures in txDetailCalc, merchants test belong to other agents
+- Next: none
+
+## 2026-12-06 19:39 — executor — 415 fixes
+- Did: per-theme chip/avatar text colour, categories tag colour, a11y minors, overview invalidation on toggle
+- Result: typecheck/lint/e2e green; 3 unrelated vitest fails from parallel work
+- Next: verify
+
+## 2026-12-06 19:40 — executor — 389 fixes
+- Did: fixed review findings (delete needs backup, search ref/escape, spend error, rate/amount limits, shared dialog ids, KeyValueList)
+- Result: lint, vitest, e2e transaction* green; typecheck fails only in ReviewRow.tsx (not mine)
+- Next: none
+
+## 2026-12-06 19:42 — executor — 399 fixes
+- Did: IconActionButton shared; Field group + Segmented; per-card subscription hooks + test; Enter submits link dialog; Find app limit 8, MUI border; 397 AC/Result reconciled.
+- Result: typecheck, vitest, playwright 33 green; lint only fails in overview-requests.spec.ts (not mine).
+- Next: tester for major 4.
+
+## 2026-12-06 19:42 — executor — 394 review fixes
+- Did: ok flag on assign walk, unsupported re: syntax rejected (EN+AR), focus/selection/pending/memo/Enter/rule-category/relink-0 fixes, tests.
+- Result: vitest, lint, review e2e green; heading option on TxRow not done (out of scope).
+- Next: add TxRow heading option; optional DB CHECK on rules.pattern.
+
+## 2026-12-06 19:43 — tester — 382 overview tests (review 383 major 3)
+- Did: per-card Vitest render tests (insightCards, chartCards), e2e overview-requests (month change and rating request counts), cap e2e now asserts the two shown cards.
+- Result: lint clean, vitest 1445 pass, playwright overview* 33 pass. No production bugs found.
+- Next: none.
+
+## 2026-12-06 19:44 — executor — TxRow heading option (394 review headings)
+- Did: TxRow optional heading prop (h2/h3/h4, Typography inherit); ReviewRow uses heading="h2"; one component test in Lists.test.tsx.
+- Result: typecheck, lint, vitest (351), playwright review (21) all pass. Not committed.
+- Next: reviewer/verifier on 394; merchant names now h2 in review.
+
+## 2026-12-06 19:45 — tester — 398 follow-up (review 399 major 4)
+- Did: added SubLinkDialog.test.tsx, SubChargesDialog.test.tsx, e2e/subscriptions-link-form.spec.ts.
+- Result: lint clean, vitest 1476 pass, subscriptions e2e 18 pass; no bugs found.
+- Next: visual 375/1280/AR/dark check still open.

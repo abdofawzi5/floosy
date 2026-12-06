@@ -25,14 +25,14 @@ function setup() {
 }
 
 describe('a card save', () => {
-  test('marks only transactions and overview stale', async () => {
+  test('marks only transactions, overview, report and review stale', async () => {
     // Arrange
     const { spy, wrapper } = setup();
     const { result } = renderHook(() => useCardSave(WEEK), { wrapper });
     // Act
     await act(() => result.current.mutateAsync({ id: 'a', fields: { category_override: 'food' } }));
     // Assert
-    expect(spy.mock.calls.map(([f]) => f?.queryKey)).toEqual([queryKeys.transactions.all, queryKeys.overview.all]);
+    expect(spy.mock.calls.map(([f]) => f?.queryKey)).toEqual([queryKeys.transactions.all, queryKeys.overview.all, queryKeys.report.all, queryKeys.review.all]);
   });
 
   test('patches the saved row in the cached week and leaves the other row alone', async () => {

@@ -8,6 +8,7 @@ import { count } from './count';
 
 type Step = 'closed' | 'choose' | 'confirm';
 const MIN = 2; // a merge needs at least two merchants
+export const MAX = 50; // the merge RPC rejects more (migration 024)
 const sum = (rows: Merchant[], k: 'tx_count' | 'spent_egp') => rows.reduce((a, m) => a + Number(m[k] ?? 0), 0);
 // Isolate a name so its direction does not leak into the sentence.
 export const iso = (s: string) => `⁨${s}⁩`;
@@ -34,7 +35,7 @@ export function useMergeFlow(rows: Merchant[], t: MerchantsT, lang: 'en' | 'ar')
   return {
     step, picked, keep, kept, dead, links, error, txTotal, spentTotal: sum(picked, 'spent_egp'),
     busy: checking || mutation.isPending, canReview: ids.length >= MIN,
-    candidates: rows.filter((m) => m.id !== null && !ids.includes(m.id)),
+    candidates: ids.length >= MAX ? [] : rows.filter((m) => m.id !== null && !ids.includes(m.id)),
     start: (id: string) => { setIds([id]); setKeep(id); setError(''); setStep('choose'); },
     add: (id: string) => setIds([...ids, id]),
     remove: (id: string) => setIdsKeepOne(ids.filter((i) => i !== id)),

@@ -9,14 +9,13 @@ import { StateEmpty } from '../../components/StateEmpty';
 import { StateError } from '../../components/StateError';
 import { StateLoading } from '../../components/StateLoading';
 import { TxRow } from '../../components/TxRow';
+import { TX_DIALOG as DIALOG } from '../../services/txDialogIds';
 import { useUiStore } from '../../stores/uiStore';
 import { CHIP_KEY } from './rowView';
 import type { useTransactionsPage } from './useTransactionsPage';
 
 type Page = ReturnType<typeof useTransactionsPage>;
 
-// Detail (task 386) and manual form (387) listen for these dialog ids in the UI store.
-export const DIALOG = { detail: (id: string) => `transaction-detail:${id}`, form: (id: string) => `transaction-form:${id}`, add: 'transaction-add' } as const;
 
 /** The list card: loading, error, the three empty states, day groups, Load more. */
 export function TransactionList({ page }: { page: Page }) {

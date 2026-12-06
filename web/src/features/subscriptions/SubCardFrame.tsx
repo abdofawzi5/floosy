@@ -4,12 +4,11 @@ import { StateError } from '../../components/StateError';
 import { StateLoading } from '../../components/StateLoading';
 import { subscriptionsStrings } from '../../i18n/subscriptions';
 import { useT } from '../../i18n/useT';
-import { useSubCard, type SubData } from './hooks';
+import type { SubCard, SubData } from './hooks';
 
 /** One Subscriptions card with its own loading, error and ready state. Children get the loaded data. */
-export function SubCardFrame({ title, rows = 3, children }: { title?: string; rows?: number; children: (d: SubData) => ReactNode }) {
+export function SubCardFrame({ card, title, rows = 3, children }: { card: SubCard; title?: string; rows?: number; children: (d: SubData) => ReactNode }) {
   const t = useT(subscriptionsStrings);
-  const card = useSubCard();
   return (
     <Card title={title}>
       {card.status === 'pending' && <StateLoading label={t('loading')} rows={rows} />}

@@ -40,6 +40,8 @@ export function useTransactionsPage(params: PageProps['params']) {
 
   const [draft, setDraft] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const latestF = useRef(f);
+  useEffect(() => { latestF.current = f; });
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const go = (next: TxFilters, replace = false) => writeHash(hashFromFilters(next, current), replace);
@@ -48,7 +50,7 @@ export function useTransactionsPage(params: PageProps['params']) {
   const setSearch = (text: string) => {
     setDraft(text);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => { go({ ...f, q: text }, true); setDraft(null); }, SEARCH_DELAY_MS);
+    timer.current = window.setTimeout(() => { go({ ...latestF.current, q: text }, true); setDraft(null); }, SEARCH_DELAY_MS);
   };
 
   const categories = cats.data ?? [];
@@ -58,7 +60,8 @@ export function useTransactionsPage(params: PageProps['params']) {
   const ctx = { lang, categories, merchants: merchantRefs, accounts: accountRows, text: t };
   const groups = groupByDay(list.data?.rows ?? [], lang).map((g) => ({ ...g, rows: g.items.map((x) => rowView(x, ctx)) }));
   const total = list.data?.total ?? 0;
-  const spendTotal = spend.data ?? 0;
+  // A failed total says so; it is never shown as 0.
+  const spendPart = spend.isError ? t('spendError') : spend.data ? t('spendShown', { a: money(spend.data, 'EGP', lang) }) : '';
 
   const byName = (a: { name: string; name_ar: string | null }, b: { name: string; name_ar: string | null }) => name(a, lang).localeCompare(name(b, lang), lang);
   const disabledChip = (x: { disabled: boolean | null }) => (x.disabled ? t('off') : undefined);
@@ -95,8 +98,8 @@ export function useTransactionsPage(params: PageProps['params']) {
     setMonth: (m: string) => change('month', m),
     search: draft ?? f.q, setSearch, chips, clearAll, filterCount: dialogCount(f), options, change,
     latest: latestDay ? t('latest', { d: date(latestDay, lang) }) : undefined,
-    status: `${t('nShown', { n: total })}${spendTotal ? ` · ${t('spendShown', { a: money(spendTotal, 'EGP', lang) })}` : ''}`,
-    allSummary: `${t(`sum_${pluralKey(total, lang)}`, { n: total })} · ${money(spendTotal, 'EGP', lang)}`,
+    status: `${t('nShown', { n: total })}${spendPart ? ` · ${spendPart}` : ''}`,
+    allSummary: `${t(`sum_${pluralKey(total, lang)}`, { n: total })}${spendPart ? ` · ${spendPart}` : ''}`,
     backHref: toAcct ? '#accounts' : '#merchants', backLabel: t(toAcct ? 'backAccounts' : 'backMerchants'), allNote: t(toAcct ? 'allMonthsAcct' : 'allMonths'),
   };
 }

@@ -15,11 +15,14 @@ export interface SegmentedProps<T extends string> {
   onChange: (value: T) => void;
   /** Accessible name of the group. */
   label: string;
+  /** Ties an error or help message to the group. */
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
 }
 
-export function Segmented<T extends string>({ items, value, onChange, label }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ items, value, onChange, label, 'aria-describedby': describedBy, 'aria-invalid': invalid }: SegmentedProps<T>) {
   return (
-    <ToggleButtonGroup exclusive aria-label={label} value={value} onChange={(_event, next: T | null) => { if (next !== null) onChange(next); }}>
+    <ToggleButtonGroup exclusive aria-label={label} aria-describedby={describedBy} aria-invalid={invalid} value={value} onChange={(_event, next: T | null) => { if (next !== null) onChange(next); }}>
       {items.map((item) => (
         <ToggleButton key={item.value} value={item.value} lang={item.lang} disabled={item.disabled}>
           {item.label}

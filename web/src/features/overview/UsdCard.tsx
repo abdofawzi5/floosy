@@ -20,7 +20,7 @@ export function UsdCard() {
   if (empty) return <Card title={t('usdTitle')}><Typography color="text.secondary">{t('usdEmpty')}</Typography></Card>;
   const table = rows.map((r) => [
     monthLabel(r.month, lang),
-    <Money key="e" amount={r.egp} lang={lang} />,
+    <Money key="e" amount={r.egp} currency="EGP" lang={lang} />,
     r.rate === null ? '' : <span key="r" dir="ltr">{rate(r.rate)}</span>,
     r.state === 'missing'
       ? <span key="u" className="flex flex-wrap items-center gap-1"><Chip tone="warning" label={t('usdNone')} /><Button variant="text" href="#settings?tab=rates" sx={{ minHeight: 44 }}>{t('usdAdd')}</Button></span>

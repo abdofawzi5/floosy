@@ -26,6 +26,14 @@ test('with four insight flags on, the monthly letter shows second', async ({ pag
   await expect(page.getByText('Write my monthly letter for February 2026')).toBeVisible();
 });
 
+test('with four insight flags on, exactly two insight cards show: check-in and letter', async ({ page }) => {
+  // Arrange / Act
+  await open(page);
+
+  // Assert
+  await expect(page.locator('[data-slot="insights"] > section h2')).toHaveText(['Weekly check-in', 'Monthly letter']);
+});
+
 test('with four insight flags on, the bank fees card is capped out', async ({ page }) => {
   // Arrange
   await open(page);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import MuiAvatar from '@mui/material/Avatar';
 import type { Theme } from '@mui/material/styles';
-import { firstLetter, textOn, usableLogos } from '../services/avatarCalc';
+import { firstLetter, textOnFill, usableLogos } from '../services/avatarCalc';
 import { AppIcon } from './AppIcon';
 
 type Props = {
@@ -21,7 +21,7 @@ export function Avatar({ name, linkLogo, merchantLogo, icon, color, size = 40 }:
   const logos = usableLogos(linkLogo, merchantLogo);
   const [failed, setFailed] = useState(0);
   const src = logos[failed];
-  const tile = color ? { bgcolor: color, color: (t: Theme) => t.vars.palette.common[textOn(color)] } : {};
+  const tile = color ? { bgcolor: color, color: (t: Theme) => t.vars.palette.common[textOnFill(color, t.palette.mode)] } : {};
   return (
     <MuiAvatar
       alt={name}

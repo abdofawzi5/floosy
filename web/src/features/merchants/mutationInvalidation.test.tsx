@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { mergeMerchants, setMerchantCategory, updateMerchant } from '../../services/merchantsData';
 import { queryKeys } from '../../services/queryKeys';
 import { useMergeMerchants, useRenameMerchant, useSetCategory } from './hooks';
+import { MAX, useMergeFlow } from './useMergeFlow';
+import type { Merchant } from '../../types/domain';
 
 vi.mock('../../services/merchantsData', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../services/merchantsData')>(),
@@ -27,7 +29,7 @@ function setup<V>(hook: () => { mutateAsync: (v: V) => Promise<unknown> }) {
   return { result, stale };
 }
 
-test('a category change leaves subscriptions and accounts alone', async () => {
+test('a category change leaves accounts alone', async () => {
   // Arrange
   vi.mocked(setMerchantCategory).mockResolvedValue();
   const { result, stale } = setup(useSetCategory);
@@ -36,7 +38,7 @@ test('a category change leaves subscriptions and accounts alone', async () => {
   await act(() => result.current.mutateAsync({ id: 'm1', categoryId: 'food' }));
 
   // Assert
-  expect(stale()).toEqual(['merchants/list', 'ref/merchants', 'transactions/hidden', 'overview/trend', 'review/items']);
+  expect(stale()).toEqual(['merchants/list', 'ref/merchants', 'transactions/hidden', 'overview/trend', 'review/items', 'subscriptions/list']);
 });
 
 test('a rename refreshes subscriptions but not the overview', async () => {
@@ -73,4 +75,17 @@ test('a failed merge refreshes nothing', async () => {
 
   // Assert
   expect(stale()).toEqual([]);
+});
+
+test('the merge picker offers no more merchants once 50 are selected', () => {
+  // Arrange
+  const rows = Array.from({ length: 52 }, (_, i) => ({ id: `m${i}`, tx_count: 0, spent_egp: 0 }) as Merchant);
+  const client = new QueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const { result } = renderHook(() => useMergeFlow(rows, (k) => k, 'en'), { wrapper });
+  // Act
+  act(() => result.current.start('m0'));
+  for (let i = 1; i < MAX; i++) act(() => result.current.add(`m${i}`));
+  // Assert
+  expect(result.current.candidates).toHaveLength(0);
 });

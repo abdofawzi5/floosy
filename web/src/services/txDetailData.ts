@@ -50,8 +50,11 @@ export async function deleteTransaction(id: string) {
     db.from('transactions').select(KEEP).eq('id', id).maybeSingle(),
     db.from('transaction_tags').select('tag_id').eq('transaction_id', id),
   ]);
+  // No backup, no delete: Undo needs both reads.
+  if (rec.error) throw rec.error;
+  if (tags.error) throw tags.error;
   changed(unwrap(await db.from('transactions').delete().eq('id', id).select('id')));
-  return { rec: rec.error ? null : rec.data, tagIds: tags.error ? [] : (tags.data ?? []).map((x) => x.tag_id) };
+  return { rec: rec.data, tagIds: (tags.data ?? []).map((x) => x.tag_id) };
 }
 
 export type Deleted = Awaited<ReturnType<typeof deleteTransaction>>;

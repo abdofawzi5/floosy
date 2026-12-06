@@ -1,5 +1,4 @@
-import IconButton from '@mui/material/IconButton';
-import { AppIcon } from '../../components/AppIcon';
+import { IconActionButton } from '../../components/IconActionButton';
 import { Avatar } from '../../components/Avatar';
 import { Combobox, type ComboOption } from '../../components/Combobox';
 import { ListRow } from '../../components/ListRow';
@@ -51,8 +50,8 @@ export function MerchantRow({ m, t, lang, options, onCategory, onEdit, onMerge, 
             noOptionsText={t('noMatch')} clearText={t('clearList')} openText={t('open')} closeText={t('closeList')}
           />
         </div>
-        <IconButton aria-label={t('ren_x', { n: nm })} title={t('ren_x', { n: nm })} onClick={onEdit}><AppIcon name="pencil" /></IconButton>
-        <IconButton aria-label={t('mrg_x', { n: nm })} title={t('mrg_x', { n: nm })} onClick={onMerge}><AppIcon name="merge" /></IconButton>
+        <IconActionButton icon="pencil" label={t('ren_x', { n: nm })} onClick={onEdit} />
+        <IconActionButton icon="merge" label={t('mrg_x', { n: nm })} onClick={onMerge} />
       </div>
     </div>
   );

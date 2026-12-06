@@ -2,11 +2,11 @@
 import type { Database } from '../types/database';
 import type { Transaction } from '../types/domain';
 import { cairoDay } from './format';
+import { RATE } from './txFormCalc';
 
 export type TxUpdate = Database['public']['Tables']['transactions']['Update'];
 
-const RATE = /^\d+(\.\d{1,6})?$/;
-/** A rate above zero with at most 6 decimals, or null. */
+/** A rate above zero, in the same shape the form accepts, or null. */
 export const parseRate = (text: string): number | null => {
   const v = text.trim();
   return RATE.test(v) && Number(v) > 0 ? Number(v) : null;

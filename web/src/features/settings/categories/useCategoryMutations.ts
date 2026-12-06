@@ -7,7 +7,7 @@ import { useToastStore } from '../../../stores/toastStore';
 
 // The only keys each mutation refreshes. A budget feeds the overview; a new category's tags add links.
 export const SAVE_CATEGORY_INVALIDATES: readonly QueryKey[] = [queryKeys.ref.categories(), queryKeys.settings.categoryTags(), queryKeys.overview.all];
-export const TOGGLE_CATEGORY_INVALIDATES: readonly QueryKey[] = [queryKeys.ref.categories()];
+export const TOGGLE_CATEGORY_INVALIDATES: readonly QueryKey[] = [queryKeys.ref.categories(), queryKeys.overview.all];
 // A tag change moves category links, the tag side of those links, and (for past) transaction tags.
 export const CATEGORY_TAG_INVALIDATES: readonly QueryKey[] = [queryKeys.settings.categoryTags(), queryKeys.settings.tagLinks(), queryKeys.transactions.all];
 

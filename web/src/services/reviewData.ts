@@ -17,6 +17,11 @@ export type AssignRequest = {
 };
 
 export async function assignMerchants({ ids, categoryId, rule }: AssignRequest): Promise<void> {
+  if (rule?.saved) {
+    // Already saved by an earlier press: make it follow the category chosen now (a no-op when unchanged).
+    const { error } = await db.from('rules').update({ category_id: categoryId }).eq('pattern', rule.pattern).eq('priority', RULE_PRIORITY);
+    if (error) throw new RulePartialError(error.message);
+  }
   if (rule && !rule.saved) {
     const { error } = await db.from('rules').insert({ priority: RULE_PRIORITY, pattern: rule.pattern, category_id: categoryId });
     if (error) throw new Error(error.message);

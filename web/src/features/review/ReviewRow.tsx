@@ -26,14 +26,16 @@ type Props = {
   suggestion?: Suggestion;
   suggestionName: string;
   suggestedCategory: string;
+  /** A write is in flight: Assign and Save rule are disabled. */
+  busy: boolean;
   checked: boolean;
   onCheck: (on: boolean) => void;
   onCharges: () => void;
-  onAssign: (ids: string[], category: string, rule?: RuleInput) => Promise<{ ruleSaved: boolean }>;
+  onAssign: (ids: string[], category: string, rule?: RuleInput) => Promise<{ ok: boolean; ruleSaved: boolean }>;
 };
 
 /** One uncategorised merchant: select, summary, category picker (suggestion preselected), Assign, details with the example SMS and a rule. */
-export function ReviewRow({ row, name, allIds, t, lang, options, suggestion, suggestionName, suggestedCategory, checked, onCheck, onCharges, onAssign }: Props) {
+export function ReviewRow({ row, name, allIds, t, lang, options, suggestion, suggestionName, suggestedCategory, busy, checked, onCheck, onCharges, onAssign }: Props) {
   const [pick, setPick] = useState<string | null>(null);
   const [warn, setWarn] = useState(false);
   const id = row.merchant_id;
@@ -49,7 +51,7 @@ export function ReviewRow({ row, name, allIds, t, lang, options, suggestion, sug
       <div className="min-w-0 flex-1 pb-3">
         <TxRow
           lead={<Avatar name="" size={40} />}
-          title={name} lang={lang} amount={row.total_egp}
+          title={name} heading="h2" lang={lang} amount={row.total_egp}
           meta={`${name !== id ? `${id} · ` : ''}${charges} · ${when}`}
           label={t('total_of', { n: name, a: money(row.total_egp, 'EGP', lang) })}
           action={<ChargesButton label={t('chg_x', { n: name })} onClick={onCharges} />}
@@ -63,7 +65,7 @@ export function ReviewRow({ row, name, allIds, t, lang, options, suggestion, sug
           <div className="min-w-0 flex-1" data-review-pick>
             <CategoryPick label={label} value={value} options={options} t={t} onChange={(v) => { setPick(v); setWarn(false); }} />
           </div>
-          <Button variant="contained" sx={{ minHeight: 44 }} onClick={() => (value ? void onAssign([id], value) : needCategory())}>{t('assign')}</Button>
+          <Button variant="contained" sx={{ minHeight: 44 }} disabled={busy} onClick={() => (value ? void onAssign([id], value) : needCategory())}>{t('assign')}</Button>
         </div>
         {warn && <Typography role="alert" variant="body2" color="error" className="ps-1 pt-1">{t('pick_first')}</Typography>}
         <Disclosure label={`${t('details')}: ${name}`}>
@@ -74,7 +76,7 @@ export function ReviewRow({ row, name, allIds, t, lang, options, suggestion, sug
                 <Typography variant="body2" dir="ltr" className="[overflow-wrap:anywhere]">{row.example_sms}</Typography>
               </div>
             )}
-            <RulePanel merchantId={id} allIds={allIds} t={t} category={value} onNeedCategory={needCategory} onAssign={onAssign} />
+            <RulePanel merchantId={id} allIds={allIds} t={t} category={value} onNeedCategory={needCategory} busy={busy} onAssign={onAssign} />
           </div>
         </Disclosure>
       </div>

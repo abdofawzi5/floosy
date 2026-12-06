@@ -21,7 +21,7 @@ export function useFindApp(clientId: string = BRANDFETCH_CLIENT_ID) {
     setState({ status: 'busy', q });
     void findBrands(name, clientId).then((res) => {
       if (me !== run.current) return;
-      if ('results' in res) setState({ status: 'results', q, results: res.results.slice(0, 6) });
+      if ('results' in res) setState({ status: 'results', q, results: res.results });
       else setState({ status: 'error', q, error: res.error === 'off' ? 'network' : res.error });
     });
     return true;

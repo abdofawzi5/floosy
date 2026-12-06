@@ -6,7 +6,7 @@ import { fetchLinkKeys, fetchMerchantList, mergeMerchants, setMerchantCategory, 
 export const useMerchantList = () => useQuery({ queryKey: queryKeys.merchants.list(), queryFn: fetchMerchantList });
 
 // The keys each mutation refreshes. Nothing else is invalidated and the page never reloads.
-export const CATEGORY_KEYS = [queryKeys.merchants.all, queryKeys.ref.merchants(), queryKeys.transactions.all, queryKeys.overview.all, queryKeys.review.all] as const;
+export const CATEGORY_KEYS = [queryKeys.merchants.all, queryKeys.ref.merchants(), queryKeys.transactions.all, queryKeys.subscriptions.all, queryKeys.overview.all, queryKeys.review.all] as const;
 export const RENAME_KEYS = [queryKeys.merchants.all, queryKeys.ref.merchants(), queryKeys.transactions.all, queryKeys.subscriptions.all, queryKeys.review.all] as const;
 export const MERGE_KEYS = [...RENAME_KEYS, queryKeys.overview.all] as const;
 

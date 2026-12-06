@@ -37,7 +37,7 @@ export function AskOneDialog({ view, t, onSave, onSkip, onClose }: Props) {
       lead={onSkip ? { label: t('skip'), onClick: onSkip, danger: false, disabled: busy } : undefined}
       primary={{ label: view.saveLabel, onClick: () => void save(), disabled: busy }}
     >
-      <div className="flex flex-col gap-3">
+      <form className="flex flex-col gap-3" noValidate onSubmit={(e) => { e.preventDefault(); if (!busy) void save(); }}>
         {view.progress && <Typography variant="body2" color="text.secondary">{view.progress}</Typography>}
         {typed && (
           <Field
@@ -65,7 +65,7 @@ export function AskOneDialog({ view, t, onSave, onSkip, onClose }: Props) {
             {error && <Notice kind="err" body={error} />}
           </>
         )}
-      </div>
+      </form>
     </AppDialog>
   );
 }

@@ -2,11 +2,11 @@ import { queryKeys } from '../../services/queryKeys';
 import { CARD_SAVE_KEYS, finishKeys } from './hooks';
 
 describe('what each check-in save marks stale', () => {
-  test('a card save touches transactions and overview only', () => {
+  test('a card save touches transactions, overview, report and review only', () => {
     // Arrange / Act
     const keys = CARD_SAVE_KEYS;
     // Assert
-    expect(keys).toEqual([queryKeys.transactions.all, queryKeys.overview.all]);
+    expect(keys).toEqual([queryKeys.transactions.all, queryKeys.overview.all, queryKeys.report.all, queryKeys.review.all]);
   });
 
   test('Finish touches the done list and the Overview prompt only', () => {

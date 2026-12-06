@@ -94,11 +94,13 @@ export function useMissing() {
   const skip = (w: Walk) => advance(w);
 
   const confirm = async (s: AmountSuggestion, k: number) => {
+    let n: number;
     try {
-      await relink.mutateAsync({ ids: s.txIds, linkId: s.link.id });
+      n = await relink.mutateAsync({ ids: s.txIds, linkId: s.link.id });
     } catch {
       return toast(t('fail'));
     }
+    if (n === 0) return toast(t('relink_none'));
     refocus.current = focusFirst(`[data-suggest-yes="${Math.min(k, (suggestions.data?.length ?? 1) - 2)}"]`);
     toast(counted(ctx, 't_confirm', s.count, { app: s.link.name }));
   };
@@ -111,12 +113,13 @@ export function useMissing() {
   const answerNotThis = async (s: AmountSuggestion, value: string): Promise<string> => {
     if (!value) return t('pick');
     if (value === 'norm') {
+      let n: number;
       try {
-        await relink.mutateAsync({ ids: s.txIds, linkId: null });
+        n = await relink.mutateAsync({ ids: s.txIds, linkId: null });
       } catch {
         return t('fail');
       }
-      toast(counted(ctx, 't_norm', s.count));
+      toast(n === 0 ? t('relink_none') : counted(ctx, 't_norm', s.count));
     } else if (s.link.merchant_id) {
       setCreating(s);
       dialogs.api.open({ kind: 'link', rowId: null, fromTxn: { merchantId: s.link.merchant_id, currency: s.link.currency, amount: s.link.amount } });
@@ -131,8 +134,8 @@ export function useMissing() {
     setCreating(null);
     if (!s) return;
     try {
-      await relink.mutateAsync({ ids: s.txIds, linkId });
-      toast(counted(ctx, 't_new', s.count, { app: name }));
+      const n = await relink.mutateAsync({ ids: s.txIds, linkId });
+      toast(n === 0 ? t('relink_none') : counted(ctx, 't_new', s.count, { app: name }));
     } catch {
       toast(t('t_half'));
     }

@@ -70,5 +70,5 @@ export function ReportView({ params }: { params: RouteParams }) {
   const { refs, usd, error, retry } = useReportRefs();
   if (error) return <><PageHeader title={t('title')} /><StateError title={t('err')} body={t('err_b')} retryLabel={t('retry')} onRetry={retry} /></>;
   if (!refs) return <><PageHeader title={t('title')} /><StateLoading label={t('loading')} rows={4} /></>;
-  return <ReportBody params={params} refs={refs} usd={usd} />;
+  return <ReportBody key={JSON.stringify(params)} params={params} refs={refs} usd={usd} />;
 }

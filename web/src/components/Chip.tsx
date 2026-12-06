@@ -1,8 +1,7 @@
 import MuiChip from '@mui/material/Chip';
 import SvgIcon, { type SvgIconProps } from '@mui/material/SvgIcon';
 import type { Theme } from '@mui/material/styles';
-import { hexOf } from '../services/color';
-import { textOn } from '../services/avatarCalc';
+import { textOnFill } from '../services/avatarCalc';
 import type { ReactElement, ReactNode } from 'react';
 
 export type ChipTone = 'success' | 'warning' | 'error' | 'info';
@@ -33,7 +32,7 @@ const CloseGlyph = ({ label, ...injected }: { label?: string } & SvgIconProps) =
 );
 
 const fill = (color: string) => {
-  const text = (t: Theme) => t.vars.palette.common[textOn(hexOf(color) ?? '')];
+  const text = (t: Theme) => t.vars.palette.common[textOnFill(color, t.palette.mode)];
   return { bgcolor: color, color: text, '& .MuiChip-icon': { color: text }, '&:hover, &:focus-visible': { bgcolor: color }, '&.Mui-selected': { outline: '2px solid', outlineOffset: 2 } };
 };
 

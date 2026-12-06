@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import IconButton from '@mui/material/IconButton';
-import { AppIcon } from '../../components/AppIcon';
 import { Avatar } from '../../components/Avatar';
 import { CategoryChip } from '../../components/CategoryChip';
 import { ChargesButton } from '../../components/ChargesButton';
+import { IconActionButton } from '../../components/IconActionButton';
 import { Chip, type ChipTone } from '../../components/Chip';
 import { ListRow } from '../../components/ListRow';
 import { Money } from '../../components/Money';
@@ -61,9 +60,7 @@ export function SubscriptionRow({ model: m, api, grouped = false, extraChip }: P
       action={canAct ? (
         <>
           <ChargesButton label={t('chg_x', { n: m.name })} onClick={() => api.open({ kind: 'charges', rowId: m.id })} />
-          <IconButton aria-label={t('ren_x', { n: m.name })} onClick={() => api.open({ kind: 'merchant', merchantId: m.mid })} sx={{ width: 44, height: 44 }}>
-            <AppIcon name="pencil" />
-          </IconButton>
+          <IconActionButton icon="pencil" label={t('ren_x', { n: m.name })} onClick={() => api.open({ kind: 'merchant', merchantId: m.mid })} />
         </>
       ) : undefined}
     />

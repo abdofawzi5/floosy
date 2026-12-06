@@ -64,7 +64,7 @@ export function CheckinCard({ row, flow, lang, merchants, categories, tags, wort
           )}
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button variant="contained" sx={BTN} disabled={flow.busy} onClick={needCat ? flow.openPanel : confirm}>{t(needCat ? 'chooseFirst' : 'ok')}</Button>
-            <Button variant="outlined" sx={BTN} aria-expanded={flow.panel} onClick={flow.togglePanel}>{t('change')}</Button>
+            <Button variant="outlined" sx={BTN} aria-expanded={flow.panel} disabled={flow.busy} onClick={flow.togglePanel}>{t('change')}</Button>
             <Button sx={BTN} disabled={flow.busy} onClick={() => flow.skip(row)}>{t('skip')}</Button>
           </div>
           {flow.panel && (

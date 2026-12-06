@@ -5,7 +5,7 @@ import { subscriptionsStrings } from '../../i18n/subscriptions';
 import { rowName } from '../../services/subRowCalc';
 import { MerchantEditDialog } from '../merchants/MerchantEditDialog';
 import { useMerchantList } from '../merchants/hooks';
-import { useSubCard } from './hooks';
+import { useListCard } from './hooks';
 import { SubChargesDialog } from './SubChargesDialog';
 import { SubLinkDialog, type FromTxn } from './SubLinkDialog';
 
@@ -36,7 +36,7 @@ function MerchantSlot({ merchantId, onClose }: { merchantId: string; onClose: ()
 
 /** The link, charges and merchant dialogs. One is open at a time; each is mounted only while open so its form starts fresh. */
 export function SubDialogSlots({ current, onClose, onSaved }: { current: SubDialog | null; onClose: () => void; onSaved?: (linkId: number, name: string) => void }): ReactNode {
-  const card = useSubCard();
+  const card = useListCard();
   const data = card.status === 'ready' ? card.data : null;
   if (!current) return null;
   if (current.kind === 'merchant') return <MerchantSlot merchantId={current.merchantId} onClose={onClose} />;

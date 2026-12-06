@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { summary, streak, type CardStatus, type WeekWindow } from '../../services/checkinCalc';
 import { hasChanged, snapshotOf, undoPlan, type CheckinRow, type Snapshot, type TxFields } from '../../services/checkinCard';
 import { clearProgress, loadProgress, saveProgress, type Progress } from '../../services/checkinProgress';
 import { useToastStore } from '../../stores/toastStore';
-import { useCardSave, useFinishCheckin } from './hooks';
+import { invalidateCardSave, useCardSave, useFinishCheckin } from './hooks';
 
 export type Phase = 'intro' | 'cards' | 'summary';
 type Say = (key: 'savedOk' | 'finished', vars: Record<string, string | number>) => string;
@@ -17,6 +18,7 @@ export function useCheckinFlow(w: WeekWindow, rows: readonly CheckinRow[], done:
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const snaps = useRef(new Map<string, Snapshot>()); // state when a card was first shown to be edited: Back restores it
+  const qc = useQueryClient();
   const card = useCardSave(w.start);
   const finishing = useFinishCheckin(w.start);
 
@@ -48,9 +50,11 @@ export function useCheckinFlow(w: WeekWindow, rows: readonly CheckinRow[], done:
     const snap = snaps.current.get(prev.id);
     if (snap) {
       const plan = undoPlan(snap, prev);
-      if (Object.keys(plan.fields).length) await card.mutateAsync({ id: prev.id, fields: plan.fields });
-      for (const tagId of plan.addTags) await card.mutateAsync({ id: prev.id, tagId, on: true });
-      for (const tagId of plan.removeTags) await card.mutateAsync({ id: prev.id, tagId, on: false });
+      try {
+        if (Object.keys(plan.fields).length) await card.mutateAsync({ id: prev.id, fields: plan.fields, quiet: true });
+        for (const tagId of plan.addTags) await card.mutateAsync({ id: prev.id, tagId, on: true, quiet: true });
+        for (const tagId of plan.removeTags) await card.mutateAsync({ id: prev.id, tagId, on: false, quiet: true });
+      } finally { void invalidateCardSave(qc); }
     }
     remember(Object.fromEntries(Object.entries(status).filter(([id]) => id !== prev.id))); setI(i - 1); setPanel(false); setPhase('cards');
   });

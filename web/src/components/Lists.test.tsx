@@ -119,6 +119,13 @@ describe('TxRow', () => {
     expect(screen.getByText('10.00').parentElement).toHaveAttribute('dir', 'ltr');
   });
 
+  it('heading option renders the title as that heading', () => {
+    // Arrange / Act
+    renderThemed(<TxRow title="Shop A" heading="h2" amount={10} lang="en" />);
+    // Assert
+    expect(screen.getByRole('heading', { level: 2, name: 'Shop A' })).toBeInTheDocument();
+  });
+
   it('title is dir=auto for mixed-language names', () => {
     // Arrange / Act
     renderThemed(<TxRow title="Shop A" amount={10} lang="en" />);

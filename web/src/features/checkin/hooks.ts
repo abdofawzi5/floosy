@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { queryKeys } from '../../services/queryKeys';
 import type { WeekWindow } from '../../services/checkinCalc';
 import type { CheckinRow, RowPatch, TxFields } from '../../services/checkinCard';
@@ -11,11 +11,14 @@ export const useDoneWeeks = (enabled: boolean) => useQuery({ queryKey: queryKeys
 export const useRegret = (month: string) => useQuery({ queryKey: queryKeys.checkin.regret(month), queryFn: () => fetchRegret(month) });
 
 /** Keys a card save marks stale (the card's own row is patched in place, not refetched). */
-export const CARD_SAVE_KEYS: readonly QueryKey[] = [queryKeys.transactions.all, queryKeys.overview.all];
+export const CARD_SAVE_KEYS: readonly QueryKey[] = [queryKeys.transactions.all, queryKeys.overview.all, queryKeys.report.all, queryKeys.review.all];
 /** Keys Finish refreshes: the finished-weeks list and the Overview prompt. */
 export const finishKeys = (weekStart: string): readonly QueryKey[] => [queryKeys.checkin.done(), queryKeys.checkin.prompt(weekStart)];
 
-export type CardJob = { id: string; fields: TxFields } | { id: string; tagId: string; on: boolean };
+/** `quiet` skips the invalidation: the caller sends several saves, then calls `invalidateCardSave` once. */
+export type CardJob = ({ id: string; fields: TxFields } | { id: string; tagId: string; on: boolean }) & { quiet?: boolean };
+
+export const invalidateCardSave = (qc: QueryClient) => Promise.all(CARD_SAVE_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })));
 
 export function useCardSave(weekStart: string) {
   const qc = useQueryClient();
@@ -23,7 +26,7 @@ export function useCardSave(weekStart: string) {
     mutationFn: (job: CardJob): Promise<RowPatch> => ('fields' in job ? updateTransaction(job.id, job.fields) : writeTag(job.id, job.tagId, job.on)),
     onSuccess: (patch, job) => {
       qc.setQueryData<CheckinRow[]>(queryKeys.checkin.week(weekStart), (rows) => rows?.map((r) => (r.id === job.id ? { ...r, ...patch } : r)));
-      for (const queryKey of CARD_SAVE_KEYS) void qc.invalidateQueries({ queryKey });
+      if (!job.quiet) void invalidateCardSave(qc);
     },
   });
 }

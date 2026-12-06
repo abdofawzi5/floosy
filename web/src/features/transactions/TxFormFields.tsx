@@ -7,6 +7,7 @@ import { BankSaid } from '../../components/BankSaid';
 import { Chip } from '../../components/Chip';
 import { Combobox, type ComboOption } from '../../components/Combobox';
 import { Field } from '../../components/Field';
+import { KeyValueList } from '../../components/KeyValueList';
 import { Money } from '../../components/Money';
 import { Notice } from '../../components/Notice';
 import { Segmented } from '../../components/Segmented';
@@ -70,7 +71,6 @@ export function TxFormFields(p: FieldsProps) {
   const preview = egpPreview(f);
   const bvRate = bv.fx_rate;
   const bvDesc = 'description' in bv ? (bv.description ?? merchantName(p.merchants, row?.merchant_id)) : null;
-  const kv = (k: string, v: ReactNode) => <><dt>{k}</dt><dd className="m-0 text-end">{v}</dd></>;
 
   return (
     <div className="flex flex-col gap-4">
@@ -78,11 +78,11 @@ export function TxFormFields(p: FieldsProps) {
         <div className="flex flex-col gap-2">
           <Typography sx={{ fontWeight: 600 }} dir="auto">{row.description?.trim() || merchantName(p.merchants, row.merchant_id)} {Object.keys(bv).length > 0 && <Chip label={t('edited')} />}</Typography>
           {row.hidden && <Notice body={t('hidden_n')} />}
-          <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            {kv(t('amt_l'), <Money amount={Number(row.amount)} currency={row.currency} lang={lang} />)}
-            {kv(t('date'), date(row.occurred_at, lang, { day: 'numeric', month: 'short', year: 'numeric' }))}
-            {kv(t('cur'), <bdi dir="ltr">{row.currency}</bdi>)}
-          </dl>
+          <KeyValueList items={[
+            { label: t('amt_l'), value: <Money amount={Number(row.amount)} currency={row.currency} lang={lang} /> },
+            { label: t('date'), value: date(row.occurred_at, lang, { day: 'numeric', month: 'short', year: 'numeric' }) },
+            { label: t('cur'), value: <bdi dir="ltr">{row.currency}</bdi> },
+          ]} />
           <Typography variant="body2" color="text.secondary">{t('bank_h')}</Typography>
         </div>
       )}

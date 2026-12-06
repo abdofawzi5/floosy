@@ -33,7 +33,8 @@ export default function AccountsPage() {
     <div className="flex flex-col gap-3">
       <p className="m-0 text-sm">{rows.length === 1 ? t('count1') : t('count', { n: rows.length })}. {t('hint')}</p>
       {rows.length === 1 && rows[0]?.id === 'cash' && <Notice kind="info" body={t('cashonly')} />}
-      <Card>{rows.map((a) => <AccountRow key={a.id} account={a} tags={tags.data ?? []} onEdit={(x) => setEditing(x.id)} />)}</Card>
+      {tags.isError && <Notice kind="warn" body={t('tagsErr')} />}
+      <Card>{rows.map((a) => <AccountRow key={a.id} account={a} tags={tags.data ?? []} t={t} lang={lang} onEdit={(x) => setEditing(x.id)} />)}</Card>
     </div>
   );
   return (

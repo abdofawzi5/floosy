@@ -18,7 +18,7 @@ Port the link editor (category, domain, Find app via Brandfetch) and the charges
 
 ## Acceptance criteria
 - [ ] Find app sends only the typed name (digit tokens stripped) on button press; only `name` and a valid `domain` are used; the button is hidden when the client ID is empty.
-- [ ] Save/delete link mutations invalidate only the subscriptions keys and the linked transactions keys listed in the hook; `subscription_link_source` sent as `manual`.
+- [ ] Save/delete link mutations invalidate only the subscriptions keys and the linked transactions keys listed in the hook; `subscription_link_source` is not part of the link dialog (reconciled in 399: it is a `transactions` column, set by the transaction-link flow; `subscription_links` has no such column).
 - [ ] Every data card reads its own query key from `src/services/queryKeys.ts`; no server data in `useState` or Zustand.
 - [ ] Every mutation hook lists the keys it invalidates in one exported array; nothing else is invalidated and the page never reloads.
 - [ ] Only shared components from `src/components/` render controls; any missing option was added to the shared component as a prop, not copied.
@@ -36,6 +36,6 @@ Files (all under web/src): features/subscriptions/{dialogs.tsx (SubDialogSlots f
 - Merchant dialog = merchants feature's `MerchantEditDialog` with `withDomain`, title/doneText from subscription strings.
 - `LINK_KEYS` (exported, tested) = subscriptions.all, ref.linkedCharges, transactions.all, review.all. Charges query uses `queryKeys.subscriptions.charges(<scope string>)`. Link peers (same-price warning) read the existing `subscriptions.links()` query, no extra fetch.
 - Find app: button hidden while `BRANDFETCH_CLIENT_ID` is empty (it is empty in config.ts now); sends only `searchQuery(name)`; stale answers dropped.
-- Not done: `subscription_link_source = manual` is not sent here (the old link dialog never wrote it; it belongs to the transaction-link flow). The old `fromTxn` mode (opened from a transaction) is not wired: the slot has no such request kind; the transactions task must add it.
+- `subscription_link_source = manual` is not sent here: the old dialog never wrote it and it lives on `transactions` (migration 028, set by the transaction-link flow). Reconciled, AC amended. The `fromTxn` mode (opened from a transaction) IS wired (dialogs.tsx `SubDialog.fromTxn`, `SubLinkDialog` `fromTxn` + `onSaved`).
 - Visual changes: MUI dialog/fields/segmented controls instead of old styles; Find results are a bordered list with a close button; the "cycle required" error shows under the cycle control, not as a banner. Not checked by eye at 375/1280, EN/AR, light/dark (e2e checked EN light only).
 - Checks: typecheck, lint, vitest (1232), build, playwright subscriptions.spec (8) all green.

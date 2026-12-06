@@ -36,6 +36,14 @@ describe('validateForm', () => {
     // Assert
     expect(errors.amount).toBe('e_amount');
   });
+  it('rejects an amount larger than the column holds', () => {
+    // Arrange
+    const f = fill({ amount: '1234567890123' });
+    // Act
+    const errors = validateForm(f, false, today);
+    // Assert
+    expect(errors.amount).toBe('e_amount');
+  });
   it('needs a category for a spending kind', () => {
     // Arrange
     const f = fill({ cat: '' });

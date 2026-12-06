@@ -15,18 +15,25 @@ export function reviewRows(items: ReviewItem[]): ReviewRow[] {
   return rows;
 }
 
+// Postgres ARE (`~*`) lacks these JS-only forms; the rule would pass here, then fail in the database on every merchant insert.
+const NOT_ARE = /\(\?<[=!a-zA-Z_]|\\k<|\\[pP]\{|^\/.+\/[a-z]+$/;
+/** True when a "re:" pattern uses syntax the database cannot read (lookbehind, named groups, \k<, \p{, /flags). */
+export const unsupportedSyntax = (pattern: string): boolean => pattern.startsWith('re:') && NOT_ARE.test(pattern.slice(3));
+
 /** Same test as the database rule_category: plain text = case-insensitive contains, "re:" = regex. A bad regex gives null. */
 export function matches(pattern: string, merchantId: string): boolean | null {
   if (!pattern.startsWith('re:')) return merchantId.toUpperCase().includes(pattern.toUpperCase());
+  if (unsupportedSyntax(pattern)) return null;
   try { return new RegExp(pattern.slice(3), 'i').test(merchantId); } catch { return null; }
 }
 
-export type RuleIssue = 'empty' | 'invalid' | 'nomatch';
+export type RuleIssue = 'empty' | 'invalid' | 'unsupported' | 'nomatch';
 
 /** The trimmed pattern and why it cannot be saved for this merchant (null = fine). */
 export function checkRule(merchantId: string, raw: string): { pattern: string; issue: RuleIssue | null } {
   const pattern = raw.trim();
   if (!pattern) return { pattern, issue: 'empty' };
+  if (unsupportedSyntax(pattern)) return { pattern, issue: 'unsupported' };
   const hit = matches(pattern, merchantId);
   return { pattern, issue: hit === null ? 'invalid' : hit ? null : 'nomatch' };
 }

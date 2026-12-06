@@ -1,5 +1,4 @@
-import IconButton from '@mui/material/IconButton';
-import { AppIcon } from './AppIcon';
+import { IconActionButton } from './IconActionButton';
 
 type Props = {
   /** The accessible name, e.g. "Show charges of Acme". */
@@ -8,10 +7,4 @@ type Props = {
 };
 
 /** The receipt icon button that opens a merchant's charges. Passed as `action` to a row, never placed inside one. */
-export function ChargesButton({ label, onClick }: Props) {
-  return (
-    <IconButton aria-label={label} title={label} onClick={onClick} sx={{ width: 44, height: 44 }}>
-      <AppIcon name="receipt" />
-    </IconButton>
-  );
-}
+export const ChargesButton = ({ label, onClick }: Props) => <IconActionButton icon="receipt" label={label} onClick={onClick} />;

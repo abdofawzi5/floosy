@@ -2,6 +2,7 @@
 import type { Database, Json } from '../types/database';
 import type { Category } from '../types/domain';
 import { cairoDay, cairoNoon } from './format';
+import { ADD_ID, FORM_PREFIX } from './txDialogIds';
 import { categoryOptions, type CategoryOption } from './referenceHelpers';
 
 type Tx = Database['public']['Tables']['transactions'];
@@ -18,8 +19,9 @@ export const SPENDING: readonly string[] = ['charge', 'refund', 'cash_expense'];
 /** An SMS row is never a cash expense, and may be declined. */
 export const BANK_KINDS: readonly string[] = [...KINDS.filter((k) => k !== 'cash_expense'), 'declined'];
 
-const AMOUNT = /^\d+(\.\d{1,2})?$/;
-const RATE = /^\d+(\.\d{1,8})?$/;
+// Limits match the columns: amount numeric(14,2), fx_rate numeric(18,8).
+const AMOUNT = /^\d{1,12}(\.\d{1,2})?$/;
+export const RATE = /^\d{1,10}(\.\d{1,8})?$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const clean = (s: string): string => s.replace(/,/g, '').trim();
 
@@ -164,8 +166,6 @@ export const tagDiff = (have: ReadonlySet<string>, want: ReadonlySet<string>): {
   ({ add: [...want].filter((x) => !have.has(x)), del: [...have].filter((x) => !want.has(x)) });
 
 // Dialog ids: `transaction-add` (cash expense), `transaction-add:<amount>:<day>` (cash check prefill), `transaction-form:<id>` (edit).
-export const ADD_ID = 'transaction-add';
-export const FORM_PREFIX = 'transaction-form:';
 export const addPrefillId = (amount: number, day: string): string => `${ADD_ID}:${amount.toFixed(2)}:${day}`;
 export type FormTarget = { id: string | null; prefill: { amount: string; day: string } | null };
 /** What a dialog id asks the form to open; null when it is not a form id. A prefill with a bad amount or day is ignored. */

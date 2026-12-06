@@ -7,6 +7,7 @@ import { useT } from '../../i18n/useT';
 import { money } from '../../services/format';
 import { payModel } from '../../services/subRowCalc';
 import { useUiStore } from '../../stores/uiStore';
+import { usePayCard } from './hooks';
 import { SubCardFrame } from './SubCardFrame';
 
 /** "What you pay": per currency, monthly and yearly. The "about EGP" row is only for USD at the saved rate. */
@@ -15,7 +16,7 @@ export function PayCard() {
   const lang = useUiStore((s) => s.lang);
   const sep = lang === 'ar' ? '، ' : ', ';
   return (
-    <SubCardFrame title={t('pay')} rows={2}>
+    <SubCardFrame card={usePayCard()} title={t('pay')} rows={2}>
       {({ every, ctx }) => {
         const p = payModel(every, ctx.merchants, ctx.usdRate);
         const about = (n: number) => t('about', { a: money(n, 'EGP', lang) });

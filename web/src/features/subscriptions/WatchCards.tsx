@@ -17,7 +17,7 @@ import { useToastStore } from '../../stores/toastStore';
 import { useUiStore } from '../../stores/uiStore';
 import { useFlags } from '../reference/hooks';
 import type { SubDialogApi } from './dialogs';
-import { useChargeDates, useSubCard, type SubData } from './hooks';
+import { useChargeDates, useListCard, type SubData } from './hooks';
 import { SubscriptionRow } from './SubscriptionRow';
 
 const alertKey = (a: WatchAlert) => `${a.type}:${a.id}`;
@@ -90,7 +90,7 @@ function Watch({ data, api }: { data: SubData; api: SubDialogApi }) {
 export function WatchCards({ api }: { api: SubDialogApi }) {
   const t = useT(subscriptionsStrings);
   const flags = useFlags();
-  const card = useSubCard();
+  const card = useListCard();
   if (!isOn(flags.data ?? {}, 'sub_watch')) return null;
   if (card.status === 'ready') return <Watch data={card.data} api={api} />;
   return (

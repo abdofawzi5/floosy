@@ -1,27 +1,24 @@
-import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
-import { AppIcon } from '../../components/AppIcon';
+import { IconActionButton } from '../../components/IconActionButton';
 import { Avatar } from '../../components/Avatar';
 import { ListRow } from '../../components/ListRow';
 import { Money } from '../../components/Money';
 import { TagChip } from '../../components/TagChip';
 import { accountsStrings } from '../../i18n/accounts';
-import { useT } from '../../i18n/useT';
 import { accountKind, mask } from '../../services/accountsCalc';
 import { date, money } from '../../services/format';
 import { accountName, name as tagName, palVar } from '../../services/referenceHelpers';
-import { useUiStore } from '../../stores/uiStore';
 import type { AccountItem } from '../../services/accountsData';
 import type { Tag } from '../../types/domain';
 
 const MAX_TAGS = 3;
 
-type Props = { account: AccountItem; tags: readonly Tag[]; onEdit: (a: AccountItem) => void };
+type AccountsT = (key: keyof typeof accountsStrings.en, vars?: Record<string, string | number>) => string;
+
+type Props = { account: AccountItem; tags: readonly Tag[]; t: AccountsT; lang: 'en' | 'ar'; onEdit: (a: AccountItem) => void };
 
 /** One account: a row that opens its transactions, and a pencil that opens the edit dialog (outside the row button). */
-export function AccountRow({ account: a, tags, onEdit }: Props) {
-  const t = useT(accountsStrings);
-  const lang = useUiStore((s) => s.lang);
+export function AccountRow({ account: a, tags, t, lang, onEdit }: Props) {
   const nm = accountName(a, [], lang);
   const kind = accountKind(a);
   const count = a.tx_count ?? 0;
@@ -57,9 +54,7 @@ export function AccountRow({ account: a, tags, onEdit }: Props) {
         label={label}
         onClick={() => { location.hash = `#transactions?account=${encodeURIComponent(a.id)}`; }}
         action={(
-          <IconButton aria-label={t('edit', { a: nm })} title={t('edit', { a: nm })} onClick={() => onEdit(a)} sx={{ width: 44, height: 44 }}>
-            <AppIcon name="pencil" />
-          </IconButton>
+          <IconActionButton icon="pencil" label={t('edit', { a: nm })} onClick={() => onEdit(a)} />
         )}
       />
     </div>

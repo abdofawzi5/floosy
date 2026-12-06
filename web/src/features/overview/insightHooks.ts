@@ -26,10 +26,10 @@ export function useLeftTodayCard(month: string) {
   };
 }
 
-/** Daily spending heatmap for the shown month; own key. */
+/** Daily spending heatmap for the shown month; shares the spending key with the pace chart and hero. */
 export function useHeatmapCard(month: string) {
   const c = useChartCurrency(month);
-  const q = useQuery({ queryKey: queryKeys.overview.heatmap(month), queryFn: () => fetchSpendingRows(month) });
+  const q = useQuery({ queryKey: queryKeys.overview.spending(month), queryFn: () => fetchSpendingRows(month) });
   const view = q.data && c.k !== null ? heatView(q.data, month, cairoToday(), c.k) : null;
   return {
     hidden: c.k === null && !c.pending, currency: c.cur.currency, empty: !!q.data && q.data.length === 0, view,

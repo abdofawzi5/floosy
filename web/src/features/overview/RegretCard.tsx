@@ -26,14 +26,14 @@ export function RegretCard({ month }: { month: string }) {
     return {
       id: r.categoryId ?? 'uncategorised', label, value: r.egp, color: cat ? palVar(cat.color, cat.color_hex) : undefined, caption: count,
       tile: <Avatar name="" icon={cat?.icon} color={cat ? palVar(cat.color, cat.color_hex) : undefined} size={36} />,
-      amount: <Money amount={r.egp} lang={lang} />, ariaLabel: `${label}: ${count}`,
+      amount: <Money amount={r.egp} currency="EGP" lang={lang} />, ariaLabel: `${label}: ${count}`,
     };
   });
   return (
     <Card title={t('rgTitle')}>
       <div className="flex flex-col gap-2">
         <Typography variant="body2" color="text.secondary">{t('rgSub', { m })}</Typography>
-        {rows.length > 0 && <Typography variant="h4" component="p"><Money amount={total} lang={lang} /> <Typography component="span" variant="body2" color="text.secondary">{t('rgTotal')}</Typography></Typography>}
+        {rows.length > 0 && <Typography variant="h4" component="p"><Money amount={total} currency="EGP" lang={lang} /> <Typography component="span" variant="body2" color="text.secondary">{t('rgTotal')}</Typography></Typography>}
         <RankList rows={list} empty={{ title: t('rgEmpty', { m }), body: t('rgEmptyB') }} />
       </div>
     </Card>

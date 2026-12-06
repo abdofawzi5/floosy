@@ -1,4 +1,6 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ThemeProvider } from '@mui/material/styles';
+import { createAppTheme } from '../theme/createAppTheme';
 import { Money } from './Money';
 import { Avatar } from './Avatar';
 import { AppIcon } from './AppIcon';
@@ -143,6 +145,13 @@ describe('Avatar', () => {
   it('dark text on a pale colour (textOn)', () => {
     // Arrange / Act
     const { container } = renderThemed(<Avatar name="Shop" color="#FFEB3B" />);
+    // Assert
+    expect(container.firstElementChild).toHaveStyle({ color: 'rgb(0, 0, 0)' });
+  });
+
+  it('picks text for a palette token from the active (dark) preset', () => {
+    // Arrange / Act
+    const { container } = render(<ThemeProvider theme={createAppTheme('dark', 'ltr')}><Avatar name="Shop" color="var(--pal-1)" /></ThemeProvider>);
     // Assert
     expect(container.firstElementChild).toHaveStyle({ color: 'rgb(0, 0, 0)' });
   });

@@ -11,9 +11,9 @@ describe('category mutation keys', () => {
     expect(keys).toEqual(expected);
   });
 
-  it('a toggle refreshes only ref.categories', () => {
+  it('a toggle refreshes categories and the overview', () => {
     // Arrange
-    const expected = [['ref', 'categories']];
+    const expected = [['ref', 'categories'], ['overview']];
     // Act
     const keys = TOGGLE_CATEGORY_INVALIDATES;
     // Assert

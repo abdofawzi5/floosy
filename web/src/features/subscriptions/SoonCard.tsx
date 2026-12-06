@@ -9,6 +9,7 @@ import { renewText } from '../../services/subRowText';
 import { renewing } from '../../services/subSummaryCalc';
 import { useUiStore } from '../../stores/uiStore';
 import type { SubDialogApi } from './dialogs';
+import { useSoonCard } from './hooks';
 import { SubCardFrame } from './SubCardFrame';
 
 /** Subscriptions renewing in the next 7 days. */
@@ -16,7 +17,7 @@ export function SoonCard({ api }: { api: SubDialogApi }) {
   const t = useT(subscriptionsStrings);
   const lang = useUiStore((s) => s.lang);
   return (
-    <SubCardFrame title={t('d7')} rows={2}>
+    <SubCardFrame card={useSoonCard()} title={t('d7')} rows={2}>
       {({ every, ctx }) => {
         const list = renewing(every, ctx.today).map((r) => rowModel(r, ctx));
         if (!list.length) return <Typography color="text.secondary">{t('none_7')}</Typography>;

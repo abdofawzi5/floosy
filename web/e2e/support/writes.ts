@@ -22,6 +22,8 @@ export async function watchWrites(page: Page, { onWrite = () => {}, rpcReply = {
     const write = { method: req.method(), table, body: req.postDataJSON() as unknown };
     writes.push(write);
     onWrite(write);
+    // A write that asks for rows back (`select=`) gets one row, as PostgREST would for a matched row.
+    if (req.url().includes('select=')) return route.fulfill({ status: 200, headers: cors, json: [{ id: 'x' }] });
     return table === 'merge_merchants' ? route.fulfill({ status: 200, headers: cors, json: rpcReply }) : route.fulfill({ status: 204, headers: cors });
   });
   return { writes, reads };

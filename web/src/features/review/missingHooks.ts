@@ -15,7 +15,7 @@ export const RATE_KEYS: readonly QueryKey[] = [queryKeys.review.missing(), query
 // Linking charges to an app (or marking them normal) changes the suggestions, the matches and the lists of charges.
 export const RELINK_KEYS: readonly QueryKey[] = [queryKeys.review.suggestions(), queryKeys.review.missing(), queryKeys.review.badge(), queryKeys.subscriptions.all, queryKeys.ref.linkedCharges(), queryKeys.transactions.all];
 
-function useKeyed<V>(mutationFn: (v: V) => Promise<void>, keys: readonly QueryKey[]) {
+function useKeyed<V, R>(mutationFn: (v: V) => Promise<R>, keys: readonly QueryKey[]) {
   const client = useQueryClient();
   return useMutation({ mutationFn, onSuccess: () => Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey }))) });
 }

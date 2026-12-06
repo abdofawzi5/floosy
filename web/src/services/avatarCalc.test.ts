@@ -1,4 +1,5 @@
-import { firstLetter, textOn, usableLogos } from './avatarCalc';
+import { firstLetter, textOn, textOnFill, usableLogos } from './avatarCalc';
+import { contrast, PRESETS } from './color';
 
 const PNG = 'data:image/png;base64,AAAA';
 
@@ -102,5 +103,17 @@ describe('firstLetter', () => {
     const result = firstLetter(name);
     // Assert
     expect(result).toBe('?');
+  });
+});
+
+describe('textOnFill', () => {
+  const fills = (['light', 'dark'] as const).flatMap((mode) => PRESETS[mode].map((hex, i) => [mode, i + 1, hex] as const));
+  it.each(fills)('%s preset %i (%s) reaches 4.5:1 with its chosen text', (mode, n, hex) => {
+    // Arrange
+    const text = textOnFill(`var(--pal-${n})`, mode);
+    // Act
+    const ratio = contrast(hex, text === 'white' ? '#ffffff' : '#000000');
+    // Assert
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
   });
 });

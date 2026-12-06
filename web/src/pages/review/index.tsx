@@ -27,8 +27,8 @@ export default function ReviewPage() {
       <Typography variant="body2" color="text.secondary" className="mb-3">{t('sub')}</Typography>
       {p.selected.size > 0 && (
         <BulkBar
-          selected={p.selected.size} options={p.options} t={t} assignLabel={p.count('asg', p.selected.size)}
-          onAssign={(c) => void p.run([...p.selected], c)} onClear={p.clearSelection}
+          selected={p.selected.size} options={p.options} t={t} assignLabel={p.count('asg', p.selected.size)} busy={p.pending}
+          onAssign={(c) => void p.run([...p.selected], c, undefined, 'first')} onClear={p.clearSelection}
         />
       )}
       <Card>
@@ -45,10 +45,10 @@ export default function ReviewPage() {
               const sg = p.suggestions.get(r.merchant_id);
               return (
                 <ReviewRow
-                  key={r.merchant_id} row={r} name={p.nameOf(r.merchant_id)} allIds={rows.map((x) => x.merchant_id)} t={t} lang={lang} options={p.options}
-                  suggestion={sg} suggestionName={sg ? p.nameOf(sg.likeId) : ''} suggestedCategory={sg ? p.catName(sg.category_id) : ''}
+                  key={r.merchant_id} row={r} name={p.nameOf(r.merchant_id)} allIds={p.ids} t={t} lang={lang} options={p.options}
+                  suggestion={sg} suggestionName={sg ? p.nameOf(sg.likeId) : ''} suggestedCategory={sg ? p.catName(sg.category_id) : ''} busy={p.pending}
                   checked={p.selected.has(r.merchant_id)} onCheck={(on) => p.toggle(r.merchant_id, on)}
-                  onCharges={() => p.openCharges(r.merchant_id)} onAssign={(ids, c, rule) => p.run(ids, c, rule, true)}
+                  onCharges={() => p.openCharges(r.merchant_id)} onAssign={(ids, c, rule) => p.run(ids, c, rule, 'row')}
                 />
               );
             })}
@@ -71,7 +71,7 @@ export default function ReviewPage() {
       {p.walking && (
         <AskCategoryDialog
           rows={p.walking} t={t} lang={lang} options={p.options} suggestions={p.suggestions} catName={p.catName} nameOf={p.nameOf}
-          onAssign={(id, c) => p.run([id], c)} onClose={() => p.setWalking(null)}
+          onAssign={(id, c) => p.run([id], c)} busy={p.pending} onClose={() => p.setWalking(null)}
         />
       )}
     </>

@@ -1,9 +1,9 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import { AppIcon } from '../../components/AppIcon';
 import { Avatar } from '../../components/Avatar';
+import { IconActionButton } from '../../components/IconActionButton';
 import { ListRow } from '../../components/ListRow';
 import { Notice } from '../../components/Notice';
 import { StateEmpty } from '../../components/StateEmpty';
@@ -30,7 +30,7 @@ export function FindApp({ find, t, onSearch, onPick }: Props) {
   const head = (title: string) => (
     <div className="flex items-center justify-between gap-2">
       <Typography variant="subtitle2" component="h3">{title}</Typography>
-      <IconButton aria-label={t('fd_close')} onClick={close} sx={{ width: 44, height: 44 }}><AppIcon name="x" /></IconButton>
+      <IconActionButton icon="x" label={t('fd_close')} onClick={close} />
     </div>
   );
   return (
@@ -43,7 +43,7 @@ export function FindApp({ find, t, onSearch, onPick }: Props) {
       <Typography id="sl-find-h" variant="caption" color="text.secondary">{t('fd_privacy')}</Typography>
       <p className="sr-only" role="status" aria-live="polite">{live}</p>
       {state.status !== 'idle' && (
-        <Box role="group" aria-label={t('fd_find')} className="flex flex-col gap-2 rounded-lg border border-solid p-2" sx={{ borderColor: 'divider' }}>
+        <Box role="group" aria-label={t('fd_find')} className="flex flex-col gap-2 p-2" sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}>
           {state.status === 'busy' && <>{head(t('fd_busy', { q: state.q }))}<StateLoading label={t('fd_busy', { q: state.q })} rows={3} /></>}
           {state.status === 'results' && (
             <>

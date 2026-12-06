@@ -11,8 +11,8 @@ const COLS = 'id, source, kind, occurred_at, amount, amount_egp, currency, descr
 // Hidden rows are not in v_transactions: they are read from the table, all months, other filters off.
 const HIDDEN_COLS = 'id, source, kind, occurred_at, amount, currency, description, merchant_id, account_id';
 
-// Search text goes in as a quoted value; LIKE wildcards are escaped so it matches literally ("*" is PostgREST's own wildcard).
-const likePattern = (q: string): string => `%${q.replace(/\*/g, '_').replace(/[\\%_]/g, '\\$&')}%`.replace(/[\\"]/g, '\\$&');
+// Search text goes in as a quoted value; LIKE wildcards are escaped so it matches literally. "*" is PostgREST's own wildcard and cannot be escaped, so it is dropped.
+export const likePattern = (q: string): string => `%${q.replace(/\*/g, '').replace(/[\\%_]/g, '\\$&')}%`.replace(/[\\"]/g, '\\$&');
 
 function filtered(f: TxFilters, count: boolean) {
   let q = db.from('v_transactions').select(COLS, count ? { count: 'exact' } : {});

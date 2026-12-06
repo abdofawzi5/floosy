@@ -38,7 +38,7 @@ export function FeaturesPanel() {
             <Typography variant="body2" color="text.secondary" lang={other}>{translate(settingsStrings, other, `flag_${key}`)}</Typography>
             {failed?.key === key && (
               <Notice kind="err" body={t('flagFail', { n: t(`flag_${key}`), s: t(flags[key] === true ? 'on' : 'off') })}
-                actions={<Button variant="outlined" onClick={() => toggle.mutate(failed)}>{t('retry')}</Button>} />
+                actions={<Button variant="outlined" sx={{ minHeight: 44 }} onClick={() => toggle.mutate(failed)}>{t('retry')}</Button>} />
             )}
           </li>
         ))}

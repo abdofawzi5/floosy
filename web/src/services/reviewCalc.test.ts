@@ -61,3 +61,33 @@ describe('otherMatches', () => {
     expect(hit).toEqual(['SAMPLE SHOP 2']);
   });
 });
+
+describe('checkRule: syntax the database cannot read', () => {
+  test.each([
+    ['lookbehind', 're:(?<=shop)\\d'],
+    ['negative lookbehind', 're:(?<!shop)\\d'],
+    ['named group', 're:(?<name>shop)'],
+    ['named backreference', 're:(shop)\\k<name>'],
+    ['unicode property', 're:\\p{L}+'],
+    ['slash flags', 're:/shop/u'],
+  ])('rejects %s', (_label, pattern) => {
+    // Arrange / Act
+    const { issue } = checkRule('SAMPLE SHOP 1', pattern);
+    // Assert
+    expect(issue).toBe('unsupported');
+  });
+
+  test('a plain regex with a lookahead is still accepted', () => {
+    // Arrange / Act
+    const { issue } = checkRule('SAMPLE SHOP 1', 're:shop(?= 1)');
+    // Assert
+    expect(issue).toBeNull();
+  });
+
+  test('an unsupported pattern matches no other merchant', () => {
+    // Arrange / Act
+    const others = otherMatches('re:(?<=SAMPLE )SHOP', ['SAMPLE SHOP 2'], []);
+    // Assert
+    expect(others).toEqual([]);
+  });
+});

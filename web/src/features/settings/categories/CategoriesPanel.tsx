@@ -39,7 +39,7 @@ export function CategoriesPanel() {
   const rows = userCategories(categories.data).sort((a, b) => Number(a.disabled) - Number(b.disabled));
   const editing = target && target !== 'new' ? rows.find((c) => c.id === target) ?? null : null;
   const activeFor = (id: string) => activeLinks(links.data.filter((l) => l.category_id === id), today);
-  const add = <Button variant="contained" startIcon={<AppIcon name="plus" />} onClick={() => setTarget('new')}>{t('add')}</Button>;
+  const add = <Button variant="contained" sx={{ minHeight: 44 }} startIcon={<AppIcon name="plus" />} onClick={() => setTarget('new')}>{t('add')}</Button>;
 
   return (
     <Card title={t('title')} action={add}>
@@ -60,11 +60,11 @@ export function CategoriesPanel() {
                     <div className="flex flex-wrap gap-1" aria-label={t('tagsLabel')}>
                       {mine.map((l) => {
                         const g = tags.data.find((x) => x.id === l.tag_id);
-                        return g && <Chip key={l.tag_id} label={l.since ? `${name(g, lang)} · ${t('from', { d: date(l.since, lang) })}` : name(g, lang)} />;
+                        return g && <Chip key={l.tag_id} label={l.since ? `${name(g, lang)} · ${t('from', { d: date(l.since, lang) })}` : name(g, lang)} color={palVar(g.color, g.color_hex)} />;
                       })}
                     </div>
                   ) : undefined}
-                  end={<Switch checked={!c.disabled} label={label} onChange={(enabled) => toggle.mutate({ id: c.id, enabled, name: label })} />}
+                  end={<Switch checked={!c.disabled} label={`${t('enabledSw')} · ${label}`} onChange={(enabled) => toggle.mutate({ id: c.id, enabled, name: label })} />}
                   action={<Button aria-label={t('editNamed', { n: label })} sx={{ minHeight: 44 }} onClick={() => setTarget(c.id)}>{t('edit')}</Button>}
                 />
               </li>

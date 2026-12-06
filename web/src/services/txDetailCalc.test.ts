@@ -11,9 +11,9 @@ describe('txDetailCalc', () => {
     expect(r).toBeNull();
   });
 
-  it('parseRate rejects more than 6 decimals', () => {
+  it('parseRate rejects more than 8 decimals', () => {
     // Arrange / Act
-    const r = parseRate('1.1234567');
+    const r = parseRate('1.123456789');
     // Assert
     expect(r).toBeNull();
   });

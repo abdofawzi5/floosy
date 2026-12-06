@@ -14,7 +14,7 @@ import { filterLooks, groupHeader, rowModel, rowName, sections } from '../../ser
 import { useToastStore } from '../../stores/toastStore';
 import { useUiStore } from '../../stores/uiStore';
 import type { SubDialogApi } from './dialogs';
-import type { SubData } from './hooks';
+import { useListCard, type SubData } from './hooks';
 import { SubCardFrame } from './SubCardFrame';
 import { SubscriptionRow } from './SubscriptionRow';
 
@@ -77,5 +77,5 @@ function Loaded({ data, api }: { data: SubData; api: SubDialogApi }) {
 
 /** Filter, "needs a look" notice, app groups and rows. */
 export function SubscriptionList({ api }: { api: SubDialogApi }) {
-  return <SubCardFrame rows={4}>{(data) => <Loaded data={data} api={api} />}</SubCardFrame>;
+  return <SubCardFrame card={useListCard()} rows={4}>{(data) => <Loaded data={data} api={api} />}</SubCardFrame>;
 }

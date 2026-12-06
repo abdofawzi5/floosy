@@ -11,12 +11,14 @@ type Props = {
   options: ComboOption[];
   t: ReviewT;
   assignLabel: string;
+  /** A write is in flight: Assign is disabled. */
+  busy: boolean;
   onAssign: (category: string) => void;
   onClear: () => void;
 };
 
 /** Appears while rows are selected: one category for all of them, one write. The only shadow here is the popover elevation. */
-export function BulkBar({ selected, options, t, assignLabel, onAssign, onClear }: Props) {
+export function BulkBar({ selected, options, t, assignLabel, busy, onAssign, onClear }: Props) {
   const [pick, setPick] = useState<string | null>(null);
   const [warn, setWarn] = useState(false);
   const label = t('n_sel', { n: selected });
@@ -29,7 +31,7 @@ export function BulkBar({ selected, options, t, assignLabel, onAssign, onClear }
         {warn && <Typography role="alert" variant="body2" color="error">{t('pick_first')}</Typography>}
       </div>
       <div className="flex gap-2">
-        <Button variant="contained" sx={{ minHeight: 44 }} onClick={() => (pick ? onAssign(pick) : setWarn(true))}>{assignLabel}</Button>
+        <Button variant="contained" sx={{ minHeight: 44 }} disabled={busy} onClick={() => (pick ? onAssign(pick) : setWarn(true))}>{assignLabel}</Button>
         <Button sx={{ minHeight: 44 }} onClick={onClear}>{t('clear')}</Button>
       </div>
     </Paper>

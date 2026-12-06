@@ -117,17 +117,16 @@ export function SubLinkDialog({ row, data, onClose, fromTxn, onSaved }: Props) {
           )}
         />
         {text('sl-price', t('lk_price'), 'price', f.set.price, 'price', { dir: 'ltr', mode: 'decimal' })}
-        <div className="flex flex-col gap-1">
-          <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>{t('lk_cur')}</Typography>
-          {detected || link
+        <Field
+          id="sl-cur" label={t('lk_cur')} group
+          control={() => (detected || link
             ? <Typography dir="ltr" sx={{ fontFamily: 'var(--font-mono)' }}>{v.currency}</Typography>
-            : <Segmented label={t('lk_cur')} items={CURRENCIES.map((c) => ({ value: c as string, label: c }))} value={v.currency} onChange={f.set.currency} />}
-        </div>
-        <div className="flex flex-col gap-1">
-          <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>{t('lk_cycle')}</Typography>
-          <Segmented label={t('lk_cycle')} items={cycleItems} value={v.cycle} onChange={f.set.cycle} />
-          {f.errorText('cycle') && <Typography role="alert" variant="caption" color="error">{f.errorText('cycle')}</Typography>}
-        </div>
+            : <Segmented label={t('lk_cur')} items={CURRENCIES.map((c) => ({ value: c as string, label: c }))} value={v.currency} onChange={f.set.currency} />)}
+        />
+        <Field
+          id="sl-cycle" label={t('lk_cycle')} group error={f.errorText('cycle')}
+          control={(p) => <Segmented label={t('lk_cycle')} items={cycleItems} value={v.cycle} onChange={f.set.cycle} aria-describedby={p['aria-describedby']} aria-invalid={p['aria-invalid']} />}
+        />
         <Field
           id="sl-renew" label={t('lk_renew')} help={t('lk_renew_h')}
           control={(p) => <TextField {...p} type="date" value={v.renewal} onChange={(e) => f.set.renewal(e.target.value)} fullWidth slotProps={{ htmlInput: { dir: 'ltr' } }} />}
@@ -136,6 +135,7 @@ export function SubLinkDialog({ row, data, onClose, fromTxn, onSaved }: Props) {
         {text('sl-note', t('lk_note'), 'note', f.set.note, 'note', { rows: 3 })}
         {link && <Typography variant="body2" color="text.secondary">{t('lk_rm_h')}</Typography>}
         {err}
+        <button type="submit" hidden />
       </form>
     </AppDialog>
   );

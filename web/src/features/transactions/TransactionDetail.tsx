@@ -9,6 +9,7 @@ import { Chip } from '../../components/Chip';
 import { Combobox, type ComboOption } from '../../components/Combobox';
 import { Field } from '../../components/Field';
 import { Money } from '../../components/Money';
+import { KeyValueList } from '../../components/KeyValueList';
 import { Notice } from '../../components/Notice';
 import { RatingToggle } from '../../components/RatingToggle';
 import { StateLoading } from '../../components/StateLoading';
@@ -16,6 +17,7 @@ import { txDetailStrings } from '../../i18n/txDetail';
 import { transactionStrings } from '../../i18n/transactions';
 import { useT } from '../../i18n/useT';
 import { date, money, rate as fmtRate, type Lang } from '../../services/format';
+import { DETAIL_PREFIX, TX_DIALOG } from '../../services/txDialogIds';
 import { SPEND_KINDS } from '../../services/kinds';
 import { accountName, categoryOptions, merchantName, name, palVar, rowLabel } from '../../services/referenceHelpers';
 import { parseDetailId, ratePreview, saveRecord, subStart } from '../../services/txDetailCalc';
@@ -28,7 +30,8 @@ import { useDeleteTransaction, useRestoreTransaction, useSaveTransaction, useSet
 import { SubDialogSlots } from '../subscriptions/dialogs';
 import { TxDetailTags } from './TxDetailTags';
 
-export const DETAIL_PREFIX = 'transaction-detail:';
+export { DETAIL_PREFIX };
+const NOT_SPEND: readonly string[] = [...SPEND_KINDS, 'declined'];
 const SUB_LINK_PREFIX = 'subscription-link-from-tx:';
 const SUB_KINDS = ['charge', 'refund', 'declined'];
 const toast = (text: string, action?: { label: string; onClick: () => void }) => useToastStore.getState().show(text, action);
@@ -69,7 +72,7 @@ function Body({ row, lang, onClose, pickSub }: { row: TxRow; lang: Lang; onClose
   const autoLabel = eff ? t('cat_auto', { v: name(eff, lang) }) : t('auto');
   const catOptions: ComboOption[] = [
     { value: '', label: autoLabel },
-    ...categoryOptions(cats, cur, !([...SPEND_KINDS, 'declined'] as string[]).includes(row.kind ?? '')).map((o) => ({
+    ...categoryOptions(cats, cur, !NOT_SPEND.includes(row.kind ?? '')).map((o) => ({
       value: o.value, label: lang === 'ar' ? o.labelAr : o.label, icon: o.icon ?? undefined, color: palVar(o.color, o.colorHex),
     })),
   ];
@@ -95,7 +98,7 @@ function Body({ row, lang, onClose, pickSub }: { row: TxRow; lang: Lang; onClose
       toast(t('deleted', { a: money(Number(row.amount), currency, lang) }), gone.rec ? { label: t('undo'), onClick: () => restore.mutate(gone, { onSuccess: () => toast(t('restored')), onError: () => toast(t('restore_fail')) }) } : undefined);
     } catch { setError(t('fail_del')); }
   };
-  const edit = () => openDialog(`transaction-form:${row.id}`);
+  const edit = () => openDialog(TX_DIALOG.form(row.id));
   const busy = save.isPending || del.isPending;
   const category = cats.find((c) => c.id === row.category_id);
 
@@ -146,12 +149,12 @@ function Body({ row, lang, onClose, pickSub }: { row: TxRow; lang: Lang; onClose
         )}
 
         {foreign && !pending && (
-          <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            <dt>{t('usd')}</dt><dd className="m-0 text-end"><Money amount={Number(row.amount)} currency={currency} lang={lang} /></dd>
-            <dt>{t('rate')}</dt><dd className="m-0 text-end" dir="ltr">{fmtRate(row.fx_rate ?? 0)}</dd>
-            <dt>{t('egp')}</dt><dd className="m-0 text-end"><Money amount={Number(row.amount_egp)} currency="EGP" lang={lang} /></dd>
-            <dt>{t('src')}</dt><dd className="m-0 text-end">{t(row.fx_source === 'manual' ? 'src_manual' : 'src_api')}</dd>
-          </dl>
+          <KeyValueList items={[
+            { label: t('usd'), value: <Money amount={Number(row.amount)} currency={currency} lang={lang} /> },
+            { label: t('rate'), value: <span dir="ltr">{fmtRate(row.fx_rate ?? 0)}</span> },
+            { label: t('egp'), value: <Money amount={Number(row.amount_egp)} currency="EGP" lang={lang} /> },
+            { label: t('src'), value: t(row.fx_source === 'manual' ? 'src_manual' : 'src_api') },
+          ]} />
         )}
         {pending && (
           <div className="flex flex-col gap-2">
@@ -202,7 +205,7 @@ export function TransactionDetailHost() {
     const [txId = '', currency = 'EGP', ...rest] = dialog.slice(SUB_LINK_PREFIX.length).split(':');
     return (
       <SubDialogSlots current={{ kind: 'link', rowId: null, fromTxn: { merchantId: rest.join(':'), currency } }}
-        onClose={() => open(`${DETAIL_PREFIX}${txId}`)} onSaved={(linkId) => open(`${DETAIL_PREFIX}${txId}:${linkId}`)} />
+        onClose={() => open(TX_DIALOG.detail(txId))} onSaved={(linkId) => open(`${TX_DIALOG.detail(txId)}:${linkId}`)} />
     );
   }
   if (!dialog?.startsWith(DETAIL_PREFIX)) return null;

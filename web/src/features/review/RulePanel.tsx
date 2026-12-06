@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -8,7 +8,7 @@ import { checkRule, otherMatches, type RuleIssue } from '../../services/reviewCa
 import type { RuleInput } from './useReviewPage';
 import type { ReviewT } from './shared';
 
-const ISSUE = { empty: 'pattern_err', invalid: 'bad_pat', nomatch: 'no_match' } as const satisfies Record<RuleIssue, string>;
+const ISSUE = { empty: 'pattern_err', invalid: 'bad_pat', unsupported: 'bad_syntax', nomatch: 'no_match' } as const satisfies Record<RuleIssue, string>;
 const LIST_MAX = 3;
 
 type Props = {
@@ -18,16 +18,18 @@ type Props = {
   /** The row's chosen category, or null when none (the panel then asks the row to warn). */
   category: string | null;
   onNeedCategory: () => void;
-  onAssign: (ids: string[], category: string, rule: RuleInput) => Promise<{ ruleSaved: boolean }>;
+  /** A write is in flight: Save is disabled. */
+  busy: boolean;
+  onAssign: (ids: string[], category: string, rule: RuleInput) => Promise<{ ok: boolean; ruleSaved: boolean }>;
 };
 
 /** "Make a rule" inside a row's details: pattern, a live note on other merchants it catches, save. */
-export function RulePanel({ merchantId, allIds, t, category, onNeedCategory, onAssign }: Props) {
+export function RulePanel({ merchantId, allIds, t, category, onNeedCategory, busy, onAssign }: Props) {
   const [pat, setPat] = useState(merchantId);
   const [saved, setSaved] = useState(false);
   const [issue, setIssue] = useState<RuleIssue | null>(null);
-  const live = checkRule(merchantId, pat);
-  const others = saved || live.issue === 'invalid' || live.issue === 'empty' ? [] : otherMatches(live.pattern, allIds, [merchantId]);
+  const live = useMemo(() => checkRule(merchantId, pat), [merchantId, pat]);
+  const others = useMemo(() => (saved || live.issue === 'invalid' || live.issue === 'unsupported' || live.issue === 'empty' ? [] : otherMatches(live.pattern, allIds, [merchantId])), [saved, live, allIds, merchantId]);
 
   const save = async () => {
     if (!category) return onNeedCategory();
@@ -47,7 +49,7 @@ export function RulePanel({ merchantId, allIds, t, category, onNeedCategory, onA
         )}
       />
       {others.length > 0 && <Notice body={t('also', { k: others.length, list })} />}
-      <div><Button variant="contained" onClick={() => void save()}>{t('rule_save')}</Button></div>
+      <div><Button variant="contained" disabled={busy} onClick={() => void save()}>{t('rule_save')}</Button></div>
     </div>
   );
 }
