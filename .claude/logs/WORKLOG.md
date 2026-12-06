@@ -3136,3 +3136,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: git rm old dashboard (js, screens, dialogs, tests, css, vendor/supabase.js); CI node test step removed; /index.html redirect; supa.py reads src/config.ts
 - Result: all checks green
 - Next: owner updates launch.json web entry
+
+## 2026-12-06 20:13 — executor — 420
+- Did: docs updated for React app (CLAUDE.md, ARCHITECTURE.md, mui-theme DESIGN.md)
+- Result: no stale refs; graphify updated
+- Next: commit

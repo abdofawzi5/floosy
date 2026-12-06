@@ -5,12 +5,13 @@ Personal finance from bank SMS: a Mac script reads CIB/HSBC messages from macOS 
 **Stack:** Python 3 (standard library only) · Supabase Postgres (project `samakrgrdarewmzlondm`, Frankfurt) · future mobile app (TBD)
 
 ## Commands
-- Install: none (standard library only). The program running it needs **Full Disk Access** to read `~/Library/Messages/chat.db`.
+- Install: Python side none (standard library only); web `npm --prefix web ci`. The sync program running it needs **Full Disk Access** to read `~/Library/Messages/chat.db`.
 - Sync new SMS: `python3 -I mac-sync/sync.py`
 - Resync everything: `python3 -I mac-sync/sync.py --full` (the database skips duplicates)
 - Dry run (no network): `python3 -I mac-sync/sync.py --dry-run`
 - Local HTML report: `python3 -I mac-sync/analyze.py` → `mac-sync/report.html`
-- Test: `node --test web/tests/` · `python3 -I -m unittest discover mac-sync/tests` · `supabase/tests/rls_check.sql` and `supabase/tests/views_check.sql` (run in SQL)
+- Web: `npm --prefix web run dev|build|typecheck|lint|test|e2e` (app is `web/index.html` → `web/src/`)
+- Test: `npm --prefix web run test` · `npm --prefix web run e2e` · `python3 -I -m unittest discover mac-sync/tests` · `supabase/tests/rls_check.sql` and `supabase/tests/views_check.sql` (run in SQL)
 - DB migrations: `supabase/migrations/NNN_name.sql`, applied in order (Supabase MCP `apply_migration`)
 
 ## Where things are
@@ -68,7 +69,7 @@ Rules:
 - Use Serena's symbol tools for navigating and editing code across files.
 - Not sure about a library API? Check the installed version's docs or source. Don't guess.
 - UI work → follow the `ui-ux-first` skill: design → demo → approval → build.
-- Frontend → `code-quality` §5 and §8: React + TypeScript, MUI (Material 3) + Tailwind, TanStack Query + Zustand, pages/components/services, logic only in single-purpose services, an update refreshes only the changed card, Vitest + Playwright tests (Arrange/Act/Assert, one `expect`, no time waits). The current `web/` is plain JS and is being migrated (tasks 338+).
+- Frontend → `code-quality` §5 and §8: React + TypeScript, MUI (Material 3) + Tailwind, TanStack Query + Zustand, pages/components/services, logic only in single-purpose services, an update refreshes only the changed card, Vitest + Playwright tests (Arrange/Act/Assert, one `expect`, no time waits). The app lives in `web/src/` (pages, components, features, services, stores, types, i18n, theme).
 - Schema changes go in a **new** migration file. Never edit an applied one.
 
 ## Logs

@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** simple   → model: haiku (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 418
 - **Can run in parallel with:** 419
 
@@ -24,4 +24,4 @@ Make the docs describe the React app as it now is.
 - Code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Edited CLAUDE.md (commands, frontend rule), docs/ARCHITECTURE.md (diagram, components, CSP, Web, Tests, decisions), docs/design/mui-theme/DESIGN.md. Checked by grep: no next.html / web/tests / old-file refs left. Project-init template not touched (none found). graphify updated.
