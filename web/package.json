@@ -10,9 +10,10 @@
     "lint": "eslint .",
     "test": "vitest run",
     "e2e": "playwright test",
-    "gen:types": "echo 'gen:types: filled by task 340' && exit 1"
+    "gen:types": "npx --yes supabase@latest gen types typescript --project-id samakrgrdarewmzlondm --schema public > src/types/database.ts"
   },
   "dependencies": {
+    "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/material": "^9.6.0",

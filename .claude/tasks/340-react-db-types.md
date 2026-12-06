@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 338
 - **Can run in parallel with:** 339
 
@@ -28,4 +28,7 @@ Generate the database types into `web/src/types/database.ts` and define the name
 - The Supabase client (341).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+- Added `web/src/types/database.ts` (generated via Supabase MCP, schema public, copied unchanged; no `private` schema), `web/src/types/domain.ts` (named types derived from `Database['public']['Tables'|'Views']`; `Flags` = `Settings['features']`, which is `Json`), and set `gen:types` in `web/package.json`.
+- Nullable view columns stay nullable; no `!`/`as`. Lint needed no ignore change.
+- Checked: `npm run typecheck`, `lint`, `test`, `build` in `web/` all pass.
+- Regenerate after a new migration: `npm --prefix web run gen:types` needs `supabase login` (or SUPABASE_ACCESS_TOKEN); or ask Claude to regenerate via Supabase MCP `generate_typescript_types`. Script not run here (no CLI/token).

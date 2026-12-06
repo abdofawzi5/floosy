@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** complex   → model: opus (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (awaiting test/review/verify)
 - **Depends on:** 338
 - **Can run in parallel with:** 340
 
@@ -36,4 +36,23 @@ Keep the strict CSP for the new app. MUI/Emotion inject `<style>` elements, whic
 - Screens and components.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files:
+- `web/middleware.ts` (new): Vercel Routing Middleware, matcher `/next`. Fetches `/next.html` (forwards the cookie for protected previews), replaces `__CSP_NONCE__` with a fresh nonce, sends `Content-Security-Policy`, `Cache-Control: no-store`. Upstream not ok -> 502. Nonce failure -> strict CSP without nonce.
+- `web/src/services/csp.ts` (new): `createNonce()` (16 bytes `crypto.getRandomValues`, base64), `buildCsp(nonce?)`, `NONCE_PLACEHOLDER`.
+- `web/src/services/styleCache.ts` (new): `readNonce(document)` (ignores placeholder), `createStyleCache(nonce)` = `createCache({ key: 'mui', nonce })` + the same `@layer mui` wrapping MUI's `StyledEngineProvider enableCssLayer` does (that provider builds its own cache and takes no nonce, see `node_modules/@mui/styled-engine/StyledEngineProvider/StyledEngineProvider.mjs`).
+- `web/src/main.tsx`: `StyledEngineProvider` replaced by `CacheProvider value={createStyleCache(readNonce(document))}`.
+- `web/next.html`: `<meta name="csp-nonce" content="__CSP_NONCE__">`.
+- `web/vercel.json`: `frame-ancestors` header no longer on paths starting with `next` (the middleware sends the full policy; avoids a second CSP header). `/next.html` served directly gets the strict CSP without a nonce (fails closed). Other headers unchanged; static assets keep default caching.
+- `web/tsconfig.json`: include `middleware.ts`.
+- `web/package.json` / lock: added `@emotion/cache@^11.14.0` (was only transitive; one `npm install`).
+- Tests: `web/src/services/csp.test.ts`, `web/src/services/styleCache.test.ts`, `web/e2e/csp.spec.ts` (runs the real middleware locally via `page.route('**/next')` against the vite preview; fails on any CSP console/`securitypolicyviolation` message and waits for MUI's 34px h4 so blocked styles time out; checks two loads get different nonces).
+- `docs/ARCHITECTURE.md` -> Security: nonce CSP note.
+
+Checked: typecheck, lint, test (6 passed), build, `npx playwright test` (3 passed). Negative check: forcing the cache nonce to `undefined` makes the CSP e2e fail. `vite` dev serves `next.html` and `main.tsx` fine (no CSP in dev; placeholder -> no nonce). Old `index.html` untouched.
+
+Deviations / left:
+- Runtime: current Vercel docs (routing-middleware/js-reference, fetched 2026-12-06) say the `middleware.ts` convention defaults to Node.js and `config.runtime` only lists `nodejs`. So no `runtime: 'edge'` is set; the code uses only Web APIs (`fetch`, `crypto.getRandomValues`, `btoa`), so it runs on either.
+- No RTL cache exists yet; the i18n/RTL task must build it via `createStyleCache` (comment in the file says so).
+- Not verified on a real Vercel preview deployment (no Vercel CLI here). Verify after deploy: `/next` returns the nonce header + `no-store`, and the sub-request to `/next.html` works with deployment protection on.
+- The app URL for the new entry on Vercel is `/next` (not `/next.html`, which is fail-closed unstyled).
+- `script-src 'self'` only; `base-uri` / `object-src` not set (not in the criteria; `object-src` falls back to `default-src`).

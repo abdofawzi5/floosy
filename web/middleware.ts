@@ -1,0 +1,28 @@
+// Vercel Routing Middleware (file convention, no Next.js). Serves the React entry with a per-request CSP nonce.
+import { buildCsp, createNonce, NONCE_PLACEHOLDER } from './src/services/csp';
+
+// /next.html itself is not matched (the fetch below would loop); vercel.json gives it the strict CSP without a nonce.
+export const config = { matcher: ['/next'] };
+
+export default async function middleware(request: Request): Promise<Response> {
+  // Forward the cookie so a protected preview deployment lets the sub-request through.
+  const upstream = await fetch(new URL('/next.html', request.url), {
+    headers: { cookie: request.headers.get('cookie') ?? '' },
+  });
+  if (!upstream.ok) return new Response('Bad gateway', { status: 502, headers: { 'Cache-Control': 'no-store' } });
+
+  let nonce: string | undefined;
+  try {
+    nonce = createNonce();
+  } catch {
+    nonce = undefined; // fail closed: strict CSP, Emotion styles blocked
+  }
+  const html = (await upstream.text()).replaceAll(NONCE_PLACEHOLDER, nonce ?? '');
+  return new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': buildCsp(nonce),
+      'Cache-Control': 'no-store',
+    },
+  });
+}

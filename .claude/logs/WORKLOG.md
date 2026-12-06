@@ -2596,3 +2596,13 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: Added Vite+React+TS toolchain in web/ (two entries index.html + next.html to dist/), MUI/Tailwind (CSS layers), Vitest, Playwright, ESLint rules; vercel.json build/output; CI test job runs npm ci/typecheck/lint/test/build.
 - Result: typecheck, lint, test, build, e2e pass; node --test web/tests 410/410; old dashboard parity checked via vite preview vs python server with mocked Supabase.
 - Next: verify 338; then 339 (CSP), 340 (gen:types).
+
+## 2026-12-06 17:42 — executor — 340 generated types
+- Did: added src/types/database.ts, domain.ts, gen:types script
+- Result: typecheck, lint, test, build pass
+- Next: none
+
+## 2026-12-06 17:45 — executor — 339 react CSP nonce
+- Did: web/middleware.ts (Vercel routing middleware, /next) adds per-request nonce + strict CSP + no-store; services/csp.ts, services/styleCache.ts (Emotion cache key mui, nonce, @layer mui); main.tsx uses CacheProvider; vercel.json strict no-nonce CSP on /next.html; added @emotion/cache; ARCHITECTURE Security note.
+- Result: typecheck, lint, test (6), build, playwright (3) pass; negative check fails as expected.
+- Next: tester/reviewer; verify on a real preview deploy (middleware runtime defaults to nodejs per current Vercel docs).
