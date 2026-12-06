@@ -2796,3 +2796,13 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: Toast live region, IconPicker fixes, ListRow/TxRow action slot, tests
 - Result: typecheck/lint/test/build green
 - Next: screens build the receipt button
+
+## 2026-12-06 18:37 — executor — 371 preview + e2e
+- Did: ComponentDemos on #theme-preview (EN/AR, light/dark), components.spec.ts (8 tests), 2nd Playwright webServer (dev, :5174)
+- Result: typecheck/lint/test/build pass; e2e 10/11 pass; fails: Combobox options 36px (<44px)
+- Next: fix Autocomplete option min-height in theme
+
+## 2026-12-06 18:38 — executor — 357 combobox option height
+- Did: moved MuiAutocomplete option minHeight override to listbox slot in createAppTheme.ts
+- Result: typecheck, lint, vitest, playwright (11) pass
+- Next: none

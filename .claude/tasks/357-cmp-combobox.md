@@ -35,3 +35,5 @@ One combobox for every dropdown: single or multi select, search above a threshol
 - Visual changes: Material Autocomplete replaces the custom popover and bottom sheet (no mobile sheet, no count label, no per-option sub/logo/color/chip). Multi shows chips inside the field.
 - Left: not wired into `#theme-preview` (shared file, not mine); keyboard/RTL checked in jsdom only, not a browser.
 - Fixed after report: options take optional `sub`, `logo`, `icon` (name), `color` (hex), `chip`, `unavailText`, drawn in `renderOption` with `Avatar`/`Chip`; label is the caller-translated string (no `theme.direction` lookup, `labelAr` dropped). `icon` is now a name string, not a node.
+
+- Fixed in 371 prep: option minHeight was set on the Autocomplete `option` slot (applied via the Popper), but MUI listbox rule `@media sm { minHeight: auto }` is emitted later and wins. Moved override to `listbox` -> `& .MuiAutocomplete-option` in web/src/theme/createAppTheme.ts.

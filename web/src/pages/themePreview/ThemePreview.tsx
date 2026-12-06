@@ -19,6 +19,7 @@ import Typography from '@mui/material/Typography';
 import { ThemeProvider } from '@mui/material/styles';
 import { CacheProvider } from '@emotion/react';
 import { themePreviewStrings, type Lang } from '../../i18n/themePreview';
+import { ComponentDemos } from './ComponentDemos';
 import { useThemePreview } from './useThemePreview';
 
 interface Props {
@@ -67,6 +68,7 @@ export function ThemePreview({ nonce }: Props) {
             </CardContent>
           </Card>
           <Box><Button variant="outlined" onClick={() => setOpen(true)}>{t.open}</Button></Box>
+          <ComponentDemos lang={lang} />
         </Box>
         <Dialog open={open} onClose={() => setOpen(false)}>
           <DialogTitle>{t.dialogTitle}</DialogTitle>

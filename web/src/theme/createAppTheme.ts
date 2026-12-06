@@ -171,7 +171,8 @@ function components(t: TokenMap): ThemeOptions['components'] {
     MuiPopover: { styleOverrides: { paper: { boxShadow: v('elevation-popover'), borderRadius: v('radius-button') } } },
     MuiAutocomplete: { styleOverrides: {
       paper: { boxShadow: v('elevation-popover'), borderRadius: v('radius-button') },
-      option: { minHeight: tap },
+      // The popper-level `option` slot loses to MUI's listbox `sm` rule (minHeight: auto), so target the listbox.
+      listbox: { '& .MuiAutocomplete-option': { minHeight: tap } },
     } },
     MuiBackdrop: { styleOverrides: { root: ({ theme }) => ({ backgroundColor: theme.vars.palette.scrim }) } },
     MuiTooltip: { styleOverrides: { tooltip: ({ theme }) => ({

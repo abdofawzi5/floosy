@@ -1,3 +1,5 @@
+import { defineStrings } from './useT';
+
 export type Lang = 'en' | 'ar';
 
 export const themePreviewStrings = {
@@ -42,3 +44,45 @@ export const themePreviewStrings = {
     link: 'رابط',
   },
 } as const;
+
+/** Text for the component demos on #theme-preview. Made-up samples only. */
+export const componentDemoStrings = defineStrings({
+  en: {
+    heading: 'Shared components', merchant: 'Sample Store', meta: 'Sample card', note: 'A made-up note',
+    groceries: 'Groceries', transport: 'Transport', food: 'Food', tagA: 'Recurring', tagB: 'Shared', off: 'Off', from: 'from sample', outside: 'outside budget',
+    edit: 'Edit', cardTitle: 'Sample card title', kpi: 'Spent this month', kpiHint: 'Made-up numbers',
+    pageTitle: 'Sample page', updated: 'Updated today',
+    chartTitle: 'Spending by week', chartSub: 'Sample data', chartLabel: 'Spending bars', chartHelp: 'Use the arrow keys to move between bars.',
+    showTable: 'Show as table', showChart: 'Show as chart', w1: 'Week 1', w2: 'Week 2', w3: 'Week 3', w4: 'Week 4', t1: 'W1', t2: 'W2', t3: 'W3', t4: 'W4', head1: 'Week', head2: 'Amount',
+    meter: 'Budget used', other: 'Other', rankNote: 'Sample ranking', emptyTitle: 'Nothing here yet', emptyBody: 'Sample empty state.',
+    group: 'This week', groupMeta: '3 items', total: 'Total',
+    openApp: 'Open app dialog', appTitle: 'Rename category', save: 'Save', cancel: 'Cancel', close: 'Close', appBody: 'Sample dialog body.',
+    openConfirm: 'Open confirm dialog', confirmTitle: 'Delete this item?', confirmBody: 'This sample cannot be undone.', confirm: 'Delete',
+    openIcons: 'Choose icon', showToast: 'Show toast', toast: 'Saved', undo: 'Undo',
+    notify: 'Notify me', rating: 'Was this useful?', yes: 'Yes', no: 'No',
+    view: 'View', day: 'Day', week: 'Week', monthOpt: 'Month', sections: 'Sections', summary: 'Summary', details: 'Details',
+    category: 'Category', categories: 'Categories', search: 'Search', noMatch: 'No matches', clear: 'Clear', open: 'Open list', closeList: 'Close list',
+    tags: 'Tags', nickname: 'Nickname', nicknameHelp: 'Shown on your list', nicknameError: 'Enter a name.', colour: 'Sample colour',
+    more: 'More details', moreBody: 'Hidden until opened.', info: 'Heads up', infoBody: 'A made-up information notice.', warn: 'Careful', warnBody: 'A made-up warning.', err: 'Problem', errBody: 'A made-up error.',
+    errTitle: 'Could not load', retry: 'Try again', loading: 'Loading',
+  },
+  ar: {
+    heading: 'المكونات المشتركة', merchant: 'متجر تجريبي', meta: 'بطاقة تجريبية', note: 'ملاحظة وهمية',
+    groceries: 'بقالة', transport: 'مواصلات', food: 'طعام', tagA: 'متكرر', tagB: 'مشترك', off: 'متوقف', from: 'من عينة', outside: 'خارج الميزانية',
+    edit: 'تعديل', cardTitle: 'عنوان بطاقة تجريبية', kpi: 'المصروف هذا الشهر', kpiHint: 'أرقام وهمية',
+    pageTitle: 'صفحة تجريبية', updated: 'حُدّث اليوم',
+    chartTitle: 'الإنفاق حسب الأسبوع', chartSub: 'بيانات تجريبية', chartLabel: 'أعمدة الإنفاق', chartHelp: 'استخدم مفاتيح الأسهم للتنقل بين الأعمدة.',
+    showTable: 'عرض كجدول', showChart: 'عرض كرسم', w1: 'الأسبوع 1', w2: 'الأسبوع 2', w3: 'الأسبوع 3', w4: 'الأسبوع 4', t1: '١', t2: '٢', t3: '٣', t4: '٤', head1: 'الأسبوع', head2: 'المبلغ',
+    meter: 'الميزانية المستخدمة', other: 'أخرى', rankNote: 'ترتيب تجريبي', emptyTitle: 'لا شيء هنا بعد', emptyBody: 'حالة فارغة تجريبية.',
+    group: 'هذا الأسبوع', groupMeta: '٣ عناصر', total: 'الإجمالي',
+    openApp: 'فتح نافذة التطبيق', appTitle: 'إعادة تسمية الفئة', save: 'حفظ', cancel: 'إلغاء', close: 'إغلاق', appBody: 'محتوى نافذة تجريبي.',
+    openConfirm: 'فتح نافذة التأكيد', confirmTitle: 'حذف هذا العنصر؟', confirmBody: 'لا يمكن التراجع عن هذا المثال.', confirm: 'حذف',
+    openIcons: 'اختيار أيقونة', showToast: 'عرض إشعار', toast: 'تم الحفظ', undo: 'تراجع',
+    notify: 'نبهني', rating: 'هل كان مفيدا؟', yes: 'نعم', no: 'لا',
+    view: 'العرض', day: 'يوم', week: 'أسبوع', monthOpt: 'شهر', sections: 'الأقسام', summary: 'ملخص', details: 'تفاصيل',
+    category: 'الفئة', categories: 'الفئات', search: 'بحث', noMatch: 'لا نتائج', clear: 'مسح', open: 'فتح القائمة', closeList: 'إغلاق القائمة',
+    tags: 'الوسوم', nickname: 'الاسم المستعار', nicknameHelp: 'يظهر في قائمتك', nicknameError: 'أدخل اسما.', colour: 'لون تجريبي',
+    more: 'مزيد من التفاصيل', moreBody: 'مخفي حتى يُفتح.', info: 'تنبيه', infoBody: 'إشعار معلومات وهمي.', warn: 'انتبه', warnBody: 'تحذير وهمي.', err: 'مشكلة', errBody: 'خطأ وهمي.',
+    errTitle: 'تعذر التحميل', retry: 'حاول مرة أخرى', loading: 'جارٍ التحميل',
+  },
+});

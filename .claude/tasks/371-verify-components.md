@@ -12,6 +12,7 @@ Pass/fail of tasks 355–369.
 ## Context (read only these)
 - `.claude/tasks/_react-migration-rules.md` (rules every task assumes)
 - .claude/tasks/354-*.md to 370-*.md
+- preview + e2e added: every component demoed on `#theme-preview` (dev only); `web/e2e/components.spec.ts` runs against the dev server (port 5174). Finding: Combobox options are 36px, not 44px (MuiAutocomplete `option` override has no effect).
 
 ## Acceptance criteria
 - [ ] Each acceptance criterion of tasks 355–369 marked pass or fail in Result, with the command or check used as evidence.
