@@ -3211,3 +3211,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: ran typecheck, lint, test, build, e2e; proved 0 icons.json requests on signed-in shell
 - Result: PASS all three
 - Next: commit and push
+
+## 2026-12-06 22:34 — executor — 428 stale chunk reload
+- Did: staleChunkReload service + PageBoundary componentDidCatch reload once (10 s sessionStorage guard)
+- Result: typecheck/lint/test/build green
+- Next: deploy, verify on stale tab

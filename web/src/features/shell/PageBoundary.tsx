@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { reloadOnStaleChunk } from '../../services/staleChunkReload';
 
 interface Props {
   children: ReactNode;
@@ -6,12 +7,16 @@ interface Props {
 }
 
 /** Shows `fallback` when the page throws. Key it by route so a new route starts clean.
- * shortcut: React.lazy caches a failed chunk load, so Retry re-renders but cannot re-fetch that chunk; reload if this shows up. */
+ * A missing chunk (stale tab after a deploy) reloads the page once; React.lazy caches the failure, so Retry alone cannot fix it. */
 export class PageBoundary extends Component<Props, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    reloadOnStaleChunk(error, { storage: sessionStorage, now: Date.now, reload: () => location.reload() });
   }
 
   render() {
