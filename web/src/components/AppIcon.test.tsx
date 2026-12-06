@@ -19,3 +19,12 @@ it('draws an outline: computed fill is none', () => {
   // Assert
   expect(fill).toBe('none');
 });
+
+it('forwards a className to the svg', () => {
+  // Arrange
+  renderThemed(<AppIcon name="plus" className="MuiChip-icon" />);
+  // Act
+  const svg = document.querySelector('svg') as Element;
+  // Assert
+  expect(svg.classList.contains('MuiChip-icon')).toBe(true);
+});

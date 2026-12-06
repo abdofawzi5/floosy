@@ -3226,3 +3226,13 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: chip label 14/500, M3 logical padding, icon margin fix, AppDialog py-4 + footer divider, RTL shot
 - Result: all checks green
 - Next: review
+
+## 2026-12-06 23:00 — executor — 430 faster CI
+- Did: split CI into parallel checks/e2e/python jobs, playwright cache, 4 CI workers
+- Result: local e2e green (201)
+- Next: read real timings after push
+
+## 2026-12-06 23:01 — executor — 431 chip icon className
+- Did: AppIcon forwards className/style; unit + e2e test
+- Result: all checks green
+- Next: commit
