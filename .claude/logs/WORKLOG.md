@@ -2841,3 +2841,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: sign-out local fallback + error toast (Toast mounted in Shell), clear toast/dialog on sign-out, strip error params + expired-link notice, comment fix, phone TabBar e2e.
 - Result: typecheck, lint, Vitest, build, Playwright 34/34 green.
 - Next: re-review/verify 374.
+
+## 2026-12-06 19:01 — verifier — 377 verify shell
+- Did: ran typecheck/lint/vitest(1102)/build/playwright(34) and checked 372-376 criteria
+- Result: 372,373,374,376 pass; 375 partial (no CI e2e step)
+- Next: add CI e2e step, then mark 375 done
