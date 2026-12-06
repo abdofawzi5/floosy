@@ -3166,3 +3166,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: x-floosy-raw header + redirect:manual in middleware.ts; vercel.json redirect skips that header; test; ARCHITECTURE note
 - Result: typecheck/lint/test/build run
 - Next: deploy, curl /
+
+## 2026-12-06 21:56 — executor — middleware csp import hotfix
+- Did: web/middleware.ts imports ./src/services/csp.js (Node ESM needs extension)
+- Result: typecheck/lint/test/build pass
+- Next: deploy, check / returns 200

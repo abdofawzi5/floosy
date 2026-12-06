@@ -1,5 +1,6 @@
 // Vercel Routing Middleware (file convention, no Next.js). Serves the React entry with a per-request CSP nonce.
-import { buildCsp, createNonce, NONCE_PLACEHOLDER, SECURITY_HEADERS } from './src/services/csp';
+// .js extension required: Vercel runs middleware as unbundled Node ESM; csp.ts must stay free of relative imports.
+import { buildCsp, createNonce, NONCE_PLACEHOLDER, SECURITY_HEADERS } from './src/services/csp.js';
 
 // Only the root document is matched. /index.html is not (the fetch below would loop); vercel.json gives it the strict CSP without a nonce.
 export const config = { matcher: ['/'] };
