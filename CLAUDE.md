@@ -68,6 +68,7 @@ Rules:
 - Use Serena's symbol tools for navigating and editing code across files.
 - Not sure about a library API? Check the installed version's docs or source. Don't guess.
 - UI work → follow the `ui-ux-first` skill: design → demo → approval → build.
+- Frontend → `code-quality` §5 and §8: React + TypeScript, MUI (Material 3) + Tailwind, TanStack Query + Zustand, pages/components/services, logic only in single-purpose services, an update refreshes only the changed card, Vitest + Playwright tests (Arrange/Act/Assert, one `expect`, no time waits). The current `web/` is plain JS and is being migrated (tasks 338+).
 - Schema changes go in a **new** migration file. Never edit an applied one.
 
 ## Logs

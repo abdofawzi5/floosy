@@ -6,7 +6,7 @@ description: Concrete UI/UX standards for Floosy (bilingual EN/AR finance dashbo
 # UI/UX standards (the content; `ui-ux-first` is the process)
 
 Sources, checked against the official pages on 2026-12-01: **NN** = Nielsen's 10 heuristics https://www.nngroup.com/articles/ten-usability-heuristics/ ; **WCAG** = WCAG 2.2 https://www.w3.org/TR/WCAG22/ (each SC anchor is its name in kebab-case, e.g. `#target-size-minimum`); **M3** = Material 3 https://m3.material.io/ ; **HIG** = Apple Human Interface Guidelines https://developer.apple.com/design/human-interface-guidelines/ ; **W3C i18n** https://www.w3.org/International/. Numbers marked "house rule" are Floosy choices, not from a standard. Sections 3, 5, 6, 8 and 9 open with a scope line; any number or claim with no URL, SC number or NN heuristic name is a house rule. Apple and M3 pages are script-rendered and could only be confirmed through search results, not read in full; claims I could not confirm were removed or relabelled as house rules.
-Token names are from `web/tokens.css`. Never hard-code a value that has a token. Reuse a shared component before building one (CLAUDE.md "one component per UI element").
+Token names are from `web/tokens.css`; they feed the MUI theme and the Tailwind config, so use the theme/Tailwind name, never the raw value. Never hard-code a value that has a token. Reuse a shared component before building one (CLAUDE.md "one component per UI element").
 
 ## 1. Nielsen's 10 heuristics, applied
 1. **Visibility of system status (NN):** show sync/loading/saved state; skeleton while loading; say which month is selected; show "last synced".

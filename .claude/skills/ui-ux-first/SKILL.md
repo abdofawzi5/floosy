@@ -50,5 +50,8 @@ Give a 3–5 line summary of the design decisions, and ask: **"Approve, or what 
 ## 7. Hand off
 The executor builds from the approved DESIGN.md + prototype. Production code must:
 - reuse existing components first, then build new ones from the design system tokens;
+- use the framework's Material Design components (themed from the tokens) and Tailwind for layout and responsiveness;
+- split the design into pages and one-job components; data and logic go to services, server state to the state-management package (see `code-quality` §5);
+- mark in DESIGN.md which data card each piece of data belongs to, so an update refreshes only that card;
 - implement every state from step 3;
 - match the prototype — the verifier compares them.

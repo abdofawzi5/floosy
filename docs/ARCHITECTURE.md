@@ -132,6 +132,7 @@ Months are in Africa/Cairo time.
 - Tests: `mac-sync/tests/`, `mcp-server/tests/` (Python `unittest`) and `web/tests/` (`node --test`), all with made-up samples only.
 
 ## Decisions (newest first)
+- 2026-12-06: The web dashboard moves from plain no-build ES modules to React + TypeScript (strict) + Vite, MUI (Material 3, themed from `tokens.css`) + Tailwind CSS, TanStack Query (server state, one key per data card, updates invalidate only affected keys) + Zustand (UI state), Vitest + Testing Library + Playwright. Migrated in place in `web/`, screen by screen (tasks 338+). Supersedes the 2026-11-28 no-build decision once done; rules in `code-quality` §5 and §8.
 - 2026-12-06: An outgoing transfer counts as spending when the owner categorised it (not `transfer_out`) or hand-tagged it; `v_transactions.is_spend` is the one place the rule lives.
 - 2026-12-02: Finding an app's domain calls Brandfetch Brand Search from the browser on button press (public client ID, empty hides the button). This partly supersedes the 2026-11-29 line that the CSP never calls out; logos are still fetched only by the Mac sync.
 - 2026-12-02: A linked transaction counts under its subscription's category in every view; a per-transaction override still wins.

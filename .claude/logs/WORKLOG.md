@@ -2581,3 +2581,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: added is_spend to report.js COLS; new smoke test asserting the report read selects is_spend; task Result line added.
 - Result: node --test web/tests/ 410 pass, 0 fail. Not committed.
 - Next: main session to review and commit with the 337 work.
+
+## 2026-12-06 17:04 — planner — React migration plan (338–422)
+- Did: wrote 85 task files 338–422 plus shared rules .claude/tasks/_react-migration-rules.md for porting web/ to React+TS+Vite, MUI+Tailwind, TanStack Query+Zustand, Vitest+Playwright. Two Vite entries until cutover (old index.html keeps working, new app at next.html).
+- Result: groups foundation 338–345, services 346–353, theme design + components 354–371, shell/login 372–377, screens 378–416 (exec/test/review/verify per group), cross flows + cutover + cleanup + docs + final review/verify 417–422.
+- Next: run 338 (opus). Owner decisions pending: CSP style-src for MUI/Emotion (339), theme mapping approval (354).
