@@ -22,5 +22,7 @@ export default defineConfig({
     globals: true,
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test-setup.ts'],
+    // Vitest blanks CSS by default; the theme reads tokens.css as text (?raw).
+    css: { include: /tokens\.css/ },
   },
 });

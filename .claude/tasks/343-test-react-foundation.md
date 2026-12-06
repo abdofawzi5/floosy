@@ -2,7 +2,7 @@
 
 - **Role:** tester
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 341, 342
 - **Can run in parallel with:** 350, 351
 
@@ -29,3 +29,6 @@ Vitest tests for `authService`, `referenceData` helpers, `queryKeys` and the CSP
 
 ## Result
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+
+Done (tester). New files in `web/src/services/`: `authService.client.test.ts` (14: signIn sent/422/otp_disabled/500/throw, shouldCreateUser false; signOut; getSession; onAuthChange + unsubscribe; Supabase `db` faked with `vi.mock`), `flags.test.ts` (9 parseFlags cases), `queryKeys.test.ts` (8: different months differ, same equal, filters, group prefix, no duplicate keys), `referenceHelpers.more.test.ts` (28: every helper, Arabic fallback, disabled kept when selected, missing id). Existing 342 tests kept.
+Check: typecheck pass, lint pass, build pass. `npm test`: my 59 new tests pass; 4 failures in other tasks' files (not mine, not fixed): `brandSearch.test.ts` (AbortError/TimeoutError mapping), `color.test.ts` (clear mid colour warning returns ["dark"]), `dates.test.ts` (`validDay("2026-13-01")` throws RangeError "Invalid time value" from `services/dates.ts:4` - production bug: should return false).

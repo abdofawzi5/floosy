@@ -1,7 +1,7 @@
 // Pure day checks. Days are 'YYYY-MM-DD' calendar dates.
 export const ms = (d: string): number => Date.parse(`${d}T00:00:00Z`);
 export const validDay = (d: string | null | undefined): boolean =>
-  /^\d{4}-\d{2}-\d{2}$/.test(d ?? '') && new Date(ms(d ?? '')).toISOString().slice(0, 10) === d;
+  /^\d{4}-\d{2}-\d{2}$/.test(d ?? '') && !Number.isNaN(ms(d ?? '')) && new Date(ms(d ?? '')).toISOString().slice(0, 10) === d;
 
 export type RangeError = '' | 'both' | 'order' | 'invalid';
 

@@ -2,7 +2,7 @@
 
 - **Role:** tester
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 346, 347
 - **Can run in parallel with:** 343, 351
 
@@ -28,3 +28,11 @@ Port the old `node --test` cases for tasks 346 and 347 to Vitest under the new t
 
 ## Result
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+
+### Result (tester)
+Status: done (one production bug reported, below).
+Files (web/src/services/, next to code): format, textSearch, rank, chartScale, dates, color, contrast, brandSearch, overviewCalc, breakdownCalc, chartTrendCalc, chartCategoryCalc, heatmapCalc, leftTodayCalc, unusualCalc, feesCalc, cashCheckCalc `.test.ts`. About 300 tests, one `expect` each, no waits. Fixtures made up.
+Old to new: format.test -> format.test; contrast.test -> contrast.test (tokens.css pairs, light+dark); brand-search.test (pure + fetch via `vi.stubGlobal`) -> brandSearch.test; combobox-render (toggleValue) -> textSearch.test (also normalize Arabic, optLabel, filterOptions, nextEnabled); rank-list (topWithOther) -> rank.test; chart.test (DOM `barChart`) -> not pure, left for component task, chartScale.test covers pure helpers; overview-calc + forecast-calc (steadyForecast, renewalsToCome, paceLine) -> overviewCalc.test; breakdown-calc -> breakdownCalc.test; charts-calc -> chartTrendCalc.test + chartCategoryCalc.test; unusual-calc -> unusualCalc.test; cash-check-calc -> cashCheckCalc.test; misc-calc heatmap + leftToday -> heatmapCalc.test + leftTodayCalc.test. Added: dates, color, feesCalc (no old test). Not ported: `selfCheck` (dropped in 347), dialog wiring in brand-search.test, sub-watch/review parts of misc-calc (other modules).
+Dropped cases: old string inputs where the new types forbid them (`spent_egp: '10.5'`, `'abc'`, string `spend_amount`, `currency: 'USD'` on spending rows). No casts used.
+Checked: typecheck, lint, build pass. `vitest run`: all mine pass. Not mine: `styleCache.test.ts` rtl case fails (other task).
+Bug: `validDay('2026-13-01')` throws `RangeError: Invalid time value` (src/services/dates.ts:4; same in web/day-check.js). Kept as `test.fails` in dates.test.ts; flip to `test` when fixed.

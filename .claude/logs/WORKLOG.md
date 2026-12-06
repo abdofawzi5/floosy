@@ -2636,3 +2636,33 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: DESIGN.md (token to MUI/Tailwind map, RTL, overrides, contrast) and prototype.html in docs/design/mui-theme/
 - Result: design ready, owner approval NOT yet recorded
 - Next: main session gets owner approval, then records it in DESIGN.md and task Result before task 355
+
+## 2026-12-06 18:12 — main — redesign allowed
+- Did: owner allows visual redesign with the new MUI components; _react-migration-rules.md updated (features and data stay).
+- Result: parity is now about content and flows, not exact look.
+- Next: continue migration.
+
+## 2026-12-06 18:13 — executor — 342 query client, keys, reference data
+- Did: queryClient, queryKeys (all screens), flags parser, pure reference helpers, 5 fetchers, hooks, provider in main.tsx, tests.
+- Result: typecheck, lint, test, build pass.
+- Next: flag names/descriptions need i18n tables; accounts fetcher for the first screen that needs it.
+
+## 2026-12-06 18:15 — tester — 343 foundation tests
+- Did: added authService/flags/queryKeys/referenceHelpers tests (59)
+- Result: new tests pass; typecheck/lint/build pass; 4 failures elsewhere (dates.validDay RangeError bug, color, brandSearch)
+- Next: executor fix validDay
+
+## 2026-12-06 18:16 — tester — 350 core/overview service tests
+- Did: 17 Vitest files in web/src/services (format, textSearch, rank, chartScale, dates, color, contrast, brandSearch, overview/breakdown/chartTrend/chartCategory/heatmap/leftToday/unusual/fees/cashCheck calc).
+- Result: all pass; typecheck, lint, build pass. Bug: validDay month 13 throws (dates.ts), test.fails. styleCache rtl test fails (not mine).
+- Next: executor fix validDay; reviewer.
+
+## 2026-12-06 18:16 — tester — 351 test-svc-subs-misc
+- Did: 14 Vitest files in web/src/services for subs, review, accounts, merchants, report, checkin, tag-range, edit, heatmap, left-today, sub-watch calcs.
+- Result: 255 new tests pass; tsc and eslint clean on them. Full run: 1 unrelated failure (styleCache.test.ts, task 355). No production bugs found.
+- Next: port rowLabel and review-groups draftFor tests when those modules exist.
+
+## 2026-12-06 18:17 — executor — 355 react theme
+- Did: theme from tokens.css (?raw), createAppTheme, RTL Emotion cache via createStyleCache (+layer-aware RTL fix), Tailwind @theme, fonts, dev #theme-preview, drift tests. Deps: stylis, stylis-plugin-rtl, @types/stylis.
+- Result: typecheck/lint/test/build and csp e2e pass.
+- Next: remaining overrides (Switch, BottomNavigation, Select) with components 356+; wrap App in ThemeProvider.

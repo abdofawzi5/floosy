@@ -17,7 +17,7 @@ React + TypeScript (`strict: true`) + Vite · MUI (Material 3 theme built from `
 
 ## Rollout: in place, two entries until cutover
 - Until task 418 the old dashboard stays at `web/index.html`, unchanged, and keeps working. The new app is built from `web/next.html`.
-- A migrated screen must match the old screen at the same route (visual parity, not a redesign). List any deviation in the task's Result.
+- A migrated screen keeps the old screen's content, data and flows at the same route. **Owner, 2026-12-06: the look may change** where Material 3 components do it better (layout, spacing, component style), as long as it stays within the design tokens and `ui-ux-standards` (contrast, RTL, 44px targets, every state). Never drop a feature or a piece of data. List visual changes in the task's Result.
 - Old files (`web/*.js`, `web/screens/`, `web/dialogs/`, `web/tests/`) are deleted only in task 419. Before that, do not edit them.
 - Hash routes stay as they are (`#overview`, `#transactions?…`). The magic-link return uses `?code=` and must not collide with them.
 

@@ -1,4 +1,4 @@
-import { readNonce } from './styleCache';
+import { createStyleCache, readNonce } from './styleCache';
 
 function docWithNonce(content: string): Document {
   const doc = document.implementation.createHTMLDocument();
@@ -29,4 +29,17 @@ test('readNonce ignores the unreplaced placeholder', () => {
 
   // Assert
   expect(nonce).toBeUndefined();
+});
+
+test('the rtl cache mirrors left/right inside the mui layer', () => {
+  // Arrange
+  const cache = createStyleCache(undefined, 'rtl');
+  const inserted: string[] = [];
+  cache.sheet.insert = (rule) => { inserted.push(rule); };
+
+  // Act
+  cache.insert('.x', { name: 'x', styles: 'margin-left:4px;' }, cache.sheet, false);
+
+  // Assert
+  expect(inserted.join('')).toContain('@layer mui{.x{margin-right:4px;}}');
 });

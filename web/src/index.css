@@ -1,3 +1,81 @@
 /* Layer order: Tailwind preflight (base) < MUI incl. CssBaseline (mui) < Tailwind utilities. So CssBaseline wins over preflight and utilities win over MUI. */
 @layer theme, base, mui, components, utilities;
 @import "tailwindcss" source(".");
+
+/* Fonts are vendored in web/fonts (CSP font-src 'self'; no external host). */
+@font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url(../fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:400;font-display:swap;src:url(../fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;font-display:swap;src:url(../fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2')}
+
+/* Tailwind holds no values: every key aliases a tokens.css variable under a different name (same name would be circular). */
+@theme inline {
+  --*: initial;
+  --spacing: 4px; /* p-1..p-12 = the --space-* tokens; p-5, p-7... are not part of the scale */
+  --breakpoint-md: 900px;
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
+
+  --color-brand: var(--color-primary);
+  --color-brand-hover: var(--color-primary-hover);
+  --color-brand-tint: var(--color-primary-tint);
+  --color-on-brand: var(--color-on-primary);
+  --color-ink: var(--color-text);
+  --color-ink-muted: var(--color-text-muted);
+  --color-canvas: var(--color-background);
+  --color-panel: var(--color-surface);
+  --color-sunken: var(--color-surface-sunken);
+  --color-line: var(--color-border);
+  --color-line-strong: var(--color-border-strong);
+  --color-ok: var(--color-success);
+  --color-warn: var(--color-warning);
+  --color-bad: var(--color-error);
+  --color-gold: var(--color-accent);
+  --color-gold-ink: var(--color-accent-text);
+  --color-chart-1: var(--pal-1);
+  --color-chart-2: var(--pal-2);
+  --color-chart-3: var(--pal-3);
+  --color-chart-4: var(--pal-4);
+  --color-chart-5: var(--pal-5);
+  --color-chart-6: var(--pal-6);
+  --color-chart-7: var(--pal-7);
+  --color-chart-8: var(--pal-8);
+  --color-chart-9: var(--pal-9);
+  --color-chart-10: var(--pal-10);
+  --color-scrim: color-mix(in srgb, var(--color-text) 50%, transparent);
+
+  --radius-ctl: var(--radius-button);
+  --radius-panel: var(--radius-card);
+  --radius-pill: var(--radius-chip);
+  --radius-tile: var(--radius-icon-tile);
+  --shadow-popover: var(--elevation-popover);
+  --ease-standard: var(--ease-standard);
+  --duration-fast: var(--motion-fast);
+  --duration-base: var(--motion-base);
+
+  --height-topbar: var(--topbar-h);
+  --height-tabbar: var(--tabbar-h);
+  --width-sidebar: var(--sidebar-w);
+  --size-avatar: var(--avatar-size);
+  --min-height-tap: var(--button-min-height);
+  --container-content: var(--content-max);
+  --container-reading: var(--reading-max);
+
+  --text-hero: var(--text-hero-size-mobile);
+  --text-hero--line-height: var(--text-hero-line-height);
+  --text-h1: var(--text-h1-size-mobile);
+  --text-h1--line-height: var(--text-h1-line-height);
+  --text-h2: var(--text-h2-size-mobile);
+  --text-h2--line-height: var(--text-h2-line-height);
+  --text-h3: var(--text-h3-size-mobile);
+  --text-h3--line-height: var(--text-h3-line-height);
+  --text-kpi: var(--text-kpi-size-mobile);
+  --text-base: var(--text-body-size-mobile);
+  --text-base--line-height: var(--text-body-line-height);
+  --text-sm: var(--text-small-size-mobile);
+  --text-sm--line-height: var(--text-small-line-height);
+  --text-xs: var(--text-caption-size-mobile);
+  --text-xs--line-height: var(--text-caption-line-height);
+}

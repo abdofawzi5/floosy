@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (needs verify)
 - **Depends on:** 354 (approved)
 - **Can run in parallel with:** none
 
@@ -28,4 +28,7 @@ Implement the approved token mapping so every later component gets its look from
 - Shared components (356+).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+**Files:** `web/src/theme/{tokens.ts,createAppTheme.ts,index.ts,augment.d.ts,theme.test.ts,tokens.test.ts}`, `web/src/pages/themePreview/{ThemePreview.tsx,useThemePreview.ts}`, `web/src/i18n/themePreview.ts`, `web/src/services/styleCache.ts` (+test, new `direction` arg), `web/src/main.tsx`, `web/src/index.css` (fonts + Tailwind `@theme inline`), `web/vite.config.ts` (vitest `css.include` so `tokens.css?raw` is not blanked). Deps added: `stylis`, `stylis-plugin-rtl` (deps), `@types/stylis` (dev).
+**Spike findings:** (1) MUI 9.6 `cssVariables: { colorSchemeSelector: '[data-theme="%s"]' }` works (string with `%s` is replaced in `getColorSchemeSelector`); needs `CssThemeVariables { enabled: true }` augmentation to type `colorSchemes`/`vars`. (2) `stylis-plugin-rtl` 2.1.1 loads with Emotion 11.14 but does NOT flip rules inside our `@layer mui{}` wrapper (it only handles top-level/@media/rule parents); `styleCache.ts` wraps it (`rtlInsideLayer`) and a test proves `margin-left` becomes `margin-right`. (3) Vitest blanks CSS imports, hence `css.include`.
+**Checked:** typecheck/lint/test (699 pass)/build pass; `e2e/csp.spec.ts` 2/2 pass; dev `#theme-preview` loads, toggling AR sets `dir=rtl`, no console errors.
+**Not done / deviations:** `MuiSwitch`, `MuiBottomNavigation`, `MuiSelect` menu details, `MuiFormLabel` helper text, Snackbar mobile offset/role are not overridden yet (default MUI look; they belong with their shared components 356+). KPI line-height uses H3's (no KPI token). Preview is dev-only; the production App is not yet wrapped in `ThemeProvider` (App wiring is for the shell task). Contrast pairs (design section 8) not recomputed in a test; drift test covers token existence and palette equality. Visual changes vs old look: none intended. Not eyeballed visually by the owner.
