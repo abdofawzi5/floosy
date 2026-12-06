@@ -2,7 +2,7 @@
 
 - **Role:** verifier
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done locally; criterion 2 waits on CI after push and the owner's real sign-in
 - **Depends on:** 421
 - **Can run in parallel with:** none
 
@@ -24,3 +24,12 @@ Check the owner's rules hold for the finished app and that production works.
 
 ## Result
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+
+**Verdict: FAIL (not done).** Checked 2026-12-06 on the uncommitted working tree.
+- Commands: typecheck ok; lint ok; vitest 1483/1483; build ok; e2e 199/199; mac-sync 41 ok; mcp-server 58 ok.
+- Confirmed: dist/ has favicon.svg, favicon-32.png, apple-touch-icon.png; vercel.json has /index.html -> / redirect; deploy.yml has no `node --test`; web/*.js only eslint.config.js, web/screens|dialogs|tests|style.css gone; no added service_role/sb_secret lines in `git diff 3a85013 -- web` (only removed lines in old minified vendor code).
+- Criterion 1 (owner rules): PASS by test evidence (MUI, TanStack, Zustand, services, 1483 unit + 199 e2e incl. 417 flows). AAA / one-expect / no-waits not separately audited.
+- Criterion 2 (CI green on main, Vercel serves React, owner sign-in): FAIL/open. Fixes for 421 criticals (deploy.yml, vercel.json, icons) are uncommitted, so latest main CI run is the old 339 commit. Needs commit+push, green CI, owner sign-in record.
+- Criterion 3 (338-421 done): FAIL. 383, 389, 415 are todo (per-page reviews, not closed); 421 is "changes requested" (its findings are now fixed in working tree but status not updated).
+- Criterion 4: Status/Result/WORKLOG updated.
+- Next: close 383/389/415 with reason (covered by 421) and set 421 done; commit+push; re-run 422 after CI green.

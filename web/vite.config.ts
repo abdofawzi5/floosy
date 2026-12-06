@@ -4,8 +4,6 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // fonts/ and vendor/ are imported by src (bundled); publicDir would copy them twice.
-  publicDir: false,
   build: { outDir: 'dist' },
   preview: { host: '127.0.0.1' },
   test: {

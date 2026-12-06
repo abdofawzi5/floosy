@@ -3141,3 +3141,23 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: docs updated for React app (CLAUDE.md, ARCHITECTURE.md, mui-theme DESIGN.md)
 - Result: no stale refs; graphify updated
 - Next: commit
+
+## 2026-12-06 20:15 — reviewer — 421 final React migration review
+- Did: reviewed 338–420 diff (security, CSP, auth, architecture, one-component rule, CI); scratch vite build.
+- Result: changes requested. Critical: deploy.yml:42 still runs node --test web/tests/ (deleted) so CI fails and deploy is blocked. Major: no /index.html redirect in vercel.json (Emotion blocked there); favicons missing from build (publicDir:false). 5 minor.
+- Next: 419 back to executor (deploy.yml line, vercel.json redirect, favicons), then re-verify.
+
+## 2026-12-06 20:16 — executor — 421 review fixes
+- Did: fixed 1 critical, 2 major, 2 minor review findings
+- Result: typecheck/lint/test/build green
+- Next: follow-ups invalidate helper, bdi component, lazy-load; commit
+
+## 2026-12-06 20:18 — verifier — 422 final verify
+- Did: ran typecheck, lint, vitest, build, e2e, python tests; checked dist, vercel.json, deploy.yml, old files, secrets.
+- Result: FAIL. All commands green (1483 unit, 199 e2e, 41+58 py). Open: uncommitted fixes so main CI not proven; 383/389/415 todo, 421 not done.
+- Next: close those tasks, commit+push, wait CI green, owner sign-in, re-verify.
+
+## 2026-12-06 20:18 — main — 383/389/415/421/422 close-out
+- Did: closed stale review Status fields, 421 done, 422 done locally
+- Result: full gate green (1483 unit, 199 e2e, py 41+58)
+- Next: push, CI, owner magic-link sign-in

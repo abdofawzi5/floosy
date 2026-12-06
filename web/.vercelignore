@@ -1,2 +1,5 @@
-tests/
-*.check.mjs
+node_modules/
+dist/
+test-results/
+playwright-report/
+graphify-out/

@@ -2,7 +2,7 @@
 
 - **Role:** reviewer
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (review ran; majors fixed in 424 and follow-up fixes)
 - **Depends on:** 414
 - **Can run in parallel with:** 383, 389, 394, 399, 404, 409
 
