@@ -10,7 +10,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SESSION = HERE / 'session.json'
 CONFIG = HERE / 'config.json'
-WEB_CONFIG = HERE.parent / 'web' / 'config.js'
+WEB_CONFIG = HERE.parent / 'web' / 'src' / 'config.ts'
 SKEW = 60  # refresh this many seconds before the access token expires
 
 
@@ -29,7 +29,7 @@ class SupaError(Exception):
 
 
 def config():
-    """(url, publishable key) from mcp-server/config.json, else web/config.js. Both hold public values only."""
+    """(url, publishable key) from mcp-server/config.json, else web/src/config.ts. Both hold public values only."""
     if CONFIG.exists():
         c = json.loads(CONFIG.read_text())
         url, key = c.get('supabase_url'), c.get('publishable_key')
@@ -38,7 +38,7 @@ def config():
         m = lambda name: (re.search(rf"{name}\s*=\s*['\"]([^'\"]+)['\"]", js) or [None, None])[1]
         url, key = m('SUPABASE_URL'), m('SUPABASE_KEY')
     if not url or not key:
-        raise SupaError('No Supabase URL/publishable key: add mcp-server/config.json or web/config.js')
+        raise SupaError('No Supabase URL/publishable key: add mcp-server/config.json or web/src/config.ts')
     if not url.startswith('https://'):
         raise SupaError('Supabase URL must be https')
     return url.rstrip('/'), key

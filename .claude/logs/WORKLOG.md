@@ -3131,3 +3131,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: React entry is now web/index.html; middleware nonce CSP on /, strict CSP on /index.html; magic link redirect = location.origin (as old app); removed NotMigrated; e2e paths moved to /.
 - Result: typecheck, lint, test (1483), build, e2e (199) pass; dist has index.html only.
 - Next: owner real magic-link sign-in after deploy; 419 deletes old files; ARCHITECTURE.md still mentions next.html.
+
+## 2026-12-06 20:12 — executor — 419
+- Did: git rm old dashboard (js, screens, dialogs, tests, css, vendor/supabase.js); CI node test step removed; /index.html redirect; supa.py reads src/config.ts
+- Result: all checks green
+- Next: owner updates launch.json web entry
