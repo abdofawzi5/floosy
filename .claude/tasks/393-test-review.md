@@ -2,7 +2,7 @@
 
 - **Role:** tester
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (tester)
 - **Depends on:** 392
 - **Can run in parallel with:** 382, 388, 398, 403, 408, 414
 
@@ -26,4 +26,7 @@ Vitest + Playwright tests for tasks 391–392.
 - Production code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Added `web/e2e/review-flow.spec.ts` (11 tests) and `web/e2e/fixtures/reviewFlow.ts`. Existing vitest (reviewCalc, reviewBadge, hooks ASSIGN_KEYS, missingHooks keys, reviewMissingView, calc tests) already cover units; not duplicated.
+Covered: pre-2025 merchant not listed; nav badge = visible count (2, old excluded); Assign removes row, badge drops 2->1, writes only `{category_id}` to merchants; review list reads grow after Assign; card H query (suggestions) not refetched after Assign; card H via own route keyed on `subscription_link_source=eq.auto` (shown, wrong-price app absent, absent when none, Confirm writes link id + manual source to transactions).
+Result: review-flow + review specs 42 pass (repeat x2). vitest 1343 (1 transient fail in one run, clean on rerun, not review). Lint: only 4 max-expects errors in other agent's `transactions-flow.spec.ts`; mine clean.
+Limit: the missing-cards query (`review.missing`) shares its fetch with the badge, so its non-refetch cannot be told apart in e2e; key lists are covered by missingHooks.test.

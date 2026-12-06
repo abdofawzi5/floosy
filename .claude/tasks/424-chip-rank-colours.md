@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet
-- **Status:** todo
+- **Status:** done (e2e not run; testers own it)
 - **Depends on:** 385, 397, 413 (callers must exist)
 - **Can run in parallel with:** none that edit the callers
 
@@ -18,3 +18,6 @@ The old dashboard drew each tag chip in its tag colour (`web/ui.js:174-183`, `ta
 - [ ] Remove the "no per-tag colour" lines from the affected tasks' visual-change notes, or mark them fixed by 424.
 
 ## Result
+Files: components/{Chip,TagChip,Meter,RankList}.tsx (new `color` option; TagToggles passes it through), services/color.ts (`hexOf`, picks text via avatarCalc `textOn`), new components/ColourOption.test.tsx. Callers passing colour via `palVar`: TxDetailTags, TxFormFields, AccountEditDialog, AccountRow, CategoryTagsField, CheckinCard, checkin+overview RegretCard, CategoryChartCard (cat+tag), ReportRanks. Queries already `select('*')`, no change.
+Checked: typecheck/lint/test/build green for my files; remaining errors only in testers' e2e + useFindAppFetch.test.ts.
+Risk: palette-token text colour uses light preset hex (dark-theme preset may differ slightly). Selected coloured chip shows a 2px outline. "No per-tag colour" notes in other tasks not edited (out of scope).

@@ -1,5 +1,8 @@
 import MuiChip from '@mui/material/Chip';
 import SvgIcon, { type SvgIconProps } from '@mui/material/SvgIcon';
+import type { Theme } from '@mui/material/styles';
+import { hexOf } from '../services/color';
+import { textOn } from '../services/avatarCalc';
 import type { ReactElement, ReactNode } from 'react';
 
 export type ChipTone = 'success' | 'warning' | 'error' | 'info';
@@ -16,6 +19,8 @@ export type ChipProps = {
   selected?: boolean;
   /** Reported as aria-pressed when the chip toggles. */
   pressed?: boolean;
+  /** Fills the chip with this CSS colour; text colour is picked for contrast. */
+  color?: string;
   title?: string;
   className?: string;
 };
@@ -27,7 +32,12 @@ const CloseGlyph = ({ label, ...injected }: { label?: string } & SvgIconProps) =
   </SvgIcon>
 );
 
-export function Chip({ label, icon, tone, onRemove, removeLabel, onClick, selected, pressed, title, className }: ChipProps) {
+const fill = (color: string) => {
+  const text = (t: Theme) => t.vars.palette.common[textOn(hexOf(color) ?? '')];
+  return { bgcolor: color, color: text, '& .MuiChip-icon': { color: text }, '&:hover, &:focus-visible': { bgcolor: color }, '&.Mui-selected': { outline: '2px solid', outlineOffset: 2 } };
+};
+
+export function Chip({ label, icon, tone, onRemove, removeLabel, onClick, selected, pressed, color, title, className }: ChipProps) {
   return (
     <MuiChip
       label={label}
@@ -38,7 +48,7 @@ export function Chip({ label, icon, tone, onRemove, removeLabel, onClick, select
       title={title}
       aria-pressed={pressed}
       className={[className, selected ? 'Mui-selected' : ''].filter(Boolean).join(' ') || undefined}
-      sx={tone ? { '& .MuiChip-icon': { color: (t) => t.vars.palette[tone].main } } : undefined}
+      sx={color ? fill(color) : tone ? { '& .MuiChip-icon': { color: (t) => t.vars.palette[tone].main } } : undefined}
     />
   );
 }

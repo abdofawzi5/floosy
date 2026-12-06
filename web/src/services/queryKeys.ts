@@ -35,6 +35,8 @@ export const queryKeys = {
     unusual: (month: Month) => ['overview', 'unusual', month] as const,
     letter: (month: Month) => ['overview', 'letter', month] as const,
     regret: () => ['overview', 'regret'] as const,
+    /** Under regret(): a worth-it rating invalidates the prefix and refreshes this card too. */
+    regretMonth: (month: Month) => ['overview', 'regret', month] as const,
   },
   transactions: {
     all: ['transactions'] as const,
@@ -43,6 +45,8 @@ export const queryKeys = {
     hidden: () => ['transactions', 'hidden'] as const,
     detail: (id: string) => ['transactions', 'detail', id] as const,
     tags: (id: string) => ['transactions', 'tags', id] as const,
+    form: (id: string) => ['transactions', 'form', id] as const,
+    merchantCount: (merchantId: string) => ['transactions', 'merchantCount', merchantId] as const,
   },
   review: {
     all: ['review'] as const,

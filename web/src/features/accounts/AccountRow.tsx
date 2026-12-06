@@ -9,7 +9,7 @@ import { accountsStrings } from '../../i18n/accounts';
 import { useT } from '../../i18n/useT';
 import { accountKind, mask } from '../../services/accountsCalc';
 import { date, money } from '../../services/format';
-import { accountName, name as tagName } from '../../services/referenceHelpers';
+import { accountName, name as tagName, palVar } from '../../services/referenceHelpers';
 import { useUiStore } from '../../stores/uiStore';
 import type { AccountItem } from '../../services/accountsData';
 import type { Tag } from '../../types/domain';
@@ -49,7 +49,7 @@ export function AccountRow({ account: a, tags, onEdit }: Props) {
         )}
         chip={own.length ? (
           <div className="mt-1 flex flex-wrap items-center gap-1">
-            {own.slice(0, MAX_TAGS).map((g) => <TagChip key={g.id} name={tagName(g, lang)} />)}
+            {own.slice(0, MAX_TAGS).map((g) => <TagChip key={g.id} name={tagName(g, lang)} color={palVar(g.color, g.color_hex)} />)}
             {own.length > MAX_TAGS && <Typography variant="body2" color="text.secondary" title={t('more', { n: own.length - MAX_TAGS })}>{`+${own.length - MAX_TAGS}`}</Typography>}
           </div>
         ) : undefined}

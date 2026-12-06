@@ -8,9 +8,10 @@ import { currencyView } from '../../services/overviewKpiView';
 import { cairoToday } from '../../services/format';
 import { queryKeys } from '../../services/queryKeys';
 import { useUiStore } from '../../stores/uiStore';
+import { useForecast } from './forecastHook';
 
 /** Shown currency and the EGP multiplier. `k` is null in USD mode with no rate: the charts then stay hidden (the KPI row explains). */
-function useChartCurrency(month: string) {
+export function useChartCurrency(month: string) {
   const settings = useSettings();
   const rates = useRates();
   const cur = currencyView(settings.data?.default_currency, rates.data ?? [], month);
@@ -27,8 +28,9 @@ function useChartCurrency(month: string) {
 export function usePaceCard(month: string) {
   const c = useChartCurrency(month);
   const q = useQuery({ queryKey: queryKeys.overview.spending(month), queryFn: () => fetchSpendingRows(month) });
-  const view = q.data && c.k !== null ? paceView(q.data, month, cairoToday(), c.k) : null;
-  return { currency: c.cur.currency, view, hidden: c.k === null && !c.pending, pending: q.isPending || c.pending, failed: q.isError || c.failed, retry: () => { void q.refetch(); c.retry(); } };
+  const f = useForecast(month); // the same month-end figure as the hero; without it the plain pace line
+  const view = q.data && c.k !== null ? paceView(q.data, month, cairoToday(), c.k, f.fc?.value ?? null) : null;
+  return { currency: c.cur.currency, view, hidden: c.k === null && !c.pending, pending: q.isPending || c.pending || f.pending, failed: q.isError || c.failed, retry: () => { void q.refetch(); c.retry(); } };
 }
 
 /** Last 6 months chart. */

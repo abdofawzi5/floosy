@@ -26,7 +26,7 @@ export async function deleteLink(id: number): Promise<void> {
 }
 
 /** What "Undo" inserts back: the row without its id, logo and server-set stamps. */
-export const restorable = (link: SubscriptionLink): NewLink => {
-  const { id: _id, logo_data: _logo, logo_checked_at: _checked, updated_at: _updated, ...rec } = link;
-  return rec;
-};
+export const restorable = (l: SubscriptionLink): NewLink => ({
+  name: l.name, plan: l.plan, amount: l.amount, currency: l.currency, cycle: l.cycle, merchant_id: l.merchant_id,
+  category_id: l.category_id, next_renewal: l.next_renewal, app_domain: l.app_domain, note: l.note,
+});

@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (needs verify)
 - **Depends on:** 396
 - **Can run in parallel with:** 378–381, 385–387, 391, 392, 401, 402, 406, 411
 
@@ -32,4 +32,10 @@ Port the link editor (category, domain, Find app via Brandfetch) and the charges
 - Logo fetching (Mac sync only).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files (all under web/src): features/subscriptions/{dialogs.tsx (SubDialogSlots filled), SubLinkDialog.tsx, useSubLinkForm.ts, FindApp.tsx, useFindApp.ts, SubChargesDialog.tsx, linkHooks.ts (+ tests)}; services/{subLinkForm, subLinkData, subChargesData, subChargesCalc}.ts (+ tests); i18n/subscriptions.ts (lk_/fd_/ch_/mr_ keys, EN+AR, `SubKey` type); components/AppDialog.tsx (new `hideCancel` prop for the read-only charges dialog); e2e/subscriptions.spec.ts (+5 dialog tests), e2e/fixtures/subscriptions.ts (v_merchants).
+- Merchant dialog = merchants feature's `MerchantEditDialog` with `withDomain`, title/doneText from subscription strings.
+- `LINK_KEYS` (exported, tested) = subscriptions.all, ref.linkedCharges, transactions.all, review.all. Charges query uses `queryKeys.subscriptions.charges(<scope string>)`. Link peers (same-price warning) read the existing `subscriptions.links()` query, no extra fetch.
+- Find app: button hidden while `BRANDFETCH_CLIENT_ID` is empty (it is empty in config.ts now); sends only `searchQuery(name)`; stale answers dropped.
+- Not done: `subscription_link_source = manual` is not sent here (the old link dialog never wrote it; it belongs to the transaction-link flow). The old `fromTxn` mode (opened from a transaction) is not wired: the slot has no such request kind; the transactions task must add it.
+- Visual changes: MUI dialog/fields/segmented controls instead of old styles; Find results are a bordered list with a close button; the "cycle required" error shows under the cycle control, not as a banner. Not checked by eye at 375/1280, EN/AR, light/dark (e2e checked EN light only).
+- Checks: typecheck, lint, vitest (1232), build, playwright subscriptions.spec (8) all green.

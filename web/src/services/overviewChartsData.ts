@@ -2,12 +2,12 @@ import { db } from './supabase';
 import { unwrapList } from './referenceData';
 import type { MonthlySummary, Transaction } from '../types/domain';
 
-export type SpendRow = Pick<Transaction, 'occurred_at' | 'spend_amount'>;
+export type SpendRow = Pick<Transaction, 'occurred_at' | 'spend_amount'> & Partial<Pick<Transaction, 'currency'>>;
 export type TagRow = Pick<Transaction, 'spend_amount' | 'category_id' | 'tag_ids'>;
 
-/** The month's spending rows (feeds the pace chart). */
+/** The month's spending rows (feeds the pace chart and the "what counts" label). */
 export const fetchSpendingRows = async (month: string): Promise<SpendRow[]> =>
-  unwrapList(await db.from('v_spending').select('occurred_at,spend_amount').eq('month', month).limit(5000));
+  unwrapList(await db.from('v_spending').select('occurred_at,spend_amount,currency').eq('month', month).limit(5000));
 
 /** Spending per category for one month. */
 export const fetchCategorySummary = async (month: string): Promise<MonthlySummary[]> =>

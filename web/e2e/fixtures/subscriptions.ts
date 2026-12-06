@@ -6,5 +6,8 @@ const sub = {
 export const subscriptionTables = {
   subscriptions: [sub, { ...sub, id: 'sub-2', merchant_id: 'm-gone', amount: 60, status: 'Probably stopped', next_renewal: null }],
   subscription_links: [],
+  v_merchants: [
+    { id: 'm-acme', display_name: 'Acme Video', tx_count: 5, spent_egp: 600, last_seen: '2025-12-01T10:00:00Z', app_domain: null, category_id: null, category_source: null, logo_data: null },
+  ],
   merchants: [{ id: 'm-acme', display_name: 'Acme Video', category_id: null, app_domain: null, logo_data: null }, { id: 'm-gone', display_name: 'Gone Music', category_id: null, app_domain: null, logo_data: null }],
 };

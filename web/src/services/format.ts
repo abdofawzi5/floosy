@@ -25,7 +25,7 @@ const fmtParts = (ts: number | Date, opts: Intl.DateTimeFormatOptions): Record<s
     new Intl.DateTimeFormat('en-CA', { timeZone: TZ, ...opts }).formatToParts(ts).map((p) => [p.type, p.value]),
   );
 
-const cairoDay = (ts: number | Date): string => {
+export const cairoDay = (ts: number | Date): string => {
   const p = fmtParts(ts, { year: 'numeric', month: '2-digit', day: '2-digit' });
   return `${p.year}-${p.month}-${p.day}`;
 };
@@ -91,3 +91,8 @@ export function largestRemainder(values: number[]): number[] {
     .forEach(([, i]) => { out[i] = (out[i] ?? 0) + 1; });
   return out;
 }
+
+/** Short weekday names, Monday first. */
+export const weekdayNames = (lang: Lang = 'en'): string[] =>
+  Array.from({ length: 7 }, (_, i) =>
+    new Intl.DateTimeFormat(locale(lang), { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + i))));

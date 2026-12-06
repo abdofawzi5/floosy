@@ -2911,3 +2911,83 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: pace, 6-month, category, tag and share chart cards in the overview charts slot, with services, hooks, strings, tests.
 - Result: typecheck/lint/test/build and overview e2e pass for my files. Forecast uses straight-line pace.
 - Next: 423 can pass the steady forecast into paceView; visual check 375/1280 AR/dark.
+
+## 2026-12-06 19:15 — executor — 397 subscription dialogs
+- Did: link dialog (add/edit/link, Find app, category, undo remove), charges dialog, merchant rename via merchants dialog withDomain; services subLinkForm/subLinkData/subChargesData/subChargesCalc; LINK_KEYS; AppDialog hideCancel prop; e2e smoke
+- Result: typecheck, lint, 1232 vitest, build, e2e subscriptions (8) pass
+- Next: verify 397; fromTxn flow (transactions) not wired
+
+## 2026-12-06 19:17 — executor — 380 overview insights A
+- Did: left-today, heatmap, bank fees, cash-check cards (flag-gated, own query keys), shared HeatGrid, EN+AR strings, unit + e2e tests.
+- Result: typecheck, lint, test, build, overview e2e green. Visual eyeballing not done.
+- Next: 387 must wire Log-it prefill + cashCheck invalidation; decide 2-card cap in 381.
+
+## 2026-12-06 19:18 — executor — 386 transaction detail dialog
+- Did: React detail dialog (edit category/note/sub/rate, tags, worth, manual delete+undo), shell host, report rows, SubLinkDialog fromTxn.
+- Result: typecheck/lint/test/build green; e2e smoke passes.
+- Next: review; 387 form; visual check AR/dark.
+
+## 2026-12-06 19:21 — executor — 381 overview insights B
+- Did: check-in prompt, USD months, letter, not-worth-it cards; two-card cap over A+B (single Insights component).
+- Result: typecheck/lint/test/build/e2e overview green.
+- Next: visual check at 375/1280 EN/AR.
+
+## 2026-12-06 19:22 — executor — 391 review page
+- Did: Review page, bulk assign, rule panel, ask-one dialog, tests, e2e
+- Result: typecheck/lint/test/build/e2e green; deviations in task Result
+- Next: tester/verifier; 392 cards; badge vs REVIEW_FROM mismatch
+
+## 2026-12-06 19:27 — executor — 387 manual transaction dialog
+- Did: React add/edit/delete/hide transaction form, FAB, cash-check prefill, tests, e2e
+- Result: lint/test/build/e2e green; typecheck errors only in other agent review files
+- Next: reviewer; visual check 375/1280 AR/dark
+
+## 2026-12-06 19:28 — executor — 423 overview hero, needs, more detail
+- Did: hero, Needs a look, More detail, empty Add button, Switch to EGP; pace chart shares the steady forecast
+- Result: typecheck/lint/test/build and overview e2e pass
+- Next: review
+
+## 2026-12-06 19:29 — tester — 398 test subscriptions
+- Did: e2e subscriptions-link spec+fixture (6), useFindAppFetch vitest (5)
+- Result: vitest 1330 pass, playwright subscriptions specs pass; repo lint has 33 errors in other screens
+- Next: Find app e2e needs a non-empty client ID in config
+
+## 2026-12-06 19:30 — tester — 414 test-settings
+- Did: added web/e2e/settings-live.spec.ts (flag->overview card, new category in tx dialog, refetch-only-affected-keys).
+- Result: settings e2e 10/10, vitest 1330 pass, my spec lint-clean.
+- Next: none.
+
+## 2026-12-06 19:30 — tester — 382 overview tests
+- Did: overview-cap.spec.ts (cap + empty Add dialog), rateRefresh.test.tsx (rate/currency invalidation)
+- Result: vitest 1332 pass, playwright 27 pass; lint errors only in transactions-flow.spec.ts
+- Next: component render tests and request-count e2e still open
+
+## 2026-12-06 19:30 — executor — 392 review cards
+- Did: cards B,D,E,F,G,H on Review with one-question dialog, charges/link dialogs reused, focus after Assign, badge = visible list
+- Result: vitest 1338 pass, build ok, e2e review/subs/shell pass; typecheck/lint errors remain only in other tasks files
+- Next: verifier; eye-check 375/1280 AR/dark
+
+## 2026-12-06 19:32 — tester — 408 report/check-in tests
+- Did: mutations.test.tsx, report-period.spec.ts, checkin-flow.spec.ts
+- Result: 4 vitest + 7 playwright new pass; full vitest only theme.test.ts (other screen) fails
+- Next: none
+
+## 2026-12-06 19:34 — tester — 403 test merchants/accounts
+- Did: 22 Vitest tests (mutation key invalidation, data services), 14 Playwright tests (account rename/tags, merchant merge confirm/cancel), writes.ts helper.
+- Result: all mine pass; unrelated failures: theme.test.ts colour literal, lint in transactions-flow.spec.ts.
+- Next: none.
+
+## 2026-12-06 19:34 — executor — 424
+- Did: colour option on Chip/TagChip/Meter/RankList, passed from all callers, tests
+- Result: unit/build green; e2e not run
+- Next: tester e2e
+
+## 2026-12-06 19:34 — tester — 393 test review
+- Did: web/e2e/review-flow.spec.ts + fixtures/reviewFlow.ts (11 e2e: cutoff, badge=list, assign flow, refetch scope, card H).
+- Result: 42 review e2e pass; lint clean for my files.
+- Next: verifier.
+
+## 2026-12-06 19:34 — tester — 388 test-transactions
+- Did: added mutationRefresh.test.tsx (invalidation scope) and transactions-flow.spec.ts + fixtures/transactionsFlow.ts (filter/back, edit category refresh, FAB add).
+- Result: lint clean, vitest 1343 pass, transaction e2e specs pass; no production bugs.
+- Next: none; parallel runs share the :4173 preview server and can flake with ERR_CONNECTION_REFUSED.

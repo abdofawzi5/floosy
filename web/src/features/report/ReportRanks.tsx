@@ -19,7 +19,7 @@ export function ReportRanks({ model, currency, state }: Props) {
     const label = r.isOther ? t('other') : r.label;
     const caption = r.isOther ? t('inc', { n: r.includes }) : t(r.count === 1 ? 'n1' : 'n', { n: r.count });
     return {
-      id: r.id, label, value: r.spent, caption, isOther: r.isOther, muted: r.disabled,
+      id: r.id, label, value: r.spent, caption, isOther: r.isOther, muted: r.disabled, color: r.color,
       tile: <Avatar name={r.icon ? '' : label} icon={r.icon} color={r.color} size={36} />,
       amount: <Money amount={r.spent} currency={currency} lang={lang} />,
       ariaLabel: `${label}: ${money(r.spent, currency, lang)}. ${caption}.${r.isOther ? '' : ` ${t('drill')}`}`,

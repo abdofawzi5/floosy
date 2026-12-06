@@ -21,6 +21,13 @@ describe('paceView', () => {
     expect(v.days.at(-1)).toEqual({ day: 28, run: 150 / 4 * 28, that: 0, forecast: true });
   });
 
+  it('ends the forecast line at the given month-end forecast', () => {
+    // Arrange / Act
+    const v = paceView(rows, '2026-02', '2026-02-04', 1, 900);
+    // Assert
+    expect(v.end).toBe(900);
+  });
+
   it('applies the currency factor', () => {
     // Arrange / Act
     const v = paceView(rows, '2026-02', '2026-03-05', 0.5);

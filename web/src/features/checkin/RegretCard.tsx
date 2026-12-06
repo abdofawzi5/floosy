@@ -8,7 +8,7 @@ import { StateLoading } from '../../components/StateLoading';
 import { checkinStrings } from '../../i18n/checkin';
 import { useT } from '../../i18n/useT';
 import { monthLabel, type Lang } from '../../services/format';
-import { name } from '../../services/referenceHelpers';
+import { name, palVar } from '../../services/referenceHelpers';
 import type { Category } from '../../types/domain';
 import { useRegret } from './hooks';
 
@@ -20,7 +20,7 @@ export function RegretCard({ month, lang, categories }: { month: string; lang: L
   const rows = (q.data ?? []).map((r) => {
     const cat = categories.find((c) => c.id === r.categoryId);
     const label = cat ? name(cat, lang) : t('uncat');
-    return { id: r.categoryId ?? 'none', label, tile: <AppIcon name={cat?.icon} />, value: r.egp, amount: <Money amount={r.egp} lang={lang} />,
+    return { id: r.categoryId ?? 'none', label, tile: <AppIcon name={cat?.icon} />, value: r.egp, color: cat ? palVar(cat.color, cat.color_hex) : undefined, amount: <Money amount={r.egp} lang={lang} />,
       caption: t('purchases', { n: r.count }), ariaLabel: `${label}: ${r.count}` };
   });
   return (

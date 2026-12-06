@@ -10,7 +10,7 @@ import { accountsStrings } from '../../i18n/accounts';
 import { useT } from '../../i18n/useT';
 import { accountKind, mask } from '../../services/accountsCalc';
 import { MAX_LABEL } from '../../services/accountEditCalc';
-import { name as tagName } from '../../services/referenceHelpers';
+import { name as tagName, palVar } from '../../services/referenceHelpers';
 import { useUiStore } from '../../stores/uiStore';
 import type { AccountItem } from '../../services/accountsData';
 import type { Tag } from '../../types/domain';
@@ -49,7 +49,7 @@ export function AccountEditDialog({ account, tags, onClose }: Props) {
           {shown.length ? (
             <TagToggles
               label={t('tags')} selected={edit.selected} onChange={edit.setSelected}
-              tags={shown.map((g) => ({ id: g.id, name: tagName(g, lang), disabledLabel: g.disabled ? t('disabled') : undefined }))}
+              tags={shown.map((g) => ({ id: g.id, name: tagName(g, lang), color: palVar(g.color, g.color_hex), disabledLabel: g.disabled ? t('disabled') : undefined }))}
             />
           ) : (
             <Typography variant="body2" color="text.secondary">{t('noTags')}</Typography>

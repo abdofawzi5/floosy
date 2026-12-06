@@ -16,6 +16,8 @@ import { AppIcon } from '../../components/AppIcon';
 import { StateError } from '../../components/StateError';
 import { StateLoading } from '../../components/StateLoading';
 import { Toast } from '../../components/Toast';
+import { TransactionDetailHost } from '../transactions/TransactionDetail';
+import { AddTransactionFab, TransactionFormHost } from '../transactions/TransactionForm';
 import { PrefToggles } from '../prefs/PrefToggles';
 import { PageBoundary } from './PageBoundary';
 import { PAGES } from './pages';
@@ -107,6 +109,9 @@ export function Shell() {
       </div>
       <TabBar items={tabs} label={t('main')} value={name} />
       <Toast />
+      <TransactionDetailHost />
+      <TransactionFormHost />
+      <AddTransactionFab />
     </div>
   );
 }

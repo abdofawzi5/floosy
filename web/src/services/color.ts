@@ -9,6 +9,12 @@ const MIN_CONTRAST = 3;
 const MIN_DISTANCE = 40; // RGB distance 0..441
 
 export const isHex = (s: unknown): s is string => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
+/** Hex for a hex or a `var(--pal-N)` token (light preset); null for anything else. Used only to pick readable text. */
+export const hexOf = (c: string): string | null => {
+  if (isHex(c)) return c;
+  const n = /^var\(--pal-(\d+)\)$/.exec(c)?.[1];
+  return (n && PRESETS.light[Number(n) - 1]) || null;
+};
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const lum = (hex: string): number => {
   const [r = 0, g = 0, b = 0] = rgb(hex).map((v) => {

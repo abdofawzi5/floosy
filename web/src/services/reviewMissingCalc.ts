@@ -36,6 +36,13 @@ export function missing({ review = [], subs = [], links = [], ratePending = [], 
   return groups;
 }
 
+type Dated = { occurred_at: string | null };
+/** Rate-pending transactions whose month still has no USD rate (a rate already entered closes the gap). Rows without a date are dropped. */
+export function ratePendingWithoutRate(rows: Dated[], rateMonths: { month: string }[]): { occurred_at: string }[] {
+  const have = new Set(rateMonths.map((r) => r.month.slice(0, 7)));
+  return rows.flatMap((r) => (r.occurred_at !== null && !have.has(cairoMonth(r.occurred_at)) ? [{ occurred_at: r.occurred_at }] : []));
+}
+
 // Nav badge: every group except D and H (suggestions, not gaps).
 export const badgeCount = (groups: { case: string; items: unknown[] }[]) =>
   groups.filter(g => g.case !== 'D' && g.case !== 'H').reduce((n, g) => n + g.items.length, 0);

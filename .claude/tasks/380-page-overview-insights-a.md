@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 379
 - **Can run in parallel with:** 385, 391, 396, 401, 402, 406, 411
 
@@ -30,4 +30,10 @@ Port four flag-gated insight cards.
 - Insight cards B (381).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: `web/src/features/overview/{InsightsA,LeftTodayCard,HeatmapCard,FeesCard,CashCheckCard,InsightState,Fill,insightHooks}`, `web/src/components/HeatGrid.tsx` (new shared), `web/src/services/overviewInsights{Data,View}.ts(+test)`, `web/src/i18n/overviewInsights.ts`, page slot in `pages/overview/index.tsx`, `format.ts` (+`cairoDay` export, `weekdayNames`), `chartHooks.ts` (export `useChartCurrency`), `e2e/overview.spec.ts` (+5 tests).
+Checked: typecheck, lint, vitest (1237), build, Playwright overview spec (8) pass. Not checked by eye at 375/1280, AR, dark.
+Visual changes: MUI cards/chips/Meter instead of old CSS; heatmap legend is text ("Less ▪ More · ranges") not swatches; heatmap table/calendar toggle moved into the shared ChartCard header; heatmap level shades via primary colour mix (+ dots).
+Unported / notes:
+- Old cap of 2 insight cards at a time (MAX_CARDS) not applied: all flagged cards show (381 shares the cap, decide there).
+- Cash "Log it" opens `DIALOG.add` (imported from transactions feature) without the old prefill (amount, date, "Cash, not itemised"); wire prefill and invalidate `queryKeys.accounts.cashCheck(...)` + KPI keys when task 387 lands. No mutation in this task.
+- Left-today and heatmap use the chart currency (USD mode converts); card hidden if USD has no rate.

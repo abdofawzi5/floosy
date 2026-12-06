@@ -10,16 +10,19 @@ export type TagChipProps = {
   /** Set when the tag is outside its date range; replaces the ranged icon. */
   outsideText?: string;
   disabledLabel?: string;
+  /** The tag's colour (CSS colour, e.g. from palVar). */
+  color?: string;
   selected?: boolean;
   pressed?: boolean;
   onClick?: () => void;
 };
 
-export function TagChip({ name, icon, fromText, outsideText, disabledLabel, selected, pressed, onClick }: TagChipProps) {
+export function TagChip({ name, icon, fromText, outsideText, disabledLabel, color, selected, pressed, onClick }: TagChipProps) {
   const extra = [fromText, outsideText, disabledLabel].filter(Boolean).join(' · ');
   return (
     <Chip
       icon={icon}
+      color={color}
       tone={outsideText ? 'warning' : undefined}
       label={extra ? `${name} · ${extra}` : name}
       title={fromText || outsideText}

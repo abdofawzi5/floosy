@@ -7,6 +7,7 @@ export const CURRENCIES = ['EGP', 'USD', 'EUR'] as const;
 export type Cycle = (typeof CYCLES)[number];
 export const isCycle = (c: string | null | undefined): c is Cycle => CYCLES.some((k) => k === c);
 
+// eslint-disable-next-line no-control-regex -- control characters are exactly what is rejected
 const CONTROL = /[\u0000-\u001F\u007F-\u009F]/;
 const len = (s: string) => [...s].length;
 
@@ -48,3 +49,13 @@ export type LogoLevel = 'link' | 'merchant' | 'letter';
 /** Which logo shows: the link's, else the merchant's (not when several apps share the merchant), else a letter. */
 export const logoLevel = (linkLogo: string | null | undefined, merchantLogo: string | null | undefined, shared: boolean): LogoLevel =>
   linkLogo ? 'link' : merchantLogo && !shared ? 'merchant' : 'letter';
+
+export type LinkNote = 'diff' | 'wait' | 'two' | 'unlinked' | null;
+/** The one banner at the top of the dialog. Adding with no charge at all has none. */
+export function linkNote(row: { differs: boolean; orphan?: boolean } | null, hasLink: boolean, linkCount: number): LinkNote {
+  if (!row) return null;
+  if (row.differs) return 'diff';
+  if (row.orphan) return 'wait';
+  if (!hasLink) return linkCount >= 1 ? 'two' : 'unlinked';
+  return null;
+}

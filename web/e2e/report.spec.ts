@@ -10,7 +10,7 @@ test('the report lists a category with its spending', async ({ page }) => {
   await openSignedIn(page, { tables: reportTables, hash });
 
   // Assert
-  await expect(page.getByRole('button', { name: /Sample food/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Sample food:/ })).toBeVisible();
 });
 
 test('the report shows the biggest transactions card', async ({ page }) => {

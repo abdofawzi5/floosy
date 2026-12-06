@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (verify pending)
 - **Depends on:** 386
 - **Can run in parallel with:** 391, 396, 401, 402, 406, 411
 
@@ -32,4 +32,10 @@ Port add/edit/delete of manual rows (cash by default) and wire the shell's cash 
 - Shell changes beyond the FAB.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Ported the whole old add/edit form to React: kind/account pairing with notices, currency EGP/USD/Other with rate chip and EGP preview, amount/date/what/merchant/category/tags/note, inline validation (no future date, 2-decimal amount, 3-letter code, 120-char text, spending kinds need a category), SMS-row mode (locked amount/date/currency, "Bank said" + Reset per field, Edited chip, merchant Rename via `MerchantEditDialog`, Hide/Unhide with `ConfirmDialog`), tag-only retry after a failed tag write, Delete via `ConfirmDialog` + Undo toast, cash-check prefill (`transaction-add:<amount>:<day>`, "Cash, not itemised").
+Files: services `txFormCalc.ts`(+test), `txFormData.ts`; `features/transactions/` `formHooks.ts`(+test, `FORM_KEYS` = `MONEY_KEYS`, covers cashCheck and overview KPIs), `useTransactionForm.ts`, `TxFormFields.tsx`, `TransactionForm.tsx` (host + FAB); `components/BankSaid.tsx`; `i18n/txForm.ts`; `queryKeys.ts` (+`transactions.form`, `merchantCount`); `Shell.tsx` (mount host + FAB); `CashCheckCard.tsx` (one-line prefill call); `e2e/transaction-form.spec.ts` (8 tests).
+Checked: lint, vitest (1293 pass), build, full Playwright (97 pass). `typecheck` shows errors only in the other agent's review files (`reviewMissingView.ts`, `overviewNeedsView.test.ts`), none in mine.
+Visual changes: Save is never disabled except while saving (errors are inline after the first Save); FAB at inline-end on every route (old sidebar Add button not recreated); Rename is a button that swaps to the merchant dialog and returns. Not checked in a browser at 375/1280, AR/dark: only e2e in EN light.
+
+## Note from 380 (manager)
+- Cash-check "Log it" on Overview opens the add dialog with no prefill. Add prefill (amount, date, "Cash, not itemised") as the old app did, and on save invalidate `queryKeys.accounts.cashCheck` plus the overview KPI keys.

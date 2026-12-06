@@ -1,4 +1,4 @@
-import { ratePendingWithoutRate } from './reviewBadge';
+import { ratePendingWithoutRate } from './reviewMissingCalc';
 
 test('ratePendingWithoutRate drops months that already have a USD rate', () => {
   // Arrange

@@ -1,0 +1,36 @@
+import { defineStrings } from './useT';
+
+export const txDetailStrings = defineStrings({
+  en: {
+    title: 'Transaction', cat: 'Category', auto: 'Automatic', cat_auto: 'Automatic ({v})', note: 'Note (optional)', save: 'Save', cancel: 'Cancel', close: 'Close',
+    saved: 'Saved.', fail: 'Couldn’t save. Nothing was changed. Try again.', load_fail: 'Couldn’t load this transaction.', loading: 'Loading', retry: 'Try again',
+    usd: 'USD amount', rate: 'Rate', egp: 'EGP amount', src: 'Rate source', src_api: 'Online rate', src_manual: 'By hand',
+    pending_h: 'Waiting for a rate. It is not in your totals yet.', rate_in: 'EGP per 1 USD', preview: 'EGP amount: {a}', e_rate: 'Enter a rate above zero.',
+    tags: 'Tags', tags_help: 'Tap a tag to add or remove it.', from_cat: 'Inherited tags',
+    tag_on: '{n} added.', tag_off: '{n} removed.', tag_fail: 'Couldn’t change the tag. Try again.',
+    tag_from: 'From category {c}', tag_from_acc: 'From account {a}', tag_from_both: 'From category {c} and account {a}',
+    edit: 'Edit', delete: 'Delete', manual: 'Manual', edited: 'Edited', off: 'Disabled',
+    deleted: 'Deleted. Cash expense {a}.', fail_del: 'Couldn’t delete. Nothing was changed. Try again.', undo: 'Undo', restored: 'Restored.', restore_fail: 'Couldn’t restore it. Add it again by hand.',
+    worth: 'Worth it?', worth_yes: 'Worth it', worth_no: 'Not worth it', worth_help: 'Only you see this. It never changes totals.', worth_saved: 'Saved', worth_fail: 'Couldn’t save the rating. Try again.',
+    sugg: 'This purchase falls within “{n}” ({r}).', add: 'Add “{n}”', outside: 'Outside its dates ({r})',
+    sub: 'Subscription', sub_auto: 'Automatic ({v})', sub_none: 'None', sub_not: 'Not a subscription',
+    sub_help: 'Automatic links a charge to the only subscription of its merchant.', sub_claude: 'Set by Claude. Choose a subscription or Automatic to change it.',
+    sub_new: 'Create subscription for {m}', sub_new_h: 'Opens a form with the merchant and amount filled in.',
+  },
+  ar: {
+    title: 'المعاملة', cat: 'التصنيف', auto: 'تلقائي', cat_auto: 'تلقائي ({v})', note: 'ملاحظة (اختياري)', save: 'حفظ', cancel: 'إلغاء', close: 'إغلاق',
+    saved: 'تم الحفظ.', fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.', load_fail: 'تعذّر تحميل هذه المعاملة.', loading: 'جارٍ التحميل', retry: 'حاول مرة أخرى',
+    usd: 'المبلغ بالدولار', rate: 'السعر', egp: 'المبلغ بالجنيه', src: 'مصدر السعر', src_api: 'سعر إلكتروني', src_manual: 'يدوي',
+    pending_h: 'بانتظار سعر. لم تُحتسب في الإجماليات بعد.', rate_in: 'جنيه لكل 1 دولار', preview: 'المبلغ بالجنيه: {a}', e_rate: 'أدخل سعرًا أكبر من صفر.',
+    tags: 'الوسوم', tags_help: 'اضغط على وسم لإضافته أو إزالته.', from_cat: 'الوسوم الموروثة',
+    tag_on: 'تمت إضافة {n}.', tag_off: 'تمت إزالة {n}.', tag_fail: 'تعذّر تغيير الوسم. حاول مرة أخرى.',
+    tag_from: 'من تصنيف {c}', tag_from_acc: 'من حساب {a}', tag_from_both: 'من تصنيف {c} ومن حساب {a}',
+    edit: 'تعديل', delete: 'حذف', manual: 'يدوي', edited: 'معدّل', off: 'معطّل',
+    deleted: 'تم الحذف. مصروف نقدي {a}.', fail_del: 'تعذّر الحذف. لم يتغير شيء. حاول مرة أخرى.', undo: 'تراجع', restored: 'تمت الاستعادة.', restore_fail: 'تعذّرت الاستعادة. أضفها مرة أخرى يدويًا.',
+    worth: 'هل تستحق؟', worth_yes: 'تستحق', worth_no: 'لا تستحق', worth_help: 'أنت وحدك ترى هذا. لا يغيّر الإجماليات أبدًا.', worth_saved: 'تم الحفظ', worth_fail: 'تعذّر حفظ التقييم. حاول مرة أخرى.',
+    sugg: 'هذه المعاملة تقع ضمن «{n}» ({r}).', add: 'إضافة «{n}»', outside: 'خارج تواريخه ({r})',
+    sub: 'الاشتراك', sub_auto: 'تلقائي ({v})', sub_none: 'لا شيء', sub_not: 'ليست اشتراكًا',
+    sub_help: 'التلقائي يربط الدفعة بالاشتراك الوحيد لتاجرها.', sub_claude: 'حدّده Claude. اختر اشتراكًا أو تلقائي لتغييره.',
+    sub_new: 'إنشاء اشتراك لـ {m}', sub_new_h: 'يفتح نموذجًا بالتاجر والمبلغ معبّأين.',
+  },
+});

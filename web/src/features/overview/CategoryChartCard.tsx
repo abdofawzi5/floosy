@@ -39,7 +39,7 @@ function WhereCard({ month }: { month: string }) {
     const label = r.label ?? t('uncat');
     const caption = r.state === 'over' ? t('over', { a: P(r.diff) }) : r.state === 'of' ? t('of', { a: P(r.budget ?? 0) }) : t('none');
     return {
-      id: r.id, label, value: r.spent, budget: r.budget ?? undefined, muted: r.id === 'uncategorised',
+      id: r.id, label, value: r.spent, budget: r.budget ?? undefined, muted: r.id === 'uncategorised', color: r.color,
       tile: <Avatar name="" icon={r.icon} color={r.color} size={36} />,
       amount: <Money amount={r.spent} currency={currency} lang={lang} />,
       badge: r.disabled ? <Chip label={t('disabled')} /> : undefined,
@@ -70,7 +70,7 @@ function TagCard({ month }: { month: string }) {
   const rows: RankRow[] = items.map((r) => {
     const caption = r.count === 1 ? t('tagN1') : t('tagN', { n: r.count });
     return {
-      id: r.id, label: r.label, value: r.spent, caption, muted: r.disabled,
+      id: r.id, label: r.label, value: r.spent, caption, muted: r.disabled, color: r.color,
       tile: <Avatar name="" icon="tag" color={r.color} size={36} />,
       amount: <Money amount={r.spent} currency={currency} lang={lang} />,
       badge: r.disabled ? <Chip label={t('disabled')} /> : undefined,

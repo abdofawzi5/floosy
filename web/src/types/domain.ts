@@ -16,6 +16,7 @@ export type Subscription = Tables['subscriptions']['Row'];
 export type ReviewItem = Views['v_review']['Row'];
 export type MonthlySummary = Views['v_monthly_summary']['Row'];
 export type MonthlyTotals = Views['v_monthly_totals']['Row'];
+export type MonthlyLetter = Tables['monthly_letters']['Row'];
 // Feature flags are stored as JSON in settings.features.
 export type Flags = Settings['features'];
 // What every screen needs of a merchant: never logo_data, which is too heavy to load everywhere.

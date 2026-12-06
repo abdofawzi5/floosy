@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 380
 - **Can run in parallel with:** 385, 391, 396, 401, 402, 406, 411
 
@@ -30,4 +30,10 @@ Port the remaining flag-gated insight cards.
 - Check-in page (407).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Built cards: check-in prompt, months in USD, monthly letter, not-worth-it list. Two-card cap applied over A and B in old order (checkin, left_today, usd_view, heatmap, cash_check, letter, fees, worth_it); a hidden left-today card gives its place to the next.
+- Files (web/src): features/overview/{Insights,CheckinPromptCard,UsdCard,LetterCard,RegretCard,insightBHooks}, insightHooks (leftTodayHidden exported), services/{overviewInsightsBData,overviewInsightsBView(+test),clipboard}, i18n/overviewInsights, queryKeys (overview.regretMonth, under overview.regret() so a worth-it rating refreshes it), types/domain (MonthlyLetter), pages/overview/index.tsx (two slots became one `insights` slot; InsightsA.tsx removed), e2e/overview.spec.ts (+7).
+- Checked: typecheck, lint, test (1247), build, playwright overview.spec (15) all pass. 375/1280px EN/AR light/dark not eyeballed.
+- Deviations: sub-watch is not an Overview card in the old app (it lives on Subscriptions, already ported), so not added. The old regret card has no rating control (rating happens in transaction detail, whose WORTH_KEYS already invalidate overview.regret()), so no RatingToggle here. Layout is Material cards; regret list uses RankList; USD table uses DataTable (cards under 900px). Copy phrase uses a toast.
+
+## Note from 380 (manager)
+- Old overview showed at most two insight cards at a time; 380 shows all flagged cards. Apply the old cap across insights A and B (read old `web/screens/overview*.js`).

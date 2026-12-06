@@ -2,7 +2,7 @@
 
 - **Role:** tester
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 387
 - **Can run in parallel with:** 382, 393, 398, 403, 408, 414
 
@@ -27,4 +27,8 @@ Vitest + Playwright tests for tasks 385–387.
 - Production code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+
+Added (tests only): `web/src/features/transactions/mutationRefresh.test.tsx` (7 tests: real hooks against a seeded QueryClient; save, tag, worth and form saves mark only their listed cards stale, accounts/cash check refreshed by form save, reference data and settings never); `web/e2e/transactions-flow.spec.ts` (8 tests) with `web/e2e/fixtures/transactionsFlow.ts` (in-memory backend: category filter on reads, PATCH/POST change what the next read returns).
+Already covered by the executors' tests (kept): filters <-> hash, frozen/locked bank fields and validation messages in `transactionFilters`, `txFormCalc`, `txDetailCalc` tests; exact key lists in `detailHooks`/`formHooks` tests; e2e transactions/detail/form specs.
+E2E flows: filter by category + browser Back restores unfiltered list; category chip from hash; editing a row category updates the row chip and the month spend total and the page is not reloaded; FAB cash expense appears in the list and is sent as manual/cash_expense/cash account.
+Checked: lint clean; vitest 1343 pass (110 files); Playwright transactions, transactions-flow, transaction-detail, transaction-form all pass (28 across runs). Shared preview server on :4173 is killed/rebuilt by parallel testers, which caused ERR_CONNECTION_REFUSED flakes until it settled (not a test bug). No production bug found. Not run: typecheck/build (other agents' files in flux).

@@ -22,7 +22,10 @@ export interface AppDialogProps {
   /** The one primary action. `danger` paints it as destructive. */
   primary: DialogAction & { danger?: boolean };
   /** Optional text action at the start of the footer (e.g. Delete). */
-  lead?: DialogAction;
+  /** `danger: false` paints it as a plain action (e.g. Edit); default is destructive. */
+  lead?: DialogAction & { danger?: boolean };
+  /** Read-only dialogs: the primary button (Close) is the only footer button. */
+  hideCancel?: boolean;
   children: ReactNode;
 }
 
@@ -43,7 +46,7 @@ function useIsFrontDialog(open: boolean, id: string): boolean {
 }
 
 /** Head (title + close), body, footer (optional lead, Cancel, one primary). Centred on desktop, bottom sheet under 900px (theme). */
-export function AppDialog({ open, title, closeLabel, cancelLabel, onClose, primary, lead, children }: AppDialogProps) {
+export function AppDialog({ open, title, closeLabel, cancelLabel, onClose, primary, lead, hideCancel = false, children }: AppDialogProps) {
   const id = useId();
   const front = useIsFrontDialog(open, id);
   const titleId = `${id}-title`;
@@ -63,8 +66,8 @@ export function AppDialog({ open, title, closeLabel, cancelLabel, onClose, prima
       </DialogTitle>
       <DialogContent className="pt-4">{children}</DialogContent>
       <DialogActions className="gap-2 p-4 [&>button]:flex-auto">
-        {lead && <Button color="error" onClick={lead.onClick} disabled={lead.disabled} sx={{ marginInlineEnd: 'auto', flex: '0 0 auto' }}>{lead.label}</Button>}
-        <Button variant="outlined" onClick={onClose}>{cancelLabel}</Button>
+        {lead && <Button color={lead.danger === false ? 'primary' : 'error'} onClick={lead.onClick} disabled={lead.disabled} sx={{ marginInlineEnd: 'auto', flex: '0 0 auto' }}>{lead.label}</Button>}
+        {!hideCancel && <Button variant="outlined" onClick={onClose}>{cancelLabel}</Button>}
         <Button variant="contained" color={primary.danger ? 'error' : 'primary'} onClick={primary.onClick} disabled={primary.disabled}>{primary.label}</Button>
       </DialogActions>
     </Dialog>

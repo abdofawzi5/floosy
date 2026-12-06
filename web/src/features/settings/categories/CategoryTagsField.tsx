@@ -5,7 +5,7 @@ import { StateLoading } from '../../../components/StateLoading';
 import { TagToggles } from '../../../components/TagToggles';
 import { settingsCategoriesStrings } from '../../../i18n/settingsCategories';
 import { useT } from '../../../i18n/useT';
-import { name, pickable } from '../../../services/referenceHelpers';
+import { name, palVar, pickable } from '../../../services/referenceHelpers';
 import type { Tag } from '../../../types/domain';
 import { useUiStore } from '../../../stores/uiStore';
 import { useCategoryTxCount } from './useCategoryData';
@@ -55,6 +55,6 @@ export function CategoryTagsField({ tags, selected, mode }: TagsFieldProps) {
   };
   return (
     <TagToggles label={t('tags')} selected={selected} onChange={onChange}
-      tags={list.map((g) => ({ id: g.id, name: name(g, lang), disabledLabel: g.disabled ? t('disabled') : undefined }))} />
+      tags={list.map((g) => ({ id: g.id, name: name(g, lang), color: palVar(g.color, g.color_hex), disabledLabel: g.disabled ? t('disabled') : undefined }))} />
   );
 }

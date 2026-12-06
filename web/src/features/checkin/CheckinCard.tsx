@@ -42,7 +42,7 @@ export function CheckinCard({ row, flow, lang, merchants, categories, tags, wort
   const hand = handTags(row);
   const confirm = () => flow.confirm(row);
   const options = [{ value: '', label: t('auto') }, ...categoryOptions(categories, row.category_override).map((o) => ({ value: o.value, label: lang === 'ar' ? o.labelAr : o.label, icon: o.icon ?? undefined }))];
-  const tagList = tags.filter((g) => !g.disabled || hand.has(g.id)).map((g) => ({ id: g.id, name: name(g, lang), disabledLabel: g.disabled ? t('tagOff') : undefined }));
+  const tagList = tags.filter((g) => !g.disabled || hand.has(g.id)).map((g) => ({ id: g.id, name: name(g, lang), color: palVar(g.color, g.color_hex), disabledLabel: g.disabled ? t('tagOff') : undefined }));
   return (
     <div ref={ref} tabIndex={-1} role="group" aria-label={title} className="outline-none">
       <Card title={title}>

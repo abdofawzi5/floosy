@@ -19,6 +19,8 @@ export type RankRow = {
   budget?: number;
   /** Extra node beside the label (e.g. a "disabled" chip). */
   badge?: ReactNode;
+  /** Bar colour (CSS colour, e.g. the category colour). */
+  color?: string;
   muted?: boolean;
   isOther?: boolean;
   ariaLabel: string;
@@ -58,7 +60,7 @@ export function RankList({ rows, top, makeOther, onDrill, empty, note }: RankLis
               }
               meta={
                 <>
-                  <Meter value={r.value} max={scale} tick={r.budget} label={r.label} decorative />
+                  <Meter value={r.value} max={scale} tick={r.budget} color={r.color} label={r.label} decorative />
                   {r.caption && <Box sx={{ mt: 0.5 }}>{r.caption}</Box>}
                 </>
               }

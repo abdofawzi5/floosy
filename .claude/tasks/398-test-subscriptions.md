@@ -2,7 +2,7 @@
 
 - **Role:** tester
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 397
 - **Can run in parallel with:** 382, 388, 393, 403, 408, 414
 
@@ -26,4 +26,6 @@ Vitest + Playwright tests for tasks 396–397.
 - Production code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Added: `web/e2e/subscriptions-link.spec.ts` (6 tests) + `web/e2e/fixtures/subscriptionLink.ts`: edit a link's category (stateful PATCH mock) -> row chip updates with no reload; one PATCH sent; subscription_links refetched; categories and tags NOT refetched (only LINK_KEYS refetch). `web/src/features/subscriptions/useFindAppFetch.test.ts` (5 Vitest): Find app with mocked Brandfetch fetch sends only the typed name (digit tokens stripped), keeps only name+valid domain, drops bad domains, rate error, empty client ID sends nothing.
+Checks: vitest 1330 pass; my 6 + existing 8 Playwright pass; eslint clean on my files. `npm run lint` fails repo-wide (33 errors in other screens, e.g. pages/review react-hooks/refs), not mine.
+Gap: Find app cannot be driven in Playwright (BRANDFETCH_CLIENT_ID is '' in config.ts, button hidden), so the "fills the domain" step is covered only at hook level (useFindApp), not the pick-fills-domain field. Typecheck/build/full e2e not run by me.
