@@ -18,6 +18,8 @@ export function useAppTheme(): { theme: AppTheme; direction: Direction } {
   }, []);
   const direction = directionOf(lang);
   const mode = resolveMode(choice, systemDark);
+  // MUI's colorSchemeSelector is [data-theme="%s"]; the store, not MUI, owns <html data-theme>.
+  useEffect(() => { document.documentElement.dataset.theme = mode; }, [mode]);
   const theme = useMemo(() => createAppTheme(mode, direction), [mode, direction]);
   return { theme, direction };
 }

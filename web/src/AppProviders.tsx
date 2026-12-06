@@ -19,7 +19,8 @@ export function AppProviders({ nonce, children }: Props) {
   return (
     <QueryClientProvider client={queryClient}>
       <CacheProvider value={cache}>
-        <ThemeProvider theme={theme}>
+        {/* colorSchemeNode/storageManager null: MUI must not set data-theme or keep its own mode; useAppTheme does. */}
+        <ThemeProvider theme={theme} colorSchemeNode={null} storageManager={null}>
           <CssBaseline />
           {children}
         </ThemeProvider>

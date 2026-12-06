@@ -46,6 +46,7 @@ export const queryKeys = {
   review: {
     all: ['review'] as const,
     items: () => ['review', 'items'] as const,
+    badge: () => ['review', 'badge'] as const, // nav badge count; under review.all so a Review change refreshes it
     missing: () => ['review', 'missing'] as const,
     suggestions: () => ['review', 'suggestions'] as const,
     rules: () => ['review', 'rules'] as const,

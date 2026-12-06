@@ -79,3 +79,9 @@
   --text-xs: var(--text-caption-size-mobile);
   --text-xs--line-height: var(--text-caption-line-height);
 }
+
+/* Focused elements scroll clear of the sticky top bar and the fixed bottom tabs (mobile); desktop has neither. */
+@layer base {
+  html{scroll-padding-block:calc(var(--topbar-h) + var(--space-16)) calc(var(--tabbar-h) + var(--space-16))}
+  @media (min-width:900px){html{scroll-padding-block:var(--space-16)}}
+}

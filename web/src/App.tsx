@@ -1,6 +1,6 @@
-import Typography from '@mui/material/Typography';
 import { StateLoading } from './components/StateLoading';
 import { useSession } from './features/auth/useSession';
+import { Shell } from './features/shell/Shell';
 import { loginStrings } from './i18n/login';
 import { useT } from './i18n/useT';
 import { LoginPage } from './pages/login/LoginPage';
@@ -11,5 +11,5 @@ export function App() {
   const session = useSession();
   if (session === undefined) return <StateLoading label={t('loading')} />;
   if (!session) return <LoginPage />;
-  return <Typography variant="h4" component="h1">Floosy</Typography>;
+  return <Shell />;
 }

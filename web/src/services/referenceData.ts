@@ -5,11 +5,11 @@ import type { Category, MerchantRef, Rate, Tag } from '../types/domain';
 
 export type AppSettings = { default_currency: string; flags: FlagState };
 
-const unwrap = <T>({ data, error }: { data: T; error: { message: string } | null }): T => {
+export const unwrap = <T>({ data, error }: { data: T; error: { message: string } | null }): T => {
   if (error) throw new Error(error.message);
   return data;
 };
-const unwrapList = <T>(res: { data: T[] | null; error: { message: string } | null }): T[] => unwrap(res) ?? [];
+export const unwrapList = <T>(res: { data: T[] | null; error: { message: string } | null }): T[] => unwrap(res) ?? [];
 
 export const fetchCategories = async (): Promise<Category[]> => unwrapList(await db.from('categories').select('*'));
 

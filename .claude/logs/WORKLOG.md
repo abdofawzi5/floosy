@@ -2816,3 +2816,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: LoginPage (EN/AR, sent/fail states), useSession via TanStack Query + onAuthChange, cache drop on sign-out, leftover ?code= cleanup, PrefButtons shared component, e2e login spec.
 - Result: typecheck, lint, test (1074), build, playwright (13) green.
 - Next: tester/reviewer; 374 wires data-theme and sign-out button.
+
+## 2026-12-06 18:53 — executor — 374 react shell router
+- Did: hash router + lazy page registry (9 placeholder pages), MUI sidebar/top bar/bottom tabs, Review badge key review.badge, checkin flag gate, sign-out, per-route title, html data-theme from store.
+- Result: typecheck, lint, test (1092), build, playwright (13) green.
+- Next: 375 shell e2e harness; screen tasks replace web/src/pages/<route>/index.tsx.

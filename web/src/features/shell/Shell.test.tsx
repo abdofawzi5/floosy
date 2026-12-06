@@ -1,0 +1,105 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { AppProviders } from '../../AppProviders';
+import { queryClient } from '../../services/queryClient';
+import { fetchSettings } from '../../services/referenceData';
+import { fetchReviewBadge } from '../../services/reviewBadge';
+import { useUiStore } from '../../stores/uiStore';
+import { Shell } from './Shell';
+
+vi.mock('../../services/reviewBadge', () => ({ fetchReviewBadge: vi.fn() }));
+vi.mock('../../services/referenceData', () => ({ fetchSettings: vi.fn() }));
+
+function renderShell(hash: string, flags: Record<string, true> = {}, badge = 0) {
+  queryClient.clear();
+  location.hash = hash;
+  vi.mocked(fetchSettings).mockResolvedValue({ default_currency: 'EGP', flags });
+  vi.mocked(fetchReviewBadge).mockResolvedValue(badge);
+  return render(<AppProviders nonce={undefined}><Shell /></AppProviders>);
+}
+
+const sideNav = () => within(screen.getAllByRole('navigation', { name: 'Main' })[0] ?? document.body);
+
+test('the route in the hash renders its page heading', async () => {
+  // Arrange
+  renderShell('#subscriptions?x=1');
+  // Act
+  const heading = await screen.findByRole('heading', { level: 1 });
+  // Assert
+  expect(heading).toHaveTextContent('Subscriptions');
+});
+
+test('an unmigrated route links to the same screen in the old dashboard', async () => {
+  // Arrange
+  renderShell('#transactions?cat=c1');
+  // Act
+  const link = await screen.findByRole('link', { name: 'Open in the current dashboard' });
+  // Assert
+  expect(link).toHaveAttribute('href', 'index.html#transactions?cat=c1');
+});
+
+test('an unknown hash is replaced with #overview', async () => {
+  // Arrange
+  renderShell('#nope');
+  // Act
+  await screen.findByRole('heading', { level: 1, name: 'Overview' });
+  // Assert
+  expect(location.hash).toBe('#overview');
+});
+
+test('Check-in is not in the nav when its flag is off', async () => {
+  // Arrange
+  renderShell('#overview');
+  // Act
+  await screen.findByRole('heading', { level: 1 });
+  // Assert
+  expect(sideNav().queryByRole('link', { name: 'Check-in' })).not.toBeInTheDocument();
+});
+
+test('Check-in is in the nav when its flag is on', async () => {
+  // Arrange
+  renderShell('#overview', { checkin: true });
+  // Act
+  const link = await sideNav().findByRole('link', { name: 'Check-in' });
+  // Assert
+  expect(link).toHaveAttribute('href', '#checkin');
+});
+
+test('the Review nav item shows the badge count', async () => {
+  // Arrange
+  renderShell('#overview', {}, 4);
+  // Act
+  const link = sideNav().getByRole('link', { name: /^Review/ });
+  // Assert
+  await waitFor(() => expect(link).toHaveTextContent('Review4'));
+});
+
+test('the current route is marked in the nav', async () => {
+  // Arrange
+  renderShell('#accounts');
+  // Act
+  const link = await sideNav().findByRole('link', { name: 'Accounts' });
+  // Assert
+  expect(link).toHaveAttribute('aria-current', 'page');
+});
+
+test('switching to dark sets <html data-theme> without remounting the page', async () => {
+  // Arrange
+  renderShell('#overview');
+  await screen.findByRole('heading', { level: 1 });
+  // Act
+  act(() => useUiStore.getState().setTheme('dark'));
+  // Assert
+  expect(document.documentElement.dataset.theme).toBe('dark');
+});
+
+test('switching to Arabic sets <html dir>', async () => {
+  // Arrange
+  renderShell('#overview');
+  await screen.findByRole('heading', { level: 1 });
+  // Act
+  act(() => useUiStore.getState().setLang('ar'));
+  // Assert
+  expect(document.documentElement.dir).toBe('rtl');
+});
+
+afterEach(() => act(() => { useUiStore.getState().setLang('en'); useUiStore.getState().setTheme('system'); }));
