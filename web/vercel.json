@@ -5,6 +5,7 @@
     {
       "source": "/index.html",
       "destination": "/",
+      "missing": [{ "type": "header", "key": "x-floosy-raw" }],
       "permanent": true
     }
   ],

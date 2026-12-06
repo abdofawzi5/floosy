@@ -31,6 +31,17 @@ test('middleware 502 response carries the security headers', async () => {
   expect(Object.fromEntries(Object.keys(SECURITY_HEADERS).map((k) => [k, res.headers.get(k)]))).toEqual(SECURITY_HEADERS);
 });
 
+test('middleware upstream fetch sends x-floosy-raw', async () => {
+  // Arrange
+  stubUpstream(new Response('<html></html>'));
+
+  // Act
+  await middleware(new Request('https://x.test/'));
+
+  // Assert
+  expect(vi.mocked(fetch).mock.calls[0]?.[1]?.headers).toMatchObject({ 'x-floosy-raw': '1' });
+});
+
 test('vercel.json /index.html CSP equals buildCsp(undefined)', () => {
   // Arrange
   const config = JSON.parse(readFileSync('vercel.json', 'utf8'));

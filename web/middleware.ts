@@ -7,7 +7,9 @@ export const config = { matcher: ['/'] };
 export default async function middleware(request: Request): Promise<Response> {
   // Forward the cookie so a protected preview deployment lets the sub-request through.
   const upstream = await fetch(new URL('/index.html', request.url), {
-    headers: { cookie: request.headers.get('cookie') ?? '' },
+    // x-floosy-raw lets vercel.json skip the /index.html -> / redirect for this sub-request (it would loop).
+    headers: { cookie: request.headers.get('cookie') ?? '', 'x-floosy-raw': '1' },
+    redirect: 'manual',
   });
   if (!upstream.ok) return new Response('Bad gateway', { status: 502, headers: { ...SECURITY_HEADERS, 'Cache-Control': 'no-store' } });
 

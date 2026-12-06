@@ -3161,3 +3161,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: closed stale review Status fields, 421 done, 422 done locally
 - Result: full gate green (1483 unit, 199 e2e, py 41+58)
 - Next: push, CI, owner magic-link sign-in
+
+## 2026-12-06 21:50 — executor — middleware redirect loop hotfix
+- Did: x-floosy-raw header + redirect:manual in middleware.ts; vercel.json redirect skips that header; test; ARCHITECTURE note
+- Result: typecheck/lint/test/build run
+- Next: deploy, curl /
