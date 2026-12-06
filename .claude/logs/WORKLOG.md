@@ -2591,3 +2591,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: owner chose per-request nonce for the React CSP; task 339 rewritten.
 - Result: 339 no longer blocked on a decision.
 - Next: run 338, then 339.
+
+## 2026-12-06 17:35 — executor — 338 react scaffold
+- Did: Added Vite+React+TS toolchain in web/ (two entries index.html + next.html to dist/), MUI/Tailwind (CSS layers), Vitest, Playwright, ESLint rules; vercel.json build/output; CI test job runs npm ci/typecheck/lint/test/build.
+- Result: typecheck, lint, test, build, e2e pass; node --test web/tests 410/410; old dashboard parity checked via vite preview vs python server with mocked Supabase.
+- Next: verify 338; then 339 (CSP), 340 (gen:types).
