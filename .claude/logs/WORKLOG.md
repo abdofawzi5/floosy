@@ -3171,3 +3171,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: web/middleware.ts imports ./src/services/csp.js (Node ESM needs extension)
 - Result: typecheck/lint/test/build pass
 - Next: deploy, check / returns 200
+
+## 2026-12-06 22:18 — main — 422 close
+- Did: owner sign-in confirmed on live site
+- Result: React migration done
+- Next: follow-ups in 421

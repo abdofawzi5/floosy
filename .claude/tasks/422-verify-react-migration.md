@@ -2,7 +2,7 @@
 
 - **Role:** verifier
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** done locally; criterion 2 waits on CI after push and the owner's real sign-in
+- **Status:** done
 - **Depends on:** 421
 - **Can run in parallel with:** none
 
@@ -33,3 +33,6 @@ Check the owner's rules hold for the finished app and that production works.
 - Criterion 3 (338-421 done): FAIL. 383, 389, 415 are todo (per-page reviews, not closed); 421 is "changes requested" (its findings are now fixed in working tree but status not updated).
 - Criterion 4: Status/Result/WORKLOG updated.
 - Next: close 383/389/415 with reason (covered by 421) and set 421 done; commit+push; re-run 422 after CI green.
+
+### Close-out (main, 2026-12-06)
+- CI green on main (7b47059). Live / 200 with nonce CSP after two middleware hotfixes (6d98c10 redirect skip header, 7b47059 .js import). Owner signed in on the live site. All criteria met.
