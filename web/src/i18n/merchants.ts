@@ -15,7 +15,7 @@ export const merchantsStrings = defineStrings({
     // edit dialog
     e_title: 'Rename merchant', e_name: 'Name', e_name_h: 'The new name applies to every transaction of this merchant.',
     e_count: 'Transactions of this merchant: {n}', e_reset: 'Reset to bank name', e_dom: 'App domain', e_dom_h: 'For example example.com. Leave empty for no logo.',
-    e_logo: 'The logo appears after the next Mac sync. Until then the category icon shows.', e_save: 'Save name',
+    e_logo: 'The logo appears after the next Mac sync. Until then the category icon shows.', e_save: 'Save name', e_sub: 'Can be a subscription',
     e_done: 'Renamed. Every transaction of this merchant shows the new name.', e_bad_name: 'Enter a name up to 80 characters, or leave it empty to use the bank name.',
     e_bad_dom: 'Enter a domain such as example.com, without https:// or a path.', e_bad_dom_len: 'Domain can be at most 253 characters.',
     // merge dialog
@@ -42,7 +42,7 @@ export const merchantsStrings = defineStrings({
     noMatch: 'لا نتائج', clearList: 'مسح', open: 'فتح القائمة', closeList: 'إغلاق القائمة', close: 'إغلاق', cancel: 'إلغاء',
     e_title: 'إعادة تسمية التاجر', e_name: 'الاسم', e_name_h: 'يسري الاسم الجديد على كل معاملات هذا التاجر.',
     e_count: 'معاملات هذا التاجر: {n}', e_reset: 'استعادة اسم البنك', e_dom: 'نطاق التطبيق', e_dom_h: 'مثل example.com. اتركه فارغًا لعدم عرض شعار.',
-    e_logo: 'يظهر الشعار بعد المزامنة التالية على الماك. حتى ذلك الحين تظهر أيقونة الفئة.', e_save: 'حفظ الاسم',
+    e_logo: 'يظهر الشعار بعد المزامنة التالية على الماك. حتى ذلك الحين تظهر أيقونة الفئة.', e_save: 'حفظ الاسم', e_sub: 'يمكن أن يكون اشتراكًا',
     e_done: 'تمت إعادة التسمية. كل معاملات هذا التاجر تعرض الاسم الجديد.', e_bad_name: 'أدخل اسمًا حتى 80 حرفًا، أو اتركه فارغًا لاستخدام اسم البنك.',
     e_bad_dom: 'أدخل نطاقًا مثل example.com، بدون https:// أو مسار.', e_bad_dom_len: 'النطاق لا يزيد على 253 حرفًا.',
     m_title: 'دمج التجار', m_intro: 'انقل كل شيء من هؤلاء التجار إلى تاجر واحد. يُحذف الباقون.', m_sel: 'التجار المراد دمجهم', m_add: 'أضف تاجرًا',

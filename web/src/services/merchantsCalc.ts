@@ -51,7 +51,7 @@ export function pluralForm(lang: 'en' | 'ar', n: number): PluralForm {
 
 // eslint-disable-next-line no-control-regex -- control characters are exactly what is rejected
 const CONTROL = /[\u0000-\u001F\u007F-\u009F]/;
-export type EditPatch = { display_name: string | null; app_domain?: string | null };
+export type EditPatch = { display_name: string | null; app_domain?: string | null; not_subscription?: boolean };
 export type EditErrors = { name?: 'bad_name'; domain?: 'bad_dom' | 'bad_dom_len' };
 /** Checks the rename form like migration 010 does. Empty name means "use the bank name"; empty domain means no logo. */
 export function validateEdit(name: string, domain: string, withDomain: boolean): { patch: EditPatch } | { errors: EditErrors } {

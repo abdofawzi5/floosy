@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { mergeMerchants, setMerchantCategory, updateMerchant } from '../../services/merchantsData';
+import { mergeMerchants, setMerchantCategory, setNotSubscription, updateMerchant } from '../../services/merchantsData';
 import { queryKeys } from '../../services/queryKeys';
-import { useMergeMerchants, useRenameMerchant, useSetCategory } from './hooks';
+import { useMergeMerchants, useRenameMerchant, useSetCategory, useSetNotSubscription } from './hooks';
 import { MAX, useMergeFlow } from './useMergeFlow';
 import type { Merchant } from '../../types/domain';
 
@@ -11,6 +11,7 @@ vi.mock('../../services/merchantsData', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../services/merchantsData')>(),
   mergeMerchants: vi.fn(),
   setMerchantCategory: vi.fn(),
+  setNotSubscription: vi.fn(),
   updateMerchant: vi.fn(),
 }));
 
@@ -39,6 +40,18 @@ test('a category change leaves accounts alone', async () => {
 
   // Assert
   expect(stale()).toEqual(['merchants/list', 'ref/merchants', 'transactions/hidden', 'overview/trend', 'review/items', 'subscriptions/list']);
+});
+
+test('"not a subscription" refreshes only merchants and subscriptions', async () => {
+  // Arrange
+  vi.mocked(setNotSubscription).mockResolvedValue();
+  const { result, stale } = setup(useSetNotSubscription);
+
+  // Act
+  await act(() => result.current.mutateAsync({ id: 'm1', value: true }));
+
+  // Assert
+  expect(stale()).toEqual(['merchants/list', 'subscriptions/list']);
 });
 
 test('a rename refreshes subscriptions but not the overview', async () => {

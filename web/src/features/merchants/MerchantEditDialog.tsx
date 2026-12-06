@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 import { AppDialog } from '../../components/AppDialog';
 import { Field } from '../../components/Field';
 import { Notice } from '../../components/Notice';
+import { Switch } from '../../components/Switch';
 import type { Merchant } from '../../types/domain';
 import type { MerchantsT } from './count';
 import { useEditForm } from './useEditForm';
@@ -21,7 +22,7 @@ type Props = {
   doneText?: string;
 };
 
-/** The one merchant dialog: rename, plus the app domain when the caller asks. Mount it only while open (it keys its form on the merchant). */
+/** The one merchant dialog: rename and "Can be a subscription", plus the app domain when the caller asks. Mount it only while open (it keys its form on the merchant). */
 export function MerchantEditDialog({ merchant, t, onClose, withDomain = false, txCount, title, doneText }: Props) {
   const f = useEditForm(merchant, withDomain, t, onClose, doneText);
   return (
@@ -54,6 +55,7 @@ export function MerchantEditDialog({ merchant, t, onClose, withDomain = false, t
             <Notice kind="info" body={t('e_logo')} />
           </>
         )}
+        <Switch checked={f.canSub} label={t('e_sub')} onChange={f.setCanSub} />
         {f.failed && <Notice kind="err" body={t('fail')} />}
       </form>
     </AppDialog>

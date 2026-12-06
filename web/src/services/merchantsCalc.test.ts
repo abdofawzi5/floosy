@@ -2,7 +2,7 @@ import type { Merchant, SubscriptionLink } from '../types/domain';
 import { asSort, droppedLinks, listMerchants, pluralForm, validateEdit, type MerchantSort } from './merchantsCalc';
 
 const merchant = (id: string, display_name: string | null, tx_count: number, spent_egp: number, last_seen: string | null): Merchant =>
-  ({ id, display_name, tx_count, spent_egp, last_seen, app_domain: null, category_id: null, category_source: null, logo_data: null });
+  ({ id, display_name, tx_count, spent_egp, last_seen, app_domain: null, category_id: null, category_source: null, logo_data: null, not_subscription: false });
 const R = [
   merchant('AAA 1', 'Zed Cafe', 2, 50, '2026-11-01'),
   merchant('BBB 2', null, 9, 10, '2026-11-20'),

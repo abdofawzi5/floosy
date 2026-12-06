@@ -53,6 +53,7 @@ export const subscriptionsStrings = defineStrings({
     ch_total: 'Total paid', ch_total_n: 'Total of the latest {n}', ch_n: '{n} charges', ch_one: '1 charge', ch_declined: 'Declined attempts are not counted.', ch_limit: 'Showing the latest {m} of {n}.',
     ch_empty: 'No charges yet', ch_empty_b: 'Bank charges for this merchant appear here after a sync.', ch_err: 'Could not load the charges', ch_err_b: 'Check your connection and try again.', ch_chip_declined: 'Declined',
     mr_title: 'Rename {n}', mr_done: 'Saved',
+    ns_x: 'Not a subscription: {n}', ns_done: '{n} is no longer a subscription', ns_fail: 'Couldn’t save. Nothing was changed. Try again.',
     lk_no_match: 'No match', lk_clear: 'Clear', lk_open: 'Open list', lk_close_list: 'Close list',
   },
   ar: {
@@ -107,6 +108,7 @@ export const subscriptionsStrings = defineStrings({
     ch_total: 'إجمالي المدفوع', ch_total_n: 'إجمالي آخر {n}', ch_n: '{n} خصومات', ch_one: 'خصم واحد', ch_declined: 'المحاولات المرفوضة غير محسوبة.', ch_limit: 'عرض آخر {m} من {n}.',
     ch_empty: 'لا توجد خصومات بعد', ch_empty_b: 'تظهر هنا خصومات البنك لهذا التاجر بعد المزامنة.', ch_err: 'تعذّر تحميل الخصومات', ch_err_b: 'تحقق من الاتصال وحاول مرة أخرى.', ch_chip_declined: 'مرفوض',
     mr_title: 'إعادة تسمية {n}', mr_done: 'تم الحفظ',
+    ns_x: 'ليس اشتراكًا: {n}', ns_done: 'لم يعد {n} اشتراكًا', ns_fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.',
     lk_no_match: 'لا نتائج', lk_clear: 'مسح', lk_open: 'فتح القائمة', lk_close_list: 'إغلاق القائمة',
   },
 });

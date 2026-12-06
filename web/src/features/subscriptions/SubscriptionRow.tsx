@@ -12,7 +12,9 @@ import { money } from '../../services/format';
 import { name as categoryName } from '../../services/referenceHelpers';
 import type { RowChip, RowModel } from '../../services/subRowCalc';
 import { priceUpText, rowLines } from '../../services/subRowText';
+import { useToastStore } from '../../stores/toastStore';
 import { useUiStore } from '../../stores/uiStore';
+import { useSetNotSubscription } from '../merchants/hooks';
 import { useCategories } from '../reference/hooks';
 import type { SubDialogApi } from './dialogs';
 
@@ -27,7 +29,7 @@ type Props = {
   extraChip?: ReactNode;
 };
 
-/** The one Subscriptions row: tap opens the link dialog; the receipt and pencil buttons sit beside it. */
+/** The one Subscriptions row: tap opens the link dialog; the receipt, pencil and "Not a subscription" buttons sit beside it. */
 export function SubscriptionRow({ model: m, api, grouped = false, extraChip }: Props) {
   const t = useT(subscriptionsStrings);
   const lang = useUiStore((s) => s.lang);
@@ -41,6 +43,17 @@ export function SubscriptionRow({ model: m, api, grouped = false, extraChip }: P
   const shownChip = extraChip && (hard || !own) ? extraChip : chip && <Chip tone={TONE[chip.kind]} label={chipLabel} />;
   const label = `${t(m.linked ? 'edit_x' : 'link_x', { n: m.name })}, ${money(m.price, m.currency, lang)}`;
   const canAct = !m.orphan && m.mid;
+  // Not offered on a linked row: links are the owner's own and the flag never hides them (433).
+  const canHide = canAct && !m.linked;
+  const notSub = useSetNotSubscription();
+  const hide = () => {
+    const toast = useToastStore.getState().show;
+    // The row is gone by the time "Undo" is pressed, so this uses mutateAsync (a per-call callback would not run).
+    notSub.mutateAsync({ id: m.mid, value: true }).then(
+      () => toast(t('ns_done', { n: m.name }), { label: t('lk_undo'), onClick: () => { notSub.mutateAsync({ id: m.mid, value: false }).catch(() => toast(t('ns_fail'))); } }),
+      () => toast(t('ns_fail')),
+    );
+  };
 
   return (
     <ListRow
@@ -61,6 +74,7 @@ export function SubscriptionRow({ model: m, api, grouped = false, extraChip }: P
         <>
           <ChargesButton label={t('chg_x', { n: m.name })} onClick={() => api.open({ kind: 'charges', rowId: m.id })} />
           <IconActionButton icon="pencil" label={t('ren_x', { n: m.name })} onClick={() => api.open({ kind: 'merchant', merchantId: m.mid })} />
+          {canHide && <IconActionButton icon="eye-off" label={t('ns_x', { n: m.name })} onClick={hide} />}
         </>
       ) : undefined}
     />

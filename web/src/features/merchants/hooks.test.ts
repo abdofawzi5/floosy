@@ -1,4 +1,4 @@
-import { CATEGORY_KEYS, MERGE_KEYS, RENAME_KEYS } from './hooks';
+import { CATEGORY_KEYS, MERGE_KEYS, NOT_SUB_KEYS, RENAME_KEYS } from './hooks';
 
 const roots = (keys: readonly (readonly unknown[])[]) => keys.map((k) => k.join('/'));
 
@@ -16,5 +16,10 @@ describe('merchant mutation keys', () => {
   test('a merge refreshes the rename keys plus overview', () => {
     // Arrange / Act / Assert
     expect(roots(MERGE_KEYS)).toEqual([...roots(RENAME_KEYS), 'overview']);
+  });
+
+  test('"not a subscription" refreshes merchants, subscriptions and the review missing cards only', () => {
+    // Arrange / Act / Assert
+    expect(roots(NOT_SUB_KEYS)).toEqual(['merchants', 'subscriptions', 'review/missing']);
   });
 });

@@ -24,6 +24,11 @@ export async function updateMerchant({ id, patch }: { id: string; patch: EditPat
   fail((await db.from('merchants').update(patch).eq('id', id)).error);
 }
 
+/** true = "not a subscription": every screen hides this merchant's detected subscriptions (433). */
+export async function setNotSubscription({ id, value }: { id: string; value: boolean }): Promise<void> {
+  fail((await db.from('merchants').update({ not_subscription: value }).eq('id', id)).error);
+}
+
 /** Permanent (migration 024, owner only). Returns how many transactions moved, or null when the answer has no count. */
 export async function mergeMerchants({ keep, merge }: { keep: string; merge: string[] }): Promise<number | null> {
   const { data, error } = await db.rpc('merge_merchants', { keep, merge });

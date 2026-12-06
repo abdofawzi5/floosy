@@ -3241,3 +3241,18 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: dateWithYear helper; used in SubChargesDialog, ReviewRow, AskCategoryDialog; tests
 - Result: typecheck, lint, test, build, e2e green
 - Next: none
+
+## 2026-12-06 23:30 — planner — pick existing app when linking (434-439)
+- Did: wrote tasks 434-439 (design, dialog picker, entry-point wiring, tests, review, verify).
+- Result: picker lives in SubLinkDialog; pick calls onSaved so callers keep their own writes.
+- Next: designer 434, owner approval.
+
+## 2026-12-06 23:31 — executor — 433 not a subscription
+- Did: migration 033 (merchants.not_subscription + column grant + v_merchants), shared filter in fetchSubscriptions, row action with Undo, merchant dialog switch, tests + e2e, ARCHITECTURE decision.
+- Result: all web checks and python unittests green. Migration and the WE-FBB-PRE UPDATE NOT applied (no Supabase MCP in executor).
+- Next: main session applies 033, runs rls_check.sql, runs the one UPDATE, then commits/pushes.
+
+## 2026-12-06 23:32 — reviewer — 433 not-a-subscription
+- Did: reviewed diff, migration 033 grants, filter consumers, Undo, dialog, i18n, tests
+- Result: Approved; 4 minor notes in task Result
+- Next: verifier

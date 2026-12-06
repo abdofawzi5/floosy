@@ -2,13 +2,15 @@
 import { db } from './supabase';
 import { unwrapList } from './referenceData';
 import { cairoDay } from './checkinCalc';
-import type { LinkedTx } from './subLinksCalc';
+import { shownSubscriptions, type LinkedTx } from './subLinksCalc';
 import type { Subscription, SubscriptionLink } from '../types/domain';
 import type { DatesById } from './subWatchCalc';
 
 export type MerchantMeta = { id: string; app_domain: string | null; logo_data: string | null; category_id: string | null };
 
-export const fetchSubscriptions = async (): Promise<Subscription[]> => unwrapList(await db.from('subscriptions').select('*'));
+// Every subscriptions read goes through here, so a merchant marked "not a subscription" is hidden everywhere (433).
+export const fetchSubscriptions = async (): Promise<Subscription[]> =>
+  shownSubscriptions(unwrapList(await db.from('subscriptions').select('*, merchants!subscriptions_merchant_id_fkey(not_subscription)')));
 export const fetchLinks = async (): Promise<SubscriptionLink[]> => unwrapList(await db.from('subscription_links').select('*'));
 
 // Same query as web/data.js linkedCharges (and reviewBadge.ts).

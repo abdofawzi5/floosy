@@ -33,6 +33,12 @@ const same = (a: number | null, b: number | null) => Number(a).toFixed(2) === Nu
 export const subCategory = (link?: { category_id: string | null } | null, merchant?: { category_id: string | null } | null): string | null =>
   link?.category_id ?? merchant?.category_id ?? null;
 
+// The subscriptions every screen shows: drops rows whose merchant the owner marked "not a subscription" (task 433).
+// Links are a separate table and never dropped. Returns plain Subscription rows (the embedded merchant is stripped).
+export function shownSubscriptions(rows: readonly (Subscription & { merchants?: { not_subscription: boolean } | null })[]): Subscription[] {
+  return rows.flatMap(({ merchants, ...s }) => (merchants?.not_subscription ? [] : [s]));
+}
+
 // A sub gets link L when its last charge (merchant, Cairo day, currency, amount) is a transaction linked to L; if several
 // rows map to one link, the row with the newest last_charge keeps it. The amount only identifies the sub's own last
 // charge here; a charge is never linked to a link by amount. orphans: links with no detected row and no linked charge.

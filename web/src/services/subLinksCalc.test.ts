@@ -1,6 +1,6 @@
 // Charges are noon UTC so the Cairo day equals the UTC day. All data is made up.
 import type { Subscription, SubscriptionLink } from '../types/domain';
-import { groupByApp, matchLinks, subCategory, type LinkedTx } from './subLinksCalc';
+import { groupByApp, matchLinks, shownSubscriptions, subCategory, type LinkedTx } from './subLinksCalc';
 
 const sub = (m: string, amount: number, last = '2026-11-12', currency = 'EGP'): Subscription => ({
   id: `${m}-${amount}`, account_id: null, amount, charges: null, currency, cycle: null, first_charge: null, last_charge: last,
@@ -209,6 +209,35 @@ describe('matchLinks', () => {
     const row = matchLinks([], [link(1, 'A', 10)], charges).rows[0];
     // Assert
     expect([row?.amount, row?.differs]).toEqual([10, false]);
+  });
+});
+
+describe('shownSubscriptions', () => {
+  test('drops a row whose merchant is marked not a subscription', () => {
+    // Arrange
+    const rows = [{ ...sub('A', 10), merchants: { not_subscription: true } }, { ...sub('B', 20), merchants: { not_subscription: false } }];
+    // Act
+    const shown = shownSubscriptions(rows);
+    // Assert
+    expect(shown.map(s => s.merchant_id)).toEqual(['B']);
+  });
+
+  test('keeps a row with no merchant', () => {
+    // Arrange
+    const rows = [{ ...sub('A', 10), merchant_id: null, merchants: null }];
+    // Act
+    const shown = shownSubscriptions(rows);
+    // Assert
+    expect(shown).toHaveLength(1);
+  });
+
+  test('strips the embedded merchant', () => {
+    // Arrange
+    const rows = [{ ...sub('A', 10), merchants: { not_subscription: false } }];
+    // Act
+    const shown = shownSubscriptions(rows);
+    // Assert
+    expect(shown[0]).toEqual(sub('A', 10));
   });
 });
 

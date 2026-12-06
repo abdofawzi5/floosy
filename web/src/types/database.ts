@@ -246,6 +246,7 @@ export type Database = {
           id: string
           logo_checked_at: string | null
           logo_data: string | null
+          not_subscription: boolean
           notes: string | null
         }
         ComputedFields: never
@@ -258,6 +259,7 @@ export type Database = {
           id: string
           logo_checked_at?: string | null
           logo_data?: string | null
+          not_subscription?: boolean
           notes?: string | null
         }
         Update: {
@@ -269,6 +271,7 @@ export type Database = {
           id?: string
           logo_checked_at?: string | null
           logo_data?: string | null
+          not_subscription?: boolean
           notes?: string | null
         }
         Relationships: [
@@ -828,6 +831,7 @@ export type Database = {
           id: string | null
           last_seen: string | null
           logo_data: string | null
+          not_subscription: boolean | null
           spent_egp: number | null
           tx_count: number | null
         }

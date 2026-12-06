@@ -1942,6 +1942,16 @@ begin
   perform pg_temp.chk('anon has no grant on subscription_links', null, null,
     $q$select count(*) from information_schema.role_table_grants where table_name = 'subscription_links' and grantee = 'anon'$q$, 'zero');
 
+  -- I2. 033 merchants.not_subscription: owner may update it; anon has no privilege on it. Skipped until 033 is live.
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'merchants' and column_name = 'not_subscription') then
+    perform pg_temp.chk('033 owner update merchants.not_subscription', 'authenticated', owner_id,
+      $q$with u as (update merchants set not_subscription = true where id = 'ZZTEST SHOP 1' returning 1) select count(*) from u$q$, 'positive');
+    perform pg_temp.chk('033 authenticated has update on merchants.not_subscription', null, null,
+      $q$select count(*) from (select 1 where has_column_privilege('authenticated', 'public.merchants', 'not_subscription', 'UPDATE')) x$q$, 'positive');
+    perform pg_temp.chk('033 anon has no privilege on merchants.not_subscription', null, null,
+      $q$select count(*) from unnest(array['SELECT','INSERT','UPDATE','REFERENCES']) p where has_column_privilege('anon', 'public.merchants', 'not_subscription', p)$q$, 'zero');
+  end if;
+
   -- J. missing token row (008): everything token-gated raises, also with no token. Runs last.
   delete from private.config where key = 'ingest_token';
   perform pg_temp.chk('no token row: ingest without token raises', 'anon', null,

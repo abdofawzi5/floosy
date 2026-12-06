@@ -133,6 +133,7 @@ Months are in Africa/Cairo time.
 - Tests: `mac-sync/tests/`, `mcp-server/tests/` (Python `unittest`) and `web/` (Vitest + Testing Library in `src/`, Playwright in `e2e/`; `npm --prefix web run test|e2e`), all with made-up samples only.
 
 ## Decisions (newest first)
+- 2026-12-06: "Not a subscription" is a merchant flag (`merchants.not_subscription`, 033), not a deleted row: the sync rebuilds `subscriptions` every run, so the web hides flagged merchants in `fetchSubscriptions` (one filter, `shownSubscriptions`). `subscription_links` are never hidden, and the action is not offered on linked rows. `ingest()` is unchanged.
 - 2026-12-06: CSP `style-src 'self' 'nonce-…'`, nonce per request from `web/middleware.ts` on `/` (MUI/Emotion injects styles at runtime, so a static `style-src 'self'` cannot work; no `'unsafe-inline'`).
 - 2026-12-06: The web dashboard moves from plain no-build ES modules to React + TypeScript (strict) + Vite, MUI (Material 3, themed from `tokens.css`) + Tailwind CSS, TanStack Query (server state, one key per data card, updates invalidate only affected keys) + Zustand (UI state), Vitest + Testing Library + Playwright. Migrated in place in `web/` (tasks 338-419); the old plain-JS dashboard is deleted. Supersedes the 2026-11-28 no-build decision; rules in `code-quality` §5 and §8.
 - 2026-12-06: An outgoing transfer counts as spending when the owner categorised it (not `transfer_out`) or hand-tagged it; `v_transactions.is_spend` is the one place the rule lives.
