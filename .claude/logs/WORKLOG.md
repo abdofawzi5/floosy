@@ -2586,3 +2586,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: wrote 85 task files 338–422 plus shared rules .claude/tasks/_react-migration-rules.md for porting web/ to React+TS+Vite, MUI+Tailwind, TanStack Query+Zustand, Vitest+Playwright. Two Vite entries until cutover (old index.html keeps working, new app at next.html).
 - Result: groups foundation 338–345, services 346–353, theme design + components 354–371, shell/login 372–377, screens 378–416 (exec/test/review/verify per group), cross flows + cutover + cleanup + docs + final review/verify 417–422.
 - Next: run 338 (opus). Owner decisions pending: CSP style-src for MUI/Emotion (339), theme mapping approval (354).
+
+## 2026-12-06 17:18 — main — 339 CSP decision
+- Did: owner chose per-request nonce for the React CSP; task 339 rewritten.
+- Result: 339 no longer blocked on a decision.
+- Next: run 338, then 339.
