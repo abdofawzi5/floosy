@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 364, 358
 - **Can run in parallel with:** 366, 367
 
@@ -29,4 +29,5 @@ Row and list components the screens share.
 - Using the component in screens.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Added `web/src/components/{ListRow,GroupBlock,TxRow,RankList}.tsx`. TxRow and RankList compose ListRow; RankList reuses Meter, StateEmpty and `services/rank.ts` (top-N + Other via `top`/`makeOther`). All text and callbacks via props. Checked: tsc and eslint clean for the four files, build ok, 718 tests pass.
+Visual changes: MUI ButtonBase rows with focus ring, 56px min height, divider rows in RankList; empty state uses shared StateEmpty. Not done: `#theme-preview` demo of these rows (not added; preview file belongs to another task); the charges icon button (`chargesButton`) was not in the criteria. The spend/non-spend and amount decisions (`amountOf`, `rowChip`) must live in a service the screen task writes; TxRow takes finished props.

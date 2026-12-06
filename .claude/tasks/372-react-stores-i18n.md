@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 355
 - **Can run in parallel with:** 356–367
 
@@ -27,4 +27,6 @@ Zustand UI store (language, theme, selected month, open dialog), EN/AR i18n with
 - Login and shell layout (373, 374).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files (web/src): stores/uiStore.ts, services/uiPrefs.ts (pure prefs/direction/title logic), i18n/useT.ts (`defineStrings` makes a missing EN/AR key a type error; `useT`), i18n/useDocumentTitle.ts (html lang/dir + title), theme/useAppTheme.ts, AppProviders.tsx, main.tsx (uses AppProviders; #theme-preview untouched), test-setup.ts (matchMedia stub), App.test.tsx, plus tests for prefs, store, useT.
+Checked: own tests + eslint on own files pass. Full typecheck/test/build: build passes; typecheck fails only in src/components/Combobox.tsx and test fails only in theme.test.ts (colour literal in components/Avatar.tsx), both from parallel component tasks, not mine. e2e not run.
+Left: pages call useDocumentTitle(label) once routes exist (374).

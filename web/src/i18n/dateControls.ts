@@ -1,0 +1,36 @@
+export type Lang = 'en' | 'ar';
+
+export const dateControlStrings = {
+  en: {
+    month: 'Month',
+    prev: 'Previous month',
+    next: 'Next month',
+    from: 'From',
+    to: 'To',
+    incl: 'Both days are included.',
+    group: 'Date range',
+    presets: 'Quick ranges',
+    showing: 'Showing the last valid range.',
+    missingFrom: 'Choose a start date.',
+    missingTo: 'Choose an end date.',
+    reversed: 'The end date is before the start date.',
+    invalid: 'Enter a real date.',
+    presetNames: { month: 'This month', last: 'Last month', three: 'Last 3 months', year: 'This year' },
+  },
+  ar: {
+    month: 'الشهر',
+    prev: 'الشهر السابق',
+    next: 'الشهر التالي',
+    from: 'من',
+    to: 'إلى',
+    incl: 'اليومان محسوبان.',
+    group: 'الفترة',
+    presets: 'فترات سريعة',
+    showing: 'نعرض آخر فترة صحيحة.',
+    missingFrom: 'اختر تاريخ البداية.',
+    missingTo: 'اختر تاريخ النهاية.',
+    reversed: 'تاريخ النهاية قبل تاريخ البداية.',
+    invalid: 'أدخل تاريخا صحيحا.',
+    presetNames: { month: 'هذا الشهر', last: 'الشهر الماضي', three: 'آخر ٣ أشهر', year: 'هذه السنة' },
+  },
+} as const;

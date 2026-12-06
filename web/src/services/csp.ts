@@ -20,3 +20,10 @@ export function buildCsp(nonce: string | undefined): string {
     "frame-ancestors 'none'",
   ].join('; ');
 }
+
+/** Same headers vercel.json sets on every path; middleware builds its own Response, so it must repeat them. */
+export const SECURITY_HEADERS = {
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+} as const;

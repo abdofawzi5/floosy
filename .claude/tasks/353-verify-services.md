@@ -24,4 +24,17 @@ Pass/fail of tasks 346–351 against their acceptance criteria.
 - Editing code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+**Verdict: FAIL** (services scope; Status left `todo`). Not edited: code, tasks 346–352 status.
+
+Evidence: `cd web && npx vitest run src/services` → 39 files, 703 tests pass. `npx eslint src/services` → exit 0 (includes `vitest/max-expects: 1`). `tsc --noEmit` → 0 errors in `src/services`. Build not run (repo-wide, out of this scope; components in progress).
+
+Per task (criteria checked):
+- **346 FAIL.** Files present; no DOM/React/Supabase imports; tests pass. Money: `format.ts:11` uses fixed `Intl.NumberFormat('en-US')`, criterion asks for the active locale (deviation listed in Result, not accepted as a pass).
+- **347 FAIL.** 9 files present; `chartTrendCalc.ts`, `heatmapCalc.ts`, `leftTodayCalc.ts`, `cashCheckCalc.ts` import no `types/domain` types (criterion: typed with domain.ts). Parity tests pass.
+- **348 FAIL.** 6 files present; amount rule verified (`subLinksCalc.test.ts:29` "the amount only identifies the charge"); `REVIEW_FROM` 2025-01-01 present. `subSummaryCalc.ts` defines local `Plan`/`Cost` and imports no domain types.
+- **349 FAIL.** 6 files present; `editCalc.test.ts` covers frozen fields, rate rules (6 tests). `tagRangeCalc.ts` defines its own `TagRange`, not in domain.ts.
+- **350 PASS** on services criteria: Arrange/Act/Assert present; zero `setTimeout`/`sleep` in tests; `max-expects: 1` lint passes; Arabic (`textSearch.test.ts`, `format.test.ts`) and `largestRemainder` (5 tests) covered; `validDay` test.fails gone. Build not verified.
+- **351 PASS** on services criteria: same checks as 350; subscription/misc tests present. Build not verified.
+- **352 FAIL.** Review says no critical/major: confirmed (none open). But criterion "spot-check at least one function per file" is unmet: Result lists ~6 spot checks across about 30 files. Its minor #1 (multi-expect) is stale: lint enforces max 1 and my scan finds 0 multi-expect blocks.
+
+Fixes needed: 346 money locale (or amend the criterion); 347/348/349 domain.ts typing for listed files; 352 re-review or amend the per-file criterion. Then re-verify. Owner decides statuses for 346–352; none set to done here.

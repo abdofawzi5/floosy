@@ -1,0 +1,43 @@
+import MuiChip from '@mui/material/Chip';
+import SvgIcon from '@mui/material/SvgIcon';
+import type { ReactElement, ReactNode } from 'react';
+
+export type ChipTone = 'success' | 'warning' | 'error' | 'info';
+
+export type ChipProps = {
+  label: ReactNode;
+  icon?: ReactElement;
+  /** Colours only the icon; the fill stays neutral (ui-ux-standards §6). */
+  tone?: ChipTone;
+  /** Adds a remove control; `removeLabel` names it for assistive tech. */
+  onRemove?: () => void;
+  removeLabel?: string;
+  onClick?: () => void;
+  selected?: boolean;
+  /** Reported as aria-pressed when the chip toggles. */
+  pressed?: boolean;
+  title?: string;
+  className?: string;
+};
+
+const CloseGlyph = ({ label }: { label?: string }) => (
+  <SvgIcon fontSize="small" titleAccess={label}>
+    <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+  </SvgIcon>
+);
+
+export function Chip({ label, icon, tone, onRemove, removeLabel, onClick, selected, pressed, title, className }: ChipProps) {
+  return (
+    <MuiChip
+      label={label}
+      icon={icon}
+      onClick={onClick}
+      onDelete={onRemove}
+      deleteIcon={<CloseGlyph label={removeLabel} />}
+      title={title}
+      aria-pressed={pressed}
+      className={[className, selected ? 'Mui-selected' : ''].filter(Boolean).join(' ') || undefined}
+      sx={tone ? { '& .MuiChip-icon': { color: (t) => t.vars.palette[tone].main } } : undefined}
+    />
+  );
+}

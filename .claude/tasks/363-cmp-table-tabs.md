@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 355
 - **Can run in parallel with:** 356, 357, 358, 359, 360, 361, 362, 364, 366, 372
 
@@ -30,3 +30,9 @@ One data table (list on mobile), one tabs control and one meter.
 
 ## Result
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+
+Files: `web/src/components/{DataTable,Tabs,Meter}.tsx`. No theme change (MuiTabs already themed).
+- DataTable: MUI Table, sticky header, numeric cols `textAlign: end`; card list under 900px via `useMediaQuery`.
+- Tabs: MUI scrollable Tabs (label, items, active, onChange). No hash deep link (screen concern).
+- Meter: LinearProgress with role=meter and aria values; decorative option; tick marker. Visual change: 8px rounded bar.
+- Checks: lint, test, build pass; typecheck has no errors in my files (errors only in another agent's `Combobox.tsx`). Not yet shown in `#theme-preview` (shared file, not touched).

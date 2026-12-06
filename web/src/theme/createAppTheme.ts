@@ -162,14 +162,35 @@ function components(t: TokenMap): ThemeOptions['components'] {
       backgroundColor: theme.vars.palette.text.primary, color: theme.vars.palette.background.default,
       borderRadius: v('radius-button'), boxShadow: v('elevation-popover'), padding: `${v('space-12')} ${v('space-16')}`,
     }) } },
+    // Mobile: lift the toast above the tab bar and the add button (DESIGN.md section 6).
+    MuiSnackbar: { styleOverrides: { root: ({ theme }) => ({
+      [theme.breakpoints.down('md')]: { bottom: `calc(${v('tabbar-h')} + 76px)` },
+      '& .MuiSnackbarContent-root': { maxWidth: 420 },
+    }) } },
     MuiMenu: { styleOverrides: { paper: { boxShadow: v('elevation-popover'), borderRadius: v('radius-button') } } },
     MuiPopover: { styleOverrides: { paper: { boxShadow: v('elevation-popover'), borderRadius: v('radius-button') } } },
+    MuiAutocomplete: { styleOverrides: {
+      paper: { boxShadow: v('elevation-popover'), borderRadius: v('radius-button') },
+      option: { minHeight: tap },
+    } },
     MuiBackdrop: { styleOverrides: { root: ({ theme }) => ({ backgroundColor: theme.vars.palette.scrim }) } },
     MuiTooltip: { styleOverrides: { tooltip: ({ theme }) => ({
       backgroundColor: theme.vars.palette.text.primary, color: theme.vars.palette.background.default, borderRadius: v('space-8'),
     }) } },
     MuiSkeleton: { defaultProps: { animation: false }, styleOverrides: { root: ({ theme }) => ({ backgroundColor: theme.vars.palette.surfaceSunken }) } },
     MuiLink: { defaultProps: { underline: 'always' } },
+    // Toggles (task 359): 44px targets, selected = primary tint.
+    MuiFormControlLabel: { styleOverrides: { root: { minHeight: tap } } },
+    MuiToggleButton: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          minHeight: tap, minWidth: tap, textTransform: 'none', fontWeight: 500, gap: v('space-8'),
+          color: theme.vars.palette.text.secondary, borderColor: theme.vars.palette.borderStrong,
+          '&.Mui-selected': { fontWeight: 600, color: theme.vars.palette.primary.main, backgroundColor: theme.vars.palette.primary.light },
+          '&.Mui-selected:hover': { backgroundColor: theme.vars.palette.primary.light },
+        }),
+      },
+    },
   };
 }
 

@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 355
 - **Can run in parallel with:** 356, 357, 358, 359, 360, 361, 363, 364, 366, 372
 
@@ -27,4 +27,5 @@ The building blocks every page and form use.
 - Using the component in screens.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: web/src/components/{Card,KpiCard,PageHeader,Field,Disclosure}.tsx. All text via props (no i18n tables needed). Field uses a `control(props)` render prop so the control gets id/aria-invalid/aria-describedby; "Bank said" is a caller-built slot. Visual changes: KPI link uses CardActionArea; disclosure uses Collapse animation.
+Checked: eslint clean on my 5 files; typecheck and lint fail only in other agents' files (DataTable.tsx, a set-state-in-effect file); vitest passes; build not run for that reason. Not checked in #theme-preview (no preview entry added: shared file).

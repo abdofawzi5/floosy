@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 355
 - **Can run in parallel with:** 356, 357, 358, 360, 361, 362, 363, 364, 366, 372
 
@@ -28,4 +28,4 @@ One switch, one segmented control and one yes/no rating toggle.
 - Using the component in screens.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Added `web/src/components/{Switch,Segmented,RatingToggle}.tsx` (props-only, labels from caller; Segmented generic over string values; RatingToggle value true/false/null, tap selected clears). Theme: new `MuiFormControlLabel` and `MuiToggleButton` entries in `web/src/theme/createAppTheme.ts` (44px targets, selected = primary tint). Checked: typecheck, lint, test, build all pass. Not done: visual check in `#theme-preview` (that page is not in scope; add the demo there later). Visual change vs old: ToggleButtonGroup look instead of hand-rolled pills.

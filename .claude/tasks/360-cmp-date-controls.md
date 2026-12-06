@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (needs review; #theme-preview not wired)
 - **Depends on:** 355, 346
 - **Can run in parallel with:** 356, 357, 358, 359, 361, 362, 363, 364, 366, 372
 
@@ -29,4 +29,7 @@ One month picker and one date-range control with presets.
 - Using the component in screens.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: web/src/components/MonthPicker.tsx, web/src/components/DateRange.tsx, web/src/services/dateRangeIssue.ts (rangeIssue, activePreset), web/src/i18n/dateControls.ts (EN+AR). Reuses the existing MuiToggleButton theme entry (359); no theme edit.
+Visual changes: month picker is MUI select + bordered chevron icon buttons (mirrored in RTL); presets are a ToggleButtonGroup; error is FormHelperText.
+Checks: eslint on my files clean; typecheck has no errors in my files (whole-repo typecheck currently fails in another agent's src/components/Combobox.tsx); test and build pass.
+Left: not added to #theme-preview (ThemePreview.tsx outside my folders), so RTL/keyboard not checked visually. No MUI icons package, chevrons are inline SvgIcon paths.

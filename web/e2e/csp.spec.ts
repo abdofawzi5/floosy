@@ -27,8 +27,8 @@ test('/next renders MUI without a CSP violation', async ({ page }) => {
 
   // Act
   await page.goto('/next');
-  // MUI's h4 is 34px: reaching it means the nonce'd Emotion styles applied.
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('h1') ?? document.body).fontSize === '34px');
+  // The theme's h4 is 16px (MUI default 34px): reaching it means the nonce'd Emotion styles applied.
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('h1') ?? document.body).fontSize === '16px');
 
   // Assert
   expect(violations).toEqual([]);

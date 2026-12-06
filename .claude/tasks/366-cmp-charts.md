@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 355, 346, 362
 - **Can run in parallel with:** 356, 357, 358, 359, 360, 361, 363, 364, 365, 367
 
@@ -30,4 +30,6 @@ One chart card (switchable views, empty state, text alternative) and the SVG bar
 - Using the component in screens.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: web/src/components/ChartCard.tsx, BarChart.tsx; web/src/services/barGeometry.ts (+test). No strings inside: labels, help and ariaLabel come via props.
+ChartCard: chart/table switch (Button), sub, StateEmpty via `empty` prop. BarChart: SVG on chartScale + niceMax, zero baseline, x mirrors in RTL, LTR tick text, token colours, arrows/Home/End/hover readout (aria-live), focusable.
+Visual change: tooltip-less readout kept; switch is a MUI text Button. Checked: typecheck/eslint clean for these files, barGeometry test passes, build run. Not checked: `#theme-preview` visual (ThemePreview is another task's file).

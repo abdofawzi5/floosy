@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 355
 - **Can run in parallel with:** 356, 357, 358, 359, 360, 362, 363, 364, 366, 372
 
@@ -28,4 +28,7 @@ One toast, one notice/error banner, and one component per data state.
 - Using the component in screens.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: web/src/stores/toastStore.ts, web/src/components/{Toast,Notice,StateLoading,StateEmpty,StateError}.tsx; theme: new `components.MuiSnackbar` entry in web/src/theme/createAppTheme.ts (mobile bottom offset, max width 420).
+Notice uses MUI Alert (outlined, built-in icons), role=alert for err, status otherwise. Toast: Snackbar, content role=status, 6s, Undo-style action button 44px.
+Checked: tsc has no errors in my files; eslint clean on my files; build passes. Whole-repo failures belong to other tasks: lint AppDialog.tsx (set-state-in-effect), tsc iconLib.ts, theme.test "no colour literal" fails on Avatar.tsx.
+Visual changes: banner is Material outlined Alert. Not checked in #theme-preview (no preview edit, shared file). Strings: none (all via props); EN/AR tables are the caller's job. Toast role=status mounts with content, so first announce may be missed by some readers.

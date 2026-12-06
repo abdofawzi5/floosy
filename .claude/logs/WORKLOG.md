@@ -2666,3 +2666,98 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: theme from tokens.css (?raw), createAppTheme, RTL Emotion cache via createStyleCache (+layer-aware RTL fix), Tailwind @theme, fonts, dev #theme-preview, drift tests. Deps: stylis, stylis-plugin-rtl, @types/stylis.
 - Result: typecheck/lint/test/build and csp e2e pass.
 - Next: remaining overrides (Switch, BottomNavigation, Select) with components 356+; wrap App in ThemeProvider.
+
+## 2026-12-06 18:17 — reviewer — 352 review services
+- Did: reviewed 346-351 vs old modules, ran typecheck/lint/test
+- Result: approved, 3 minors in task Result
+- Next: commit
+
+## 2026-12-06 18:18 — reviewer — 344 review React foundation
+- Did: security review of tasks 338-343 (CSP/middleware, auth, client boundary, secrets, CI/deploy, query/flags); ran typecheck, lint, vitest (700 pass).
+- Result: pass, 3 minor findings (middleware response security headers, duplicated strict CSP string, /next redirect allow-list owner step).
+- Next: manager may commit; optional curl -I check on a preview deploy.
+
+## 2026-12-06 18:18 — executor — 359 cmp-toggles
+- Did: Switch, Segmented, RatingToggle components + MuiFormControlLabel/MuiToggleButton theme entries
+- Result: typecheck, lint, test, build pass
+- Next: preview demo, tests 368/369
+
+## 2026-12-06 18:19 — executor — 362 layout pieces
+- Did: Card, KpiCard, PageHeader, Field, Disclosure in web/src/components
+- Result: own files lint clean; repo typecheck/lint blocked by other tasks files
+- Next: preview in #theme-preview, tests 368/369
+
+## 2026-12-06 18:19 — tester — 352 finding 1
+- Did: AST-scanned web/src/services/*.test.ts for it/test blocks with >1 expect().
+- Result: 0 found (earlier split already done); no edits. vitest src/services + eslint pass.
+- Next: none
+
+## 2026-12-06 18:19 — executor — 344 findings 1-2
+- Did: SECURITY_HEADERS constant in csp.ts, spread into both middleware Responses; csp.middleware.test.ts (3 tests)
+- Result: vitest csp + playwright csp.spec pass; typecheck/lint fail only in others files (DataTable.tsx, a set-state-in-effect component)
+- Next: none
+
+## 2026-12-06 18:19 — executor — 358 cmp-chips
+- Did: Chip, CategoryChip, TagChip, TagToggles in web/src/components
+- Result: own files lint/type clean, test+build pass; not visually checked in theme-preview
+- Next: tests 368/369, preview check
+
+## 2026-12-06 18:19 — executor — 363 DataTable/Tabs/Meter
+- Did: added three components in web/src/components
+- Result: lint/test/build pass; typecheck clean for my files
+- Next: preview wiring, tests 368/369
+
+## 2026-12-06 18:19 — executor — 356 AppDialog/ConfirmDialog
+- Did: web/src/components/AppDialog.tsx, ConfirmDialog.tsx
+- Result: lint/test/build pass; typecheck error only in others DataTable.tsx
+- Next: tests 368/369, preview check
+
+## 2026-12-06 18:19 — executor — 360 date controls
+- Did: MonthPicker, DateRange, dateRangeIssue service, EN/AR strings
+- Result: lint/build/test ok; typecheck blocked by others Combobox.tsx errors only
+- Next: wire into #theme-preview, tests 368/369
+
+## 2026-12-06 18:19 — executor — 361 feedback components
+- Did: Toast+toastStore, Notice, StateLoading/Empty/Error, MuiSnackbar theme entry
+- Result: own files typecheck/lint/build ok; repo-wide failures from other tasks noted in task Result
+- Next: tests 368/369
+
+## 2026-12-06 18:20 — executor — 372 stores, i18n, providers
+- Did: uiStore, uiPrefs, useT/defineStrings, useDocumentTitle, useAppTheme, AppProviders wired in main.tsx
+- Result: own tests/lint pass; build ok; typecheck/test fail only in other tasks components (Combobox, Avatar)
+- Next: 374 calls useDocumentTitle per route
+
+## 2026-12-06 18:20 — executor — 366 charts
+- Did: ChartCard, BarChart, barGeometry service+test
+- Result: typecheck/lint clean on my files; preview check not done
+- Next: 368/369 tests, add to ThemePreview
+
+## 2026-12-06 18:20 — executor — 364 display atoms
+- Did: Money, Avatar, AppIcon + services iconLib, avatarCalc, moneyParts
+- Result: typecheck, lint, test, build pass
+- Next: add to theme-preview; tests 368/369
+
+## 2026-12-06 18:20 — executor — 357 Combobox
+- Did: Combobox.tsx on MUI Autocomplete + MuiAutocomplete theme entry
+- Result: lint/test/build pass; typecheck only fails in iconLib.ts (not mine)
+- Next: tests 368/369, add to theme preview
+
+## 2026-12-06 18:21 — executor — 365 cmp-lists
+- Did: ListRow, GroupBlock, TxRow, RankList components.
+- Result: tsc/eslint/build/test green.
+- Next: tx amount/chip service in screen task; theme-preview demo.
+
+## 2026-12-06 18:21 — executor — 357/364 fixes
+- Did: Combobox restores sub/logo/icon/colour/chip, label no longer from theme.direction; Avatar contrast text via textOn, no literal.
+- Result: lint, test (718), build pass; typecheck fails only in colorFieldCalc.ts (other task).
+- Next: none
+
+## 2026-12-06 18:22 — executor — 367 cmp-pickers
+- Did: ColorField, IconPicker, iconSearch/colorFieldCalc services, pickers i18n.
+- Result: typecheck/lint/test/build green; not added to #theme-preview.
+- Next: tests 368/369; preview wiring.
+
+## 2026-12-06 18:23 — verifier — 353 verify services (346–352)
+- Did: ran vitest src/services (703 pass) and eslint src/services (exit 0); tsc 0 errors in services; checked each task criterion by grep/tests. Did not edit code or other task statuses.
+- Result: FAIL. 350 and 351 PASS (services scope). 346 FAIL (money fixed en-US locale), 347 FAIL (4 files without domain.ts types), 348 FAIL (subSummaryCalc local types), 349 FAIL (tagRangeCalc local TagRange), 352 FAIL (spot-check per file not met).
+- Next: fix listed gaps or amend criteria, re-verify; build not run.
