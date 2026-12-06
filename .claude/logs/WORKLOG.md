@@ -2846,3 +2846,68 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: ran typecheck/lint/vitest(1102)/build/playwright(34) and checked 372-376 criteria
 - Result: 372,373,374,376 pass; 375 partial (no CI e2e step)
 - Next: add CI e2e step, then mark 375 done
+
+## 2026-12-06 19:02 — executor — CI e2e step (377)
+- Did: added Playwright install and `npm run e2e` steps after build in deploy.yml test job
+- Result: e2e script present, playwright.config.ts starts own servers (unchanged); not run locally
+- Next: push to verify CI; 377 can re-check criterion for 375
+
+## 2026-12-06 19:05 — executor — 402 page accounts
+- Did: ported Accounts list + edit dialog to React (features/accounts, services/accountsData, i18n/accounts, e2e smoke).
+- Result: vitest, build, own-file lint/typecheck green; e2e 2/2.
+- Next: review/verify; visual check 375/1280 EN/AR light/dark.
+
+## 2026-12-06 19:05 — executor — 378 overview page + KPIs
+- Did: Overview page frame, month picker (uiStore), 4 KPI cards, USD rate notices, states, slots, unit + e2e tests
+- Result: typecheck/lint (my files), test, build, e2e pass. Hero, needs-a-look, more-detail not ported (no owner task).
+- Next: planner to assign hero/needs/more-detail; 379-381 fill slots
+
+## 2026-12-06 19:06 — executor — 411 settings general
+- Did: settings page, tab registry (glob of tabs/*.tab.tsx), View/Features/Rates tabs, hooks, services, i18n, tests
+- Result: lint/test/build pass for own files; e2e smoke passes; repo typecheck/lint red only from other agents files
+- Next: 412/413 add tabs/<id>.tab.tsx
+
+## 2026-12-06 19:06 — executor — 401 merchants page
+- Did: ported merchants list, category change, rename dialog, two-step merge (ConfirmDialog) to React.
+- Result: typecheck/test/build ok, lint clean except another screen; e2e 3 pass.
+- Next: verifier; manual 375/1280 EN/AR visual pass.
+
+## 2026-12-06 19:07 — executor — 406 report page
+- Did: Report page in React (filters, KPIs, trend chart+table, 3 rank cards, biggest list), services reportData/Params/View, i18n, e2e.
+- Result: report files typecheck/lint/test/build clean; 3 e2e pass. Row click detail dialog waits on 386.
+- Next: verifier; visual check at 375/1280 EN/AR light/dark.
+
+## 2026-12-06 19:08 — executor — 407 check-in page
+- Did: ported weekly check-in (intro, cards, change panel, back, summary, regret list, finish) to React; services checkinCard/Progress/Service, TanStack hooks, EN+AR strings, tests, e2e smoke.
+- Result: typecheck/lint/build green; Vitest green except Shell.test (subscriptions page, other agent); e2e 2/2. Visual pass at 375/1280 AR/dark not done.
+- Next: tester/reviewer; visual parity check.
+
+## 2026-12-06 19:09 — executor — 396 page-subscriptions
+- Did: React Subscriptions page (pay, renewals, list, groups, watch cards), ChargesButton, services, i18n, tests, e2e
+- Result: my files typecheck/lint/test/build clean; Shell.test fails because #subscriptions/#transactions are no longer placeholders
+- Next: 397 fills SubDialogSlots; fix Shell.test route
+
+## 2026-12-06 19:10 — executor — 412 settings categories tab
+- Did: categories tab (list, add/edit dialog, enable/disable, tags via set_category_tag), strings, services, tests, e2e smoke.
+- Result: my files typecheck/lint clean, build ok, e2e passes; 2 Shell tests fail from other in-progress tags work.
+- Next: review/verify; browser check at 375/1280 EN/AR light/dark.
+
+## 2026-12-06 19:10 — executor — 413 settings tags tab
+- Did: Tags tab (list, add/edit dialog, on/off, date range with ConfirmDialog on removal), services, strings, e2e smoke, DateRange optional prop.
+- Result: typecheck/lint/build ok for my files; 2 Playwright pass.
+- Next: verifier; visual check 375/1280 EN/AR light/dark.
+
+## 2026-12-06 19:10 — executor — Shell.test stubs
+- Did: mocked ./pages in Shell.test.tsx with NotMigrated stubs
+- Result: 10/10 pass, lint clean
+- Next: none
+
+## 2026-12-06 19:10 — executor — 385 transactions page
+- Did: ported Transactions (hash filters, chips, search, paging, hidden list, all-months mode) to web/src/pages/transactions + features/transactions + services.
+- Result: typecheck/lint/build green, 18 unit tests, 4 e2e pass. Row click opens dialog ids for 386/387 (no listener yet).
+- Next: 386/387 dialogs; visual check EN/AR/dark.
+
+## 2026-12-06 19:11 — executor — 379 overview charts
+- Did: pace, 6-month, category, tag and share chart cards in the overview charts slot, with services, hooks, strings, tests.
+- Result: typecheck/lint/test/build and overview e2e pass for my files. Forecast uses straight-line pace.
+- Next: 423 can pass the steady forecast into paceView; visual check 375/1280 AR/dark.

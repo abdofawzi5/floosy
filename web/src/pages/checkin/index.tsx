@@ -1,7 +1,6 @@
-import { NotMigrated } from '../../features/shell/NotMigrated';
+import type { ComponentType } from 'react';
+import { CheckinScreen } from '../../features/checkin/CheckinScreen';
 import type { PageProps } from '../../services/routes';
 
-// Placeholder: task 407 replaces this file with the real page (default export, same props).
-export default function CheckinPage({ params }: PageProps) {
-  return <NotMigrated route="checkin" params={params} />;
-}
+const CheckinPage: ComponentType<PageProps> = () => <CheckinScreen />;
+export default CheckinPage;

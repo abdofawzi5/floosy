@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  accountName, categoryOptions, defaultCurrency, flagsAvailable, merchantName, monthRate, name, palVar, pickable, rowLabel, userCategories,
+  accountName, categoryOptions, defaultCurrency, merchantName, monthRate, name, palVar, pickable, rowLabel, userCategories,
 } from './referenceHelpers';
 import type { Category, Rate } from '../types/domain';
 
@@ -238,26 +238,6 @@ describe('monthRate', () => {
     const rate = monthRate(rates, '2026-02');
     // Assert
     expect(rate).toBeUndefined();
-  });
-});
-
-describe('flagsAvailable', () => {
-  it('is false without a settings row', () => {
-    // Arrange
-    const settings = null;
-    // Act
-    const available = flagsAvailable(settings);
-    // Assert
-    expect(available).toBe(false);
-  });
-
-  it('is true once the settings row exists', () => {
-    // Arrange
-    const settings = { default_currency: 'EGP' };
-    // Act
-    const available = flagsAvailable(settings);
-    // Assert
-    expect(available).toBe(true);
   });
 });
 

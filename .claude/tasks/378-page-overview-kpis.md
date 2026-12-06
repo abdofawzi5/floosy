@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 353, 371, 377
 - **Can run in parallel with:** 385, 391, 396, 401, 402, 406, 411
 
@@ -32,4 +32,8 @@ Port the Overview page frame, month picker and KPI cards.
 - Charts and insight cards (379–381).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: `web/src/pages/overview/index.tsx`, `web/src/features/overview/{hooks.ts,KpiRow.tsx}`, `web/src/i18n/overview.ts`, `web/src/services/{overviewData.ts,overviewKpiView.ts,overviewKpiView.test.ts}`, `web/src/components/KpiCard.tsx` (hint now ReactNode, for the two-amount hint), `web/e2e/overview.spec.ts`, `web/e2e/fixtures/tables.ts` (+overviewTotals). Keys used: overview.totals, overview.kpis(month), ref.latestBankSms (no new keys). No mutations in this task.
+Checked: typecheck/lint clean for my files (remaining errors are other screens: accounts, checkinService, merchantsCalc, accountEditCalc); vitest 1118 pass; build ok; Playwright overview.spec 2 pass. Not checked by eye: 375/1280px, AR, dark (not run in a browser).
+Visual changes: KPI row is MUI cards in a 2x2 / 4-column grid; change chip has an arrow icon; USD notices use the shared Notice; month empty state shows in place of the KPI row.
+Not yet ported from old overview.js (no task owns them; needs a task): hero card (spent, vs-last-month chip, left-after-spending meter, pace, forecast "how is this worked out"), "Needs a look" rows (review count, pending foreign rate, unusual spend), "More detail" disclosures (what counts, money moving), "Add transaction" button on the empty state (manual-transaction dialog), "Switch to EGP" button on the missing-rate notice (needs a settings mutation; a Settings link is shown instead). Charts (379), insights (380, 381).
+Slots: `data-slot="charts" | "insights-a" | "insights-b"` sections in the page.

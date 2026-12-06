@@ -45,9 +45,6 @@ export const defaultCurrency = (settings: { default_currency: string } | null | 
 
 export const monthRate = (rates: readonly Rate[], month: string): Rate | undefined => rates.find((r) => r.month === month);
 
-// True once the settings row exists (the features column is part of the generated types).
-export const flagsAvailable = (settings: unknown): boolean => settings != null;
-
 // Name of the palette token (--pal-1..10) for a colour index, or the grey token. A custom hex wins and is returned as is.
 export const palVar = (index: number | null | undefined, hex?: string | null): string =>
   hex || (index == null ? 'var(--gray)' : `var(--pal-${index + 1})`);

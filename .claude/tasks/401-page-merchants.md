@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (awaiting verify)
 - **Depends on:** 353, 371, 377
 - **Can run in parallel with:** 402, 406, 411 and other screen groups
 
@@ -32,4 +32,8 @@ Port the merchants list, merchant edit (name, category, domain) and the permanen
 - Accounts (402).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: `web/src/pages/merchants/index.tsx`, `web/src/features/merchants/` (hooks, useMerchantsPage, useMergeFlow, useEditForm, count, MerchantRow, MerchantEditDialog, MergeDialog, hooks.test), `web/src/services/merchantsData.ts`, additions to `merchantsCalc.ts` (+tests: validateEdit, pluralForm, asSort), `web/src/i18n/merchants.ts`, `web/e2e/merchants.spec.ts`, `web/e2e/fixtures/merchants.ts`. No new query keys (existing `merchants.*`).
+Checked: typecheck (no merchants errors; other screens' in-progress errors remain), lint (only `pages/checkin/index.tsx`, not mine), test 1140 pass, build ok, e2e merchants 3 pass.
+Mutations (arrays exported in hooks.ts, tested): category = merchants, ref.merchants, transactions, overview, review; rename = merchants, ref.merchants, transactions, subscriptions, review; merge = rename keys + overview. Merge calls `merge_merchants` only from ConfirmDialog (min 2 merchants, dropped-links count and text kept).
+Visual changes: MUI Card/list, MUI search field and sort select, merge step 2 is a ConfirmDialog (red button, "permanent" wording) instead of a swapped dialog body, kept merchant tag is a Chip, actions stack under the row on mobile.
+Not checked: manual 375/1280 EN/AR light/dark pass (not run; only the e2e smoke). Edit dialog's domain field is built (`withDomain` prop) but the Merchants page does not enable it (old page did not); Subscriptions (task for that screen) can use `MerchantEditDialog` with `withDomain`.

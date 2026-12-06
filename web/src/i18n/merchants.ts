@@ -1,0 +1,61 @@
+import { defineStrings } from './useT';
+
+/** Merchants page, edit dialog and merge dialog. Counted nouns have one key per plural form (see pluralForm). */
+export const merchantsStrings = defineStrings({
+  en: {
+    title: 'Merchants', hint: 'Totals are in EGP. Charges in US dollars that have no rate yet are not counted.', search: 'Search by name or bank name',
+    sort: 'Sort by', spend: 'Most spent', count: 'Most transactions', name: 'Name A to Z', seen: 'Last seen', no_cat: 'No category',
+    cat_aria: 'Category of {n}: {c}. Change', ren_x: 'Rename {n}', mrg_x: 'Merge {n} with other merchants',
+    show_x: 'Show transactions of {n}. {c}. {m}', bank: 'Bank name:', last: 'Last {d}', no_tx: 'No transactions yet',
+    saved: 'Category of {n} saved: {c}.', fail: 'Couldn’t save. Nothing was changed. Try again.',
+    empty: 'No merchants yet', empty_b: 'Merchants appear after the Mac syncs your first bank messages.',
+    none: 'No merchant matches “{q}”', none_b: 'Check the spelling, or search by the bank name.', clear: 'Clear search',
+    err: 'Couldn’t load merchants', err_b: 'Your data is safe. Check your connection and try again.', retry: 'Retry', loading: 'Loading merchants',
+    noMatch: 'No match', clearList: 'Clear', open: 'Open list', closeList: 'Close list', close: 'Close', cancel: 'Cancel',
+    // edit dialog
+    e_title: 'Rename merchant', e_name: 'Name', e_name_h: 'The new name applies to every transaction of this merchant.',
+    e_count: 'Transactions of this merchant: {n}', e_reset: 'Reset to bank name', e_dom: 'App domain', e_dom_h: 'For example example.com. Leave empty for no logo.',
+    e_logo: 'The logo appears after the next Mac sync. Until then the category icon shows.', e_save: 'Save name',
+    e_done: 'Renamed. Every transaction of this merchant shows the new name.', e_bad_name: 'Enter a name up to 80 characters, or leave it empty to use the bank name.',
+    e_bad_dom: 'Enter a domain such as example.com, without https:// or a path.', e_bad_dom_len: 'Domain can be at most 253 characters.',
+    // merge dialog
+    m_title: 'Merge merchants', m_intro: 'Move everything from these merchants into one. The others are deleted.', m_sel: 'Merchants to merge', m_add: 'Add a merchant',
+    m_keep: 'Keep this merchant', m_keep_h: 'It keeps its own name, category and logo.', m_kept: 'Kept', m_after: 'After the merge: {n}, {tx}, {m}',
+    m_min: 'Choose at least 2 merchants to merge.', m_review: 'Review merge', m_remove: 'Remove {f}',
+    c_title: 'Merge {n} into {k}?', c_head: 'This is permanent and cannot be undone.', c_move: '{tx} move to {k}.', c_del: '{n} will be deleted: {names}.',
+    c_links: '{n} will be dropped, because {k} already has one for the same price.', c_back: 'Back', c_go: 'Merge and delete {k}',
+    m_fail: 'Couldn’t merge. Nothing was changed. Try again.', m_fail_chk: 'Couldn’t check subscription links. Nothing was changed. Try again.',
+    m_done: 'Merged {n} into {k}. {tx} moved.',
+    tx_one: '{n} transaction', tx_two: '{n} transactions', tx_few: '{n} transactions', tx_many: '{n} transactions', tx_other: '{n} transactions',
+    mc_one: '{n} merchant', mc_two: '{n} merchants', mc_few: '{n} merchants', mc_many: '{n} merchants', mc_other: '{n} merchants',
+    ln_one: '{n} subscription link', ln_two: '{n} subscription links', ln_few: '{n} subscription links', ln_many: '{n} subscription links', ln_other: '{n} subscription links',
+  },
+  ar: {
+    title: 'التجار', hint: 'الإجماليات بالجنيه المصري. لا تُحسب المشتريات بالدولار التي لا يوجد لها سعر صرف بعد.', search: 'ابحث بالاسم أو باسم البنك',
+    sort: 'الترتيب', spend: 'الأكثر إنفاقًا', count: 'الأكثر معاملات', name: 'الاسم من أ إلى ي', seen: 'آخر ظهور', no_cat: 'بدون تصنيف',
+    cat_aria: 'تصنيف {n}: {c}. تغيير', ren_x: 'إعادة تسمية {n}', mrg_x: 'دمج {n} مع تجار آخرين',
+    show_x: 'عرض معاملات {n}. {c}. {m}', bank: 'اسم البنك:', last: 'آخر معاملة {d}', no_tx: 'لا توجد معاملات بعد',
+    saved: 'تم حفظ تصنيف {n}: {c}.', fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.',
+    empty: 'لا يوجد تجار بعد', empty_b: 'يظهر التجار بعد أن يزامن الماك أول رسائلك البنكية.',
+    none: 'لا يوجد تاجر يطابق “{q}”', none_b: 'تأكد من الإملاء، أو ابحث باسم البنك.', clear: 'مسح البحث',
+    err: 'تعذّر تحميل التجار', err_b: 'بياناتك بأمان. تحقق من اتصالك وحاول مرة أخرى.', retry: 'إعادة المحاولة', loading: 'جارٍ تحميل التجار',
+    noMatch: 'لا نتائج', clearList: 'مسح', open: 'فتح القائمة', closeList: 'إغلاق القائمة', close: 'إغلاق', cancel: 'إلغاء',
+    e_title: 'إعادة تسمية التاجر', e_name: 'الاسم', e_name_h: 'يسري الاسم الجديد على كل معاملات هذا التاجر.',
+    e_count: 'معاملات هذا التاجر: {n}', e_reset: 'استعادة اسم البنك', e_dom: 'نطاق التطبيق', e_dom_h: 'مثل example.com. اتركه فارغًا لعدم عرض شعار.',
+    e_logo: 'يظهر الشعار بعد المزامنة التالية على الماك. حتى ذلك الحين تظهر أيقونة الفئة.', e_save: 'حفظ الاسم',
+    e_done: 'تمت إعادة التسمية. كل معاملات هذا التاجر تعرض الاسم الجديد.', e_bad_name: 'أدخل اسمًا حتى 80 حرفًا، أو اتركه فارغًا لاستخدام اسم البنك.',
+    e_bad_dom: 'أدخل نطاقًا مثل example.com، بدون https:// أو مسار.', e_bad_dom_len: 'النطاق لا يزيد على 253 حرفًا.',
+    m_title: 'دمج التجار', m_intro: 'انقل كل شيء من هؤلاء التجار إلى تاجر واحد. يُحذف الباقون.', m_sel: 'التجار المراد دمجهم', m_add: 'أضف تاجرًا',
+    m_keep: 'احتفظ بهذا التاجر', m_keep_h: 'يحتفظ باسمه وتصنيفه وشعاره.', m_kept: 'المُبقى', m_after: 'بعد الدمج: {n}، {tx}، {m}',
+    m_min: 'اختر تاجرين على الأقل للدمج.', m_review: 'مراجعة الدمج', m_remove: 'إزالة {f}',
+    c_title: 'دمج {n} في {k}؟', c_head: 'هذا دائم ولا يمكن التراجع عنه.', c_move: 'تنتقل {tx} إلى {k}.', c_del: 'سيُحذف {n}: {names}.',
+    c_links: 'سيُسقط {n}، لأن {k} لديه بالفعل واحد بنفس السعر.', c_back: 'رجوع', c_go: 'ادمج واحذف {k}',
+    m_fail: 'تعذّر الدمج. لم يتغير شيء. حاول مرة أخرى.', m_fail_chk: 'تعذّر فحص روابط الاشتراكات. لم يتغير شيء. حاول مرة أخرى.',
+    m_done: 'تم دمج {n} في {k}. تم نقل {tx}.',
+    tx_one: 'معاملة واحدة', tx_two: 'معاملتان', tx_few: '{n} معاملات', tx_many: '{n} معاملة', tx_other: '{n} معاملة',
+    mc_one: 'تاجر واحد', mc_two: 'تاجران', mc_few: '{n} تجار', mc_many: '{n} تاجرًا', mc_other: '{n} تاجر',
+    ln_one: 'رابط اشتراك واحد', ln_two: 'رابطا اشتراك', ln_few: '{n} روابط اشتراك', ln_many: '{n} رابط اشتراك', ln_other: '{n} رابط اشتراك',
+  },
+});
+
+export type MerchantsKey = keyof typeof merchantsStrings.en;

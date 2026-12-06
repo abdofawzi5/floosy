@@ -34,3 +34,6 @@ Port the transaction detail/edit dialog and the ask-one helper.
 
 ## Result
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+
+## Note from 406 (manager)
+- Also wire the Report page biggest-transaction rows (`web/src/features/report/`) to open this detail dialog, as the old report did.

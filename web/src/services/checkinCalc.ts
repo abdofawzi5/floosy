@@ -22,7 +22,7 @@ export const cardOrder = <T extends CardRow>(rows: T[]): T[] =>
     .sort((x, y) => x.u - y.u || y.a - x.a).map(x => x.r);
 
 // done: week_start dates of finished check-ins. Counts back from the target week; an unfinished target does not break a live streak.
-export function streak(done: string[], weekStart: string): number {
+export function streak(done: readonly string[], weekStart: string): number {
   const d = new Set(done);
   let s = 0;
   for (let w = d.has(weekStart) ? weekStart : addDays(weekStart, -7); d.has(w); w = addDays(w, -7)) s++;
@@ -34,7 +34,7 @@ export interface CheckinSummary { reviewed: number; changed: number; skipped: nu
 type SummaryRow = Pick<Transaction, 'id' | 'kind' | 'amount_egp' | 'worth_it'>;
 
 // status: id -> 'ok' | 'chg' | 'skp'.
-export function summary(rows: SummaryRow[], status: Record<string, CardStatus | undefined>): CheckinSummary {
+export function summary(rows: readonly SummaryRow[], status: Record<string, CardStatus | undefined>): CheckinSummary {
   const out: CheckinSummary = { reviewed: 0, changed: 0, skipped: 0, notWorth: 0, notWorthEgp: 0, spend: 0 };
   for (const r of rows) {
     const s = r.id == null ? undefined : status[r.id];

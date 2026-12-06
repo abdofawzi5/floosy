@@ -6,9 +6,13 @@ export const MASKED = /^\w+:\d{4}$/;
 export const mask = (id: string): string => (MASKED.test(id) ? `•••• ${id.split(':')[1] ?? ''}` : '');
 
 // Spend high first, ties by name; accounts with no transactions last, by name. Cash is not pinned.
-export function sortAccounts(rows: Account[], nameOf: (a: Account) => string): Account[] {
-  const byName = (a: Account, b: Account) => nameOf(a).localeCompare(nameOf(b));
-  const hasTx = (a: Account) => (a.tx_count ?? 0) > 0;
+export function sortAccounts<T extends Account>(rows: T[], nameOf: (a: T) => string): T[] {
+  const byName = (a: T, b: T) => nameOf(a).localeCompare(nameOf(b));
+  const hasTx = (a: T) => (a.tx_count ?? 0) > 0;
   const used = rows.filter(hasTx).sort((a, b) => Number(b.spent_egp) - Number(a.spent_egp) || byName(a, b));
   return [...used, ...rows.filter(a => !hasTx(a)).sort(byName)];
 }
+
+export type AccountKind = 'cash' | 'card' | 'account';
+export const accountKind = (a: { id: string; type?: string | null }): AccountKind =>
+  a.id === 'cash' ? 'cash' : /card/i.test(a.type ?? '') ? 'card' : 'account';

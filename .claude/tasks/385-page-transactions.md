@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (verify next)
 - **Depends on:** 353, 371, 377
 - **Can run in parallel with:** 378–381, 391, 396, 401, 402, 406, 411
 
@@ -32,4 +32,14 @@ Port the transactions list with filters as chips kept in the hash.
 - Detail and manual dialogs (386, 387).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+**Files:** `web/src/pages/transactions/index.tsx`; `web/src/features/transactions/` (hooks.ts, useTransactionsPage.ts, rowView.ts, TransactionList.tsx, TransactionsToolbar.tsx, TransactionFiltersDialog.tsx); `web/src/services/transactionFilters.ts`, `transactionRow.ts`, `transactionsData.ts` (+ tests for the first two); `web/src/i18n/transactions.ts`; `web/e2e/transactions.spec.ts`, `web/e2e/fixtures/transactions.ts`. No queryKeys change (used existing `transactions.list/sum/hidden`, `ref.accounts`, `ref.latestBankSms`).
+
+**Kept from old screen:** month picker, search (300 ms, replaces hash entry), Filters sheet (show x8, category, account, tag incl. "No tag"), merchant/account filter from the hash (all-months mode, back link, count + spend summary, note), chips with remove + Clear all, count badge, Hidden list (ignores other filters), latest-bank-SMS cue, Add button, n shown + spend total, day groups with day spend, row chip/amount rules, Load more (100 per page), three empty states, error with retry, loading skeleton. Filters live in the hash (URL is the only source), Back works.
+
+**Dialog slots:** row click opens via `useUiStore.openDialog`: `transaction-detail:<id>` (386), `transaction-form:<id>` for hidden rows and `transaction-add` (387). Nothing listens yet, so the click does nothing until 386/387 land. Those dialogs should invalidate `queryKeys.transactions.all`. This page has no mutations.
+
+**Visual changes:** MUI search field, Material buttons, M3 chips and cards; category tile is the shared Avatar (Lucide icon on category colour); day headings are h2 with the day spend; filter sheet is the shared AppDialog with Comboboxes; status line sits above the list.
+
+**Not ported:** date-range filter (old screen had month only; DateRange component exists, add if wanted). Receipt/charges `action` button is not used by this screen (only the subscription charges dialog), so not built here.
+
+**Checked:** typecheck, lint, build pass; vitest: my 18 new tests pass (full run had 2 Shell.test failures that pass alone, load flake, not this screen); Playwright transactions.spec.ts 4/4. Not checked by eye at 375/1280, AR, dark. Own lint error in overview.spec.ts is another task.

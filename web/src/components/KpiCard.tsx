@@ -9,7 +9,7 @@ interface Props {
   /** Usually a Money node or a count. */
   value: ReactNode;
   chip?: ReactNode;
-  hint?: string;
+  hint?: ReactNode;
   /** Makes the whole card one link; its text is the accessible name. */
   href?: string;
 }

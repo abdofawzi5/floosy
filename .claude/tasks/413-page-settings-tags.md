@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (verifier pending)
 - **Depends on:** 411
 - **Can run in parallel with:** 412
 
@@ -30,4 +30,8 @@ Port tag add/edit and tag ranges (inclusive ends).
 - Categories tab (412).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: `web/src/features/settings/tabs/tags.tab.tsx` (order 30), `features/settings/tags/{TagsPanel,TagDialog,useTagsData,useTagsMutations(+test)}`, `services/{tagsApi,tagsCalc(+test)}.ts`, `i18n/settingsTags.ts`, `e2e/settings-tags.spec.ts`; `components/DateRange.tsx` gained an `optional` prop (both ends empty is valid).
+Checked: typecheck/lint clean for my files; build ok; Playwright smoke (2) passes. Vitest 2 failures and 1 lint error (e2e/transactions.spec.ts) are other in-progress files. Not checked visually at 375/1280, AR, dark.
+Keys: save refreshes ref.tags + settings.tagRanges; on/off only ref.tags; usage counts read settings.tagLinks, ranges settings.tagRanges (query off when Trip tags is off).
+Visual changes: M3 list rows with avatar tile, switch + Edit button; status and Disabled as chips; "Open Features" is a button inside a Notice; date inputs are native date fields (no preset buttons).
+Added: clearing a tag's dates and saving asks ConfirmDialog first (old screen deleted the range silently). Unported: none known.

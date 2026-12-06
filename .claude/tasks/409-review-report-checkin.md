@@ -24,3 +24,6 @@ Review tasks 406–408.
 
 ## Result
 <!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+
+## Note (manager)
+- 407 dropped the per-category bar colour in the regret list because `RankList` lacks a colour option. Per CLAUDE.md, the fix is a `color` option on `RankList`, not a fork. Flag it if still missing.

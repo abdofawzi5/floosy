@@ -1,5 +1,5 @@
 import type { Merchant, SubscriptionLink } from '../types/domain';
-import { droppedLinks, listMerchants, type MerchantSort } from './merchantsCalc';
+import { asSort, droppedLinks, listMerchants, pluralForm, validateEdit, type MerchantSort } from './merchantsCalc';
 
 const merchant = (id: string, display_name: string | null, tx_count: number, spent_egp: number, last_seen: string | null): Merchant =>
   ({ id, display_name, tx_count, spent_egp, last_seen, app_domain: null, category_id: null, category_source: null, logo_data: null });
@@ -103,5 +103,54 @@ describe('droppedLinks', () => {
     const n = droppedLinks(links, 'K', ['A', 'B']);
     // Assert
     expect(n).toBe(0);
+  });
+});
+
+describe('validateEdit', () => {
+  test('an empty name means use the bank name', () => {
+    // Arrange / Act
+    const r = validateEdit('  ', '', false);
+    // Assert
+    expect(r).toEqual({ patch: { display_name: null } });
+  });
+
+  test('a name over 80 characters is rejected', () => {
+    // Arrange / Act
+    const r = validateEdit('x'.repeat(81), '', false);
+    // Assert
+    expect(r).toEqual({ errors: { name: 'bad_name' } });
+  });
+
+  test('a domain is lower-cased and kept', () => {
+    // Arrange / Act
+    const r = validateEdit('Shop', ' Example.COM ', true);
+    // Assert
+    expect(r).toEqual({ patch: { display_name: 'Shop', app_domain: 'example.com' } });
+  });
+
+  test('a domain with a path is rejected', () => {
+    // Arrange / Act
+    const r = validateEdit('', 'example.com/x', true);
+    // Assert
+    expect(r).toEqual({ errors: { domain: 'bad_dom' } });
+  });
+});
+
+describe('pluralForm', () => {
+  test('Arabic 2 is the dual form', () => {
+    // Arrange / Act / Assert
+    expect(pluralForm('ar', 2)).toBe('two');
+  });
+
+  test('Arabic 0 reads as other', () => {
+    // Arrange / Act / Assert
+    expect(pluralForm('ar', 0)).toBe('other');
+  });
+});
+
+describe('asSort', () => {
+  test('an unknown sort gives the default', () => {
+    // Arrange / Act / Assert
+    expect(asSort('nope')).toBe('spend');
   });
 });

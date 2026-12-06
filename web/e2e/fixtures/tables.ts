@@ -12,3 +12,9 @@ export const settingsRow = (features: Record<string, boolean> = {}) => ({
 });
 
 export const defaultTables: Tables = {};
+
+// Overview: two made-up months of totals (the later one is the shown month via #overview?month=).
+export const overviewTotals = [
+  { month: '2026-01', spent_egp: 1000, salary_egp: 5000, tx_count: 10, subscriptions_egp: 100, installments_egp: 0 },
+  { month: '2026-02', spent_egp: 2000, salary_egp: 6000, tx_count: 25, subscriptions_egp: 150, installments_egp: 50 },
+];

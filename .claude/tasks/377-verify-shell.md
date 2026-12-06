@@ -31,3 +31,4 @@ Verifier, 2026-12-06. Ran in web/: typecheck clean, lint clean, vitest 63 files 
 - 375 PARTIAL: harness, flows, no time waits (grep), made-up fixtures pass; FAIL one criterion: no CI workflow runs `npm run e2e` (no .github found). Task itself noted it. Needs a CI step (non-test file).
 - 376 PASS: "Fixed after 376" - all 5 findings have tests (authService sign-out, useSession, Shell toast, LoginPage notice, phone e2e), all green. No critical/major open.
 Not checked: one-expect-per-test lint rule beyond lint passing; no real-browser visual check.
+CI e2e step added: `.github/workflows/deploy.yml` `test` job runs `npx playwright install --with-deps chromium` then `npm run e2e` (working-directory web) after build. playwright.config.ts starts its own servers (unchanged).

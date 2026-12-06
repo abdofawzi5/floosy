@@ -27,6 +27,7 @@ export const queryKeys = {
     history: (month: Month) => ['overview', 'history', month] as const,
     trend: () => ['overview', 'trend'] as const,
     categoryChart: (month: Month) => ['overview', 'categoryChart', month] as const,
+    tagChart: (month: Month) => ['overview', 'tagChart', month] as const,
     insights: (month: Month) => ['overview', 'insights', month] as const,
     reviewCount: () => ['overview', 'reviewCount'] as const,
     heatmap: (month: Month) => ['overview', 'heatmap', month] as const,
@@ -77,10 +78,12 @@ export const queryKeys = {
     week: (weekStart: string) => ['checkin', 'week', weekStart] as const,
     done: () => ['checkin', 'done'] as const,
     prompt: (weekStart: string) => ['checkin', 'prompt', weekStart] as const,
+    regret: (month: Month) => ['checkin', 'regret', month] as const,
   },
   report: {
     all: ['report'] as const,
     rows: (from: Month, to: Month) => ['report', 'rows', from, to] as const,
+    accounts: () => ['report', 'accounts'] as const,
   },
   fees: {
     all: ['fees'] as const,

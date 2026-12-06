@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (pending review/verify)
 - **Depends on:** 411
 - **Can run in parallel with:** 413
 
@@ -29,4 +29,7 @@ Port category add/edit (name EN/AR, colour, icon, tags); categories are never de
 - Tags tab (413).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: web/src/features/settings/tabs/categories.tab.tsx; web/src/features/settings/categories/{CategoriesPanel,CategoryDialog,CategoryTagsField}.tsx, useCategoryData.ts, useCategoryMutations.ts(+test); web/src/services/{categoryFormCalc(+test),settingsCategoriesApi}.ts; web/src/i18n/settingsCategories.ts; web/e2e/settings-categories.spec.ts.
+Checked: typecheck/lint clean for my files (other in-progress files fail: tags tab, transactions, TagsPanel); vitest 1169 pass, 2 fail in Shell.test.tsx (not mine, tags.tab import missing); build ok; new e2e passes. 375/1280px EN/AR light/dark not checked in a browser.
+Visual changes: list is MUI ListRow + Switch + Edit button; tags are neutral chips (no per-tag colour); category icon coloured by its palette colour only (no tinted circle); the inline icon picker is now the shared IconPicker dialog, which replaces the category dialog while open (one dialog at a time), form state kept.
+Unported: none. Tag past/future question is an inline panel in the dialog (same as old). Invalidation: save = ref.categories, settings.categoryTags, overview; toggle = ref.categories; tag = settings.categoryTags, settings.tagLinks, transactions.

@@ -1,0 +1,41 @@
+import { defineStrings } from './useT';
+
+export const transactionStrings = defineStrings({
+  en: {
+    title: 'Transactions', latest: 'Latest bank SMS: {d}', add: 'Add transaction', filters: 'Filters', done: 'Done', close: 'Close',
+    clearAll: 'Clear all', active: 'Active filters', search: 'Search merchant or note', searchLabel: 'Search', removeFilter: 'Remove filter: {m}',
+    backMerchants: 'Back to Merchants', backAccounts: 'Back to Accounts', allMonths: 'All months. A merchant filter shows every month. Remove it to pick a month.',
+    allMonthsAcct: 'All months. An account filter shows every month. Remove it to pick a month.',
+    sum_one: '{n} transaction', sum_two: '{n} transactions', sum_few: '{n} transactions', sum_many: '{n} transactions', sum_other: '{n} transactions',
+    show: 'Show', cat: 'Category', acct: 'Account', tag: 'Tag', merchant: 'Merchant',
+    all: 'All activity', exp: 'Expenses', cash: 'Cash expenses', usd: 'Dollar charges', pend: 'Waiting for a rate', mov: 'Money moving', edited: 'Edited', hidden: 'Hidden',
+    allCats: 'All categories', allAcc: 'All accounts', allTags: 'All tags', noTag: 'No tag', off: 'Disabled', noOptions: 'No matches', clear: 'Clear', open: 'Open',
+    nShown: '{n} shown', spendShown: 'Expenses shown: {a}', more: 'Load more', loadingMore: 'Loading', loading: 'Loading',
+    empty: 'No transactions in {m}', emptyBody: 'Add a transaction to get started.',
+    none: 'No matching transactions', noneBody: 'Try different filters.', noHidden: 'Nothing is hidden', noHiddenBody: 'Transactions you hide appear here, so you can unhide them.',
+    error: 'Could not load transactions', errorBody: 'Check your connection and try again.', retry: 'Try again',
+    month: 'Month', prev: 'Previous month', next: 'Next month',
+    uncat: 'Uncategorised', k_charge: 'Card charge', k_refund: 'Refund', k_declined: 'Declined', k_atm: 'Cash withdrawal', k_xfer_out: 'Transfer out', k_xfer_in: 'Transfer in',
+    k_salary: 'Salary', k_card_payment: 'Card payment', k_cash_expense: 'Cash expense', k_other: 'Transaction',
+    c_declined: 'Declined', c_rate_pending: 'Rate pending', c_hidden: 'Hidden', c_not_exp: 'Not an expense', c_manual: 'Manual',
+  },
+  ar: {
+    title: 'المعاملات', latest: 'آخر رسالة من البنك: {d}', add: 'إضافة معاملة', filters: 'المرشحات', done: 'تم', close: 'إغلاق',
+    clearAll: 'مسح الكل', active: 'المرشحات النشطة', search: 'ابحث في التاجر أو الملاحظة', searchLabel: 'بحث', removeFilter: 'إزالة المرشح: {m}',
+    backMerchants: 'العودة إلى التجار', backAccounts: 'العودة إلى الحسابات', allMonths: 'كل الشهور. مرشح التاجر يعرض كل الشهور. أزله لاختيار شهر.',
+    allMonthsAcct: 'كل الشهور. مرشح الحساب يعرض كل الشهور. أزله لاختيار شهر.',
+    sum_one: 'معاملة واحدة', sum_two: 'معاملتان', sum_few: '{n} معاملات', sum_many: '{n} معاملة', sum_other: '{n} معاملة',
+    show: 'عرض', cat: 'التصنيف', acct: 'الحساب', tag: 'الوسم', merchant: 'التاجر',
+    all: 'كل النشاط', exp: 'المصروفات', cash: 'مصروفات نقدية', usd: 'مشتريات بالدولار', pend: 'بانتظار السعر', mov: 'أموال منقولة', edited: 'معدّل', hidden: 'مخفية',
+    allCats: 'كل التصنيفات', allAcc: 'كل الحسابات', allTags: 'كل الوسوم', noTag: 'بدون وسم', off: 'معطّل', noOptions: 'لا نتائج', clear: 'مسح', open: 'فتح',
+    nShown: '{n} معروضة', spendShown: 'المصروفات المعروضة: {a}', more: 'عرض المزيد', loadingMore: 'جارٍ التحميل', loading: 'جارٍ التحميل',
+    empty: 'لا توجد معاملات في {m}', emptyBody: 'أضف معاملة للبدء.',
+    none: 'لا توجد معاملات مطابقة', noneBody: 'جرّب مرشحات أخرى.', noHidden: 'لا شيء مخفي', noHiddenBody: 'المعاملات التي تخفيها تظهر هنا لتتمكن من إظهارها.',
+    error: 'تعذّر تحميل المعاملات', errorBody: 'تحقق من اتصالك وحاول مرة أخرى.', retry: 'حاول مرة أخرى',
+    month: 'الشهر', prev: 'الشهر السابق', next: 'الشهر التالي',
+    uncat: 'بدون تصنيف', k_charge: 'عملية بالبطاقة', k_refund: 'استرداد', k_declined: 'مرفوضة', k_atm: 'سحب نقدي', k_xfer_out: 'تحويل صادر', k_xfer_in: 'تحويل وارد',
+    k_salary: 'راتب', k_card_payment: 'سداد بطاقة', k_cash_expense: 'مصروف نقدي', k_other: 'معاملة',
+    c_declined: 'مرفوضة', c_rate_pending: 'السعر قيد الانتظار', c_hidden: 'مخفية', c_not_exp: 'ليست مصروفًا', c_manual: 'يدوي',
+  },
+});
+export type TransactionKey = keyof typeof transactionStrings.en;

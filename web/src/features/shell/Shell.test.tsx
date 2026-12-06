@@ -6,10 +6,17 @@ import { fetchSettings } from '../../services/referenceData';
 import { fetchReviewBadge } from '../../services/reviewBadge';
 import { useUiStore } from '../../stores/uiStore';
 import { Shell } from './Shell';
+import type { PageProps } from '../../services/routes';
 
 vi.mock('../../services/reviewBadge', () => ({ fetchReviewBadge: vi.fn() }));
 vi.mock('../../services/referenceData', () => ({ fetchSettings: vi.fn() }));
 vi.mock('../../services/authService', () => ({ signOut: vi.fn() }));
+// Stub pages (heading + old-dashboard link) so the tests cover routing only, not real page content.
+vi.mock('./pages', async () => {
+  const { ROUTES } = await import('../../services/routes');
+  const { NotMigrated } = await import('./NotMigrated');
+  return { PAGES: Object.fromEntries(ROUTES.map((route) => [route, (props: PageProps) => <NotMigrated {...props} route={route} />])) };
+});
 
 function renderShell(hash: string, flags: Record<string, true> = {}, badge = 0) {
   queryClient.clear();

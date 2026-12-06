@@ -25,11 +25,13 @@ interface Props {
   /** Optional line under the inputs, e.g. "12 days". */
   summary?: string;
   id?: string;
+  /** Both ends empty is allowed (no range); only a half-filled pair is an error. */
+  optional?: boolean;
 }
 
 /** The one date-range control: preset buttons, from/to date inputs, inline error. */
-export function DateRange({ from, to, onChange, presets, labels, summary, id = 'dr' }: Props) {
-  const issue = rangeIssue(from, to);
+export function DateRange({ from, to, onChange, presets, labels, summary, id = 'dr', optional = false }: Props) {
+  const issue = optional && !from && !to ? '' : rangeIssue(from, to);
   const errorId = `${id}-e`;
   const field = (key: 'from' | 'to') => (
     <TextField

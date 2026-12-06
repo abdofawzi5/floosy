@@ -2,7 +2,7 @@
 
 - **Role:** executor
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 353, 371, 377
 - **Can run in parallel with:** 378–381, 385–387, 391, 392, 396, 397, 401, 402, 406, 407
 
@@ -30,4 +30,9 @@ Port the settings page with its tabs and the view (appearance, default currency)
 - Categories and tags tabs (412, 413).
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files: web/src/pages/settings/index.tsx; web/src/features/settings/ (tabRegistry.ts, useSettingsTab.ts, useSettingsData.ts, useSettingsMutations.ts, useAppearance.ts, ViewPanel, FeaturesPanel, RatesPanel, RateDialog, tabs/{view,rates,features}.tab.tsx + test); web/src/services/settingsCalc.ts(+test), settingsApi.ts; web/src/i18n/settings.ts; web/e2e/settings.spec.ts. Removed unused `flagsAvailable` (+ its test) from referenceHelpers.
+Tab slots for 412/413: add `web/src/features/settings/tabs/<id>.tab.tsx` default-exporting a `SettingsTab` (id, order, label {en,ar}, Panel); picked up by glob, no edit of my files. Orders: view 10, categories 20, tags 30, rates 40, features 50. Active tab in hash `#settings?tab=<id>`.
+Invalidation: currency and flag writes -> `ref.settings` only (flags live in that row; there is no separate ref.flags key); rate edit -> ref.rates, settings.fxRates, usd.all, overview.all. Key lists exported from useSettingsMutations.ts and tested.
+Checks: lint/test/build pass for my files; Vitest 1130 pass; Playwright settings smoke passes. Repo-wide `typecheck` and `lint` currently fail only in other agents' files (checkin*, merchantsCalc.ts no-control-regex). No visual check at 375/1280 in a browser beyond the smoke run.
+Visual changes: MUI tabs, cards and Material switches, segmented controls and combobox replace the old widgets; rates table becomes a card list under 900px; rate dialog is the shared AppDialog (bottom sheet on mobile); estimate/no-rate shown as Chip with tone icon colour. Rates edit button now has the minimum 44px height.
+Unported: none. 'disabled'/'Cash' strings in referenceHelpers.ts do not surface here, left as is (not moved to i18n).
