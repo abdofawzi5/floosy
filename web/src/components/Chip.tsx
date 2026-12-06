@@ -1,7 +1,8 @@
 import MuiChip from '@mui/material/Chip';
 import SvgIcon, { type SvgIconProps } from '@mui/material/SvgIcon';
 import type { Theme } from '@mui/material/styles';
-import { textOnFill } from '../services/avatarCalc';
+import { isLegibleOnSurface } from '../services/color';
+import { AppIcon } from './AppIcon';
 import type { ReactElement, ReactNode } from 'react';
 
 export type ChipTone = 'success' | 'warning' | 'error' | 'info';
@@ -18,7 +19,7 @@ export type ChipProps = {
   selected?: boolean;
   /** Reported as aria-pressed when the chip toggles. */
   pressed?: boolean;
-  /** Fills the chip with this CSS colour; text colour is picked for contrast. */
+  /** Makes this a filter chip: its icon takes this CSS colour; selected, the icon becomes a check. */
   color?: string;
   title?: string;
   className?: string;
@@ -31,10 +32,14 @@ const CloseGlyph = ({ label, ...injected }: { label?: string } & SvgIconProps) =
   </SvgIcon>
 );
 
-const fill = (color: string) => {
-  const text = (t: Theme) => t.vars.palette.common[textOnFill(color, t.palette.mode)];
-  return { bgcolor: color, color: text, '& .MuiChip-icon': { color: text }, '&:hover, &:focus-visible': { bgcolor: color }, '&.Mui-selected': { outline: '2px solid', outlineOffset: 2 } };
-};
+// Material 3 filter chip: outlined and plain until selected, then a tonal fill with a check.
+const filter = (color: string) => ({
+  bgcolor: 'transparent',
+  borderColor: (t: Theme) => t.vars.palette.borderStrong,
+  '& .MuiChip-icon': { color: (t: Theme) => (isLegibleOnSurface(color, t.palette.mode) ? color : t.vars.palette.text.primary) },
+  '&:hover, &:focus-visible': { bgcolor: (t: Theme) => t.vars.palette.surfaceSunken },
+  '&.Mui-selected, &.Mui-selected:hover': { bgcolor: (t: Theme) => t.vars.palette.primary.light, borderColor: 'transparent', '& .MuiChip-icon': { color: (t: Theme) => t.vars.palette.primary.main } },
+});
 
 // Status text is information: wrap it, never cut it with an ellipsis.
 const wrap = { height: 'auto', minHeight: 32, '& .MuiChip-label': { whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', py: 0.5 } };
@@ -43,14 +48,14 @@ export function Chip({ label, icon, tone, onRemove, removeLabel, onClick, select
   return (
     <MuiChip
       label={label}
-      icon={icon}
+      icon={color && selected ? <AppIcon name="check" /> : icon}
       onClick={onClick}
       onDelete={onRemove}
       deleteIcon={<CloseGlyph label={removeLabel} />}
       title={title}
       aria-pressed={pressed}
       className={[className, selected ? 'Mui-selected' : ''].filter(Boolean).join(' ') || undefined}
-      sx={[wrap, ...(color ? [fill(color)] : tone ? [{ '& .MuiChip-icon': { color: (t: Theme) => t.vars.palette[tone].main } }] : [])]}
+      sx={[wrap, ...(color ? [filter(color)] : tone ? [{ '& .MuiChip-icon': { color: (t: Theme) => t.vars.palette[tone].main } }] : [])]}
     />
   );
 }

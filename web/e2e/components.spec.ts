@@ -27,6 +27,8 @@ test('every visible button, tab and option is at least 44px high', async ({ page
   const tooShort = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('button, [role=tab], [role=option]')]
       .filter((el) => el.getClientRects().length > 0 && !el.closest('[aria-hidden=true]'))
+      // A chip is 32px to the eye; its 44px hit area is a ::after (checked in the chip test below).
+      .filter((el) => !el.classList.contains('MuiChip-root'))
       .map((el) => ({ el, h: el.getBoundingClientRect().height }))
       .filter(({ h }) => h < 44)
       .map(({ el, h }) => `${el.tagName} "${(el.getAttribute("aria-label") || el.closest("label")?.textContent || el.textContent || "").trim().slice(0, 30)}" ${Math.round(h)}px`),
@@ -121,4 +123,17 @@ test('the preview logs no console errors in Arabic', async ({ page }) => {
 
   // Assert
   expect(errors).toEqual([]);
+});
+
+test('a clickable chip has a 44px hit area', async ({ page }) => {
+  // Arrange
+  await open(page);
+
+  // Act
+  const heights = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.MuiChip-clickable')].map((el) => parseFloat(getComputedStyle(el, '::after').height)),
+  );
+
+  // Assert
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
 });

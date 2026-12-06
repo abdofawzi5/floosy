@@ -7,25 +7,18 @@ import { hexOf } from '../services/color';
 const row = { id: 'a', label: 'Food', value: 5, amount: '5', ariaLabel: 'Food', color: '#ff0000' };
 
 describe('TagChip colour', () => {
-  it('fills the chip with the colour', () => {
+  it('colours the icon with the chip colour', () => {
     // Arrange / Act
-    renderThemed(<TagChip name="Trip" color="#102030" />);
+    renderThemed(<TagChip name="Trip" color="#102030" icon={<svg data-testid="g" />} />);
     // Assert
-    expect(screen.getByText('Trip').parentElement).toHaveStyle({ backgroundColor: '#102030' });
+    expect(screen.getByTestId('g')).toHaveStyle({ color: '#102030' });
   });
 
-  it('uses white text on a dark colour', () => {
+  it('falls back to the text colour for an icon too pale to see', () => {
     // Arrange / Act
-    renderThemed(<TagChip name="Trip" color="#102030" />);
+    renderThemed(<TagChip name="Trip" color="#f5f0a0" icon={<svg data-testid="g" />} />);
     // Assert
-    expect(screen.getByText('Trip').parentElement).toHaveStyle({ color: '#fff' });
-  });
-
-  it('uses black text on a pale colour', () => {
-    // Arrange / Act
-    renderThemed(<TagChip name="Trip" color="#f5f0a0" />);
-    // Assert
-    expect(screen.getByText('Trip').parentElement).toHaveStyle({ color: '#000' });
+    expect(screen.getByTestId('g')).not.toHaveStyle({ color: '#f5f0a0' });
   });
 });
 

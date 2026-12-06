@@ -64,8 +64,8 @@ export function AppDialog({ open, title, closeLabel, cancelLabel, onClose, prima
           <SvgIcon aria-hidden><path d="M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7a1 1 0 0 0-1.4 1.4l4.9 4.9-4.9 4.9a1 1 0 1 0 1.4 1.4l4.9-4.9 4.9 4.9a1 1 0 0 0 1.4-1.4L13.4 12l4.9-4.9a1 1 0 0 0 0-1.4z" /></SvgIcon>
         </IconButton>
       </DialogTitle>
-      <DialogContent className="pt-4">{children}</DialogContent>
-      <DialogActions className="gap-2 p-4 [&>button]:flex-auto">
+      <DialogContent className="py-4">{children}</DialogContent>
+      <DialogActions className="gap-2 p-4 border-t border-solid [&>button]:flex-auto" sx={{ borderColor: 'divider' }}>
         {lead && <Button color={lead.danger === false ? 'primary' : 'error'} onClick={lead.onClick} disabled={lead.disabled} sx={{ marginInlineEnd: 'auto', flex: '0 0 auto' }}>{lead.label}</Button>}
         {!hideCancel && <Button variant="outlined" onClick={onClose}>{cancelLabel}</Button>}
         <Button variant="contained" color={primary.danger ? 'error' : 'primary'} onClick={primary.onClick} disabled={primary.disabled}>{primary.label}</Button>

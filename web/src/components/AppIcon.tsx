@@ -31,6 +31,7 @@ export function AppIcon({ name, label, fontSize = 'inherit' }: Props) {
       fontSize={fontSize}
       titleAccess={label}
       fill="none"
+      sx={{ fill: 'none' }} // MUI's SvgIcon CSS sets fill: currentColor, which beats the attribute
       stroke="currentColor"
       strokeWidth={2}
       strokeLinecap="round"

@@ -1,4 +1,4 @@
-import { contrast, isHex, warnings } from './color';
+import { contrast, isHex, isLegibleOnSurface, warnings } from './color';
 
 test.each([
   ['#6250d6', true],
@@ -92,4 +92,18 @@ test('warnings: a clear mid colour with no neighbours has none', () => {
 
   // Assert
   expect(codes).toEqual([]);
+});
+
+test.each([
+  ['#6250d6', 'light', true],
+  ['#ffffe0', 'light', false],
+  ['var(--pal-1)', 'dark', true],
+  ['red', 'light', false],
+])('isLegibleOnSurface(%j, %s) is %s', (c, mode, expected) => {
+  // Arrange
+  const colour = c as string;
+  // Act
+  const result = isLegibleOnSurface(colour, mode as 'light' | 'dark');
+  // Assert
+  expect(result).toBe(expected);
 });

@@ -121,6 +121,26 @@ describe('Chip', () => {
   });
 });
 
+describe('Chip filter style', () => {
+  it('a selected colour chip swaps its icon for a check', () => {
+    // Arrange
+    renderThemed(<Chip label="Trip" color="#6250d6" icon={icon} selected pressed onClick={() => undefined} />);
+    // Act
+    const found = screen.queryByTestId('glyph');
+    // Assert
+    expect(found).toBeNull();
+  });
+
+  it('an unselected colour chip keeps its icon', () => {
+    // Arrange
+    renderThemed(<Chip label="Trip" color="#6250d6" icon={icon} pressed={false} onClick={() => undefined} />);
+    // Act
+    const found = screen.getByTestId('glyph');
+    // Assert
+    expect(found).toBeInTheDocument();
+  });
+});
+
 describe('CategoryChip', () => {
   it('shows just the name when enabled', () => {
     // Arrange

@@ -15,6 +15,11 @@ export const hexOf = (c: string, mode: 'light' | 'dark' = 'light'): string | nul
   const n = /^var\(--pal-(\d+)\)$/.exec(c)?.[1];
   return (n && PRESETS[mode][Number(n) - 1]) || null;
 };
+/** True when the colour keeps 3:1 contrast on the surface of `mode`, so it may colour an icon. */
+export const isLegibleOnSurface = (c: string, mode: 'light' | 'dark'): boolean => {
+  const hex = hexOf(c, mode);
+  return hex !== null && contrast(hex, mode === 'light' ? LIGHT : DARK) >= MIN_CONTRAST;
+};
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const lum = (hex: string): number => {
   const [r = 0, g = 0, b = 0] = rgb(hex).map((v) => {

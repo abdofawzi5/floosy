@@ -3216,3 +3216,13 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: staleChunkReload service + PageBoundary componentDidCatch reload once (10 s sessionStorage guard)
 - Result: typecheck/lint/test/build green
 - Next: deploy, verify on stale tab
+
+## 2026-12-06 22:42 — executor — 429 chip M3 + outline icons
+- Did: AppIcon fill none; Chip filter style (outline, tonal selected + check); radius-chip 8; 32px chip with 44px ::after hit area; isLegibleOnSurface
+- Result: typecheck/lint/test/build/e2e green
+- Next: review
+
+## 2026-12-06 22:44 — executor — 429 polish
+- Did: chip label 14/500, M3 logical padding, icon margin fix, AppDialog py-4 + footer divider, RTL shot
+- Result: all checks green
+- Next: review

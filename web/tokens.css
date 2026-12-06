@@ -178,7 +178,7 @@
   --radius-button: 12px;
   --radius-card: 16px;
   --radius-icon-tile: 23%;
-  --radius-chip: 999px;
+  --radius-chip: 8px;
   --elevation-popover: 0 8px 24px color-mix(in srgb, var(--color-text) 14%, transparent);
   --motion-fast: 120ms;
   --motion-base: 200ms;
