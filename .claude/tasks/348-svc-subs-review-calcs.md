@@ -30,3 +30,5 @@ Added six files in `web/src/services/`: subLinksCalc.ts, subSummaryCalc.ts, subW
 - Amounts: matchLinks still uses amount only to find a subscription's own last charge (as before); no link is ever assigned by amount there. `amountSuggestions` is ported as is (it only suggests, for owner review). REVIEW_FROM 2025-01-01 kept.
 - Typed deviations: missing() returns a discriminated union (MissingGroup); null `currency` key in costs() becomes `''`; orphan pseudo rows carry `differs: false`.
 - Checked: typecheck (no errors in my files; remaining errors are in chartCategoryCalc.ts and reportCalc.ts, other tasks), lint pass, test pass, build pass.
+
+Fixed after 353: services now use domain.ts types (MonthlySummary, TagRange, Category/Transaction/Subscription picks); typecheck, services tests, eslint green.

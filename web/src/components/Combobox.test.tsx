@@ -54,7 +54,7 @@ describe('Combobox', () => {
     expect(onChange).toHaveBeenCalledWith('c');
   });
 
-  it('arrow keys skip a disabled option, Enter picks the next one', async () => {
+  it('arrow keys step Alpha then skip disabled Beta to Gamma; Enter picks it', async () => {
     // Arrange
     const onChange = vi.fn();
     renderThemed(single({ onChange }));
@@ -62,6 +62,7 @@ describe('Combobox', () => {
     open(input);
     await screen.findByRole('listbox');
     // Act
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'Enter' });
     // Assert
@@ -130,6 +131,7 @@ describe('Combobox', () => {
     // Arrange
     renderThemed(single({ options: many }));
     const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
     // Act
     fireEvent.change(input, { target: { value: 'Item 3' } });
     // Assert
@@ -139,8 +141,10 @@ describe('Combobox', () => {
   it('shows noOptionsText when nothing matches', async () => {
     // Arrange
     renderThemed(single({ options: many }));
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
     // Act
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'zzz' } });
+    fireEvent.change(input, { target: { value: 'zzz' } });
     // Assert
     expect(await screen.findByText('No options')).toBeInTheDocument();
   });

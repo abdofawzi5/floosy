@@ -1,5 +1,5 @@
 // Pure maths for the by-category bars and share donut. Amounts are EGP; the renderer converts.
-import type { Category } from '../types/domain';
+import type { Category, MonthlySummary } from '../types/domain';
 import { largestRemainder } from './format';
 
 const n = (v: unknown): number => Number(v ?? 0) || 0;
@@ -11,7 +11,7 @@ export interface DonutSlice extends DonutItem { p: number; other?: string[] }
 export interface Donut { slices: DonutSlice[]; total: number; chart: boolean }
 
 // Largest first. Only categories with positive spending.
-export function ranked(summary: { category_id: string | null; spent_egp: number | string | null }[], categories: Category[]): RankedCategory[] {
+export function ranked(summary: (Pick<MonthlySummary, 'category_id'> & { spent_egp: MonthlySummary['spent_egp'] | string })[], categories: Category[]): RankedCategory[] {
   const byId = new Map(categories.map(c => [c.id, c]));
   return summary.map(r => ({ id: r.category_id ?? 'uncategorised', spent: n(r.spent_egp) }))
     .filter(r => r.spent > 0)

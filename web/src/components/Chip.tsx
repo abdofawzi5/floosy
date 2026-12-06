@@ -1,5 +1,5 @@
 import MuiChip from '@mui/material/Chip';
-import SvgIcon from '@mui/material/SvgIcon';
+import SvgIcon, { type SvgIconProps } from '@mui/material/SvgIcon';
 import type { ReactElement, ReactNode } from 'react';
 
 export type ChipTone = 'success' | 'warning' | 'error' | 'info';
@@ -20,8 +20,9 @@ export type ChipProps = {
   className?: string;
 };
 
-const CloseGlyph = ({ label }: { label?: string }) => (
-  <SvgIcon fontSize="small" titleAccess={label}>
+// MUI injects onClick/className into deleteIcon; they must reach the root or remove never fires.
+const CloseGlyph = ({ label, ...injected }: { label?: string } & SvgIconProps) => (
+  <SvgIcon fontSize="small" titleAccess={label} {...injected}>
     <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
   </SvgIcon>
 );

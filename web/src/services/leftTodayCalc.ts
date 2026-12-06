@@ -1,8 +1,10 @@
 // Pure maths for the "left to spend today" card. EGP in, EGP out.
+import type { Category, Transaction } from '../types/domain';
+
 const n = (v: unknown): number => Number(v ?? 0) || 0;
 
-export interface BudgetLine { id: string; budget: number | null }
-export interface SpendLine { category_id: string | null; amount: number | null; today: boolean }
+export interface BudgetLine { id: Category['id']; budget: Category['monthly_budget_egp'] }
+export type SpendLine = Pick<Transaction, 'category_id'> & { amount: Transaction['amount_egp']; today: boolean };
 export type LeftToday =
   | { state: 'none' }
   | { state: 'over'; budget: number; spent: number; today: number; daysLeft: number }

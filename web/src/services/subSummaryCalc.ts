@@ -1,12 +1,13 @@
 // Pure: the Subscriptions summary. Rows come from matchLinks: detected rows and orphan links, each maybe with .link.
 // Figures use the link when there is one (amount, currency, cycle, next_renewal), else the detected row; an empty link cycle/date falls back to the row.
+import type { Subscription } from '../types/domain';
 import type { SubRow } from './subLinksCalc';
 
 export const STOPPED = 'Probably stopped', FAILING = 'Failing (declined)';
 export const FACTOR: Record<string, number> = { Weekly: 52 / 12, Monthly: 1, Quarterly: 1 / 3, 'Half-yearly': 1 / 6, Yearly: 1 / 12 }; // per-month share of one payment
 
-export interface Plan { amount: number; currency: string | null; cycle: string | null; next: string | null }
-export interface Cost { month: number; year: number }
+export type Plan = { amount: number; next: Subscription['next_renewal'] } & Pick<Subscription, 'currency' | 'cycle'>;
+export type Cost = Record<'month' | 'year', number>;
 
 export const plan = (r: SubRow): Plan => ({
   amount: Number(r.link?.amount ?? r.amount),

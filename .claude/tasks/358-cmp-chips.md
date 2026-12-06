@@ -31,3 +31,5 @@ One chip component; category, tag and status chips are compositions that only pa
 Files: web/src/components/{Chip,CategoryChip,TagChip,TagToggles}.tsx. Chip wraps MUI Chip (icon, label, neutral fill, optional tone colours icon only, remove with named aria-label via svg title, selected/pressed). The other three only compose Chip; all text comes via props; no theme change needed (existing MuiChip override covers 44px and selected).
 Checks: eslint on the 4 files clean; tsc shows no errors in them; test and build pass. Repo-wide typecheck/lint fail only in other agents' files (DataTable.tsx TS2769, AppDialog.tsx set-state-in-effect).
 Left: not yet viewed in `#theme-preview` (RTL/focus/44px visual check); the icon glyphs (tag, arrow, calendar, warning) are passed in by callers, no icon package installed. Visual change: category chip is a plain neutral Chip with icon; disabled/inherited/outside text is appended to the label instead of separate badges and dashed outline.
+
+Fixed after 368: `CloseGlyph` now spreads the props MUI injects (onClick, className) onto its SvgIcon root, so clicking the remove icon calls `onRemove`.

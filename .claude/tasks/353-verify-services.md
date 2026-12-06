@@ -2,7 +2,7 @@
 
 - **Role:** verifier
 - **Complexity:** simple   → model: haiku (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 352
 - **Can run in parallel with:** 354
 
@@ -38,3 +38,15 @@ Per task (criteria checked):
 - **352 FAIL.** Review says no critical/major: confirmed (none open). But criterion "spot-check at least one function per file" is unmet: Result lists ~6 spot checks across about 30 files. Its minor #1 (multi-expect) is stale: lint enforces max 1 and my scan finds 0 multi-expect blocks.
 
 Fixes needed: 346 money locale (or amend the criterion); 347/348/349 domain.ts typing for listed files; 352 re-review or amend the per-file criterion. Then re-verify. Owner decides statuses for 346–352; none set to done here.
+
+
+## Re-verification 2026-12-06 (after fixes)
+**Verdict: PASS** for 346-352 (services scope). Build/e2e not run (repo-wide; components in progress by others).
+Evidence: `npx vitest run src/services` 41 files / 716 tests pass; `npx eslint src/services` exit 0; `npm run typecheck` 0 errors in src/services (remaining errors only in src/components/Layout.test.tsx, out of scope).
+- 346 PASS: `format.ts:11` en-US NumberFormat matches old `format.js` `num` (en-US). Criterion corrected.
+- 347 PASS: chartTrend/cashCheck/leftToday/chartCategory import domain.ts types. `heatmapCalc.ts` takes plain numbers, no domain entity involved.
+- 348 PASS: `subSummaryCalc.ts` uses domain.ts; amount rule and REVIEW_FROM unchanged.
+- 349 PASS: `tagRangeCalc.ts` uses domain `TagRange`.
+- 350, 351 PASS (unchanged).
+- 352 PASS: per-file spot-check done here (below).
+Parity spot-check (old -> new, one function each, logic identical): accounts-calc sortAccounts; fees-calc feeMonths (prevMonth reused from format); unusual-calc unusualLines; tag-range-calc fmtRange/overlapping/status; sub-watch-calc returned/alerts; checkin-calc weekWindow/summary; color-utils warnings/contrast; format.js money/date/monthLabel; heatmap/others covered by ported tests of old selfChecks. Only diffs: type annotations, undefined guards (`?? 0`), `rose&&s.last_charge` narrowing, mutation-free pct in fees. No behaviour difference. rank-list.js is DOM (only topWithOther is pure, not ported as service).

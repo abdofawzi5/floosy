@@ -2,7 +2,7 @@
 
 - **Role:** verifier
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done
 - **Depends on:** 344
 - **Can run in parallel with:** 352
 
@@ -24,4 +24,18 @@ Pass/fail of tasks 338–343 against their acceptance criteria.
 - Editing code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+
+
+Verifier (sonnet), 2026-12-06. Verdict: **PASS for 338-344** (foundation code). No code edited.
+Commands in `web/`: lint PASS; build PASS (both entries); `npx playwright test e2e/csp.spec.ts e2e/smoke.spec.ts` 3/3 PASS (no CSP violation, two loads give different nonces, "Floosy" shown); vitest 1026/1027 pass.
+Typecheck errors: all in `src/components/*.test.tsx` (e.g. Layout.test.tsx:217 FieldControlProps). Zero in 338-344 files (grep outside components tests is empty). Out of scope: other agents' in-progress component tests.
+Only failing test: `src/components/Chips.test.tsx:74` (Chip remove icon). Out of scope (component test in progress). The earlier failures in brandSearch/color/dates (343 notes) now pass.
+- 338 PASS: package.json scripts, folders, build both entries, lint rules (see its Result), `.gitignore:15-16`, vercel.json + deploy.yml per reviewer (344).
+- 339 PASS: e2e csp.spec.ts x2 pass; csp.test.ts/styleCache.test.ts/csp.middleware.test.ts pass; docs/ARCHITECTURE.md:124 notes nonce CSP; reviewer minor findings 1-2 fixed. Not checked: live Vercel preview headers.
+- 340 PASS: database.ts and domain.ts typecheck clean; regenerate steps in Result. `gen:types` script not run (needs token).
+- 341 PASS: authService.client.test.ts + authService.test.ts pass (422/otp_disabled -> sent, shouldCreateUser false, shared storage key). Owner step open: add `<site>/next` to Supabase redirect allow-list.
+- 342 PASS: reference tests, queryKeys, flags pass; QueryClientProvider in main.tsx.
+- 343 PASS: tests pass; the 4 earlier failures elsewhere are fixed.
+- 344 PASS: reviewer verdict pass, minors fixed.
+Left: fix typecheck in components tests and Chips.test.tsx:74 before CI (CI runs typecheck).
+

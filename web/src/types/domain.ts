@@ -11,8 +11,10 @@ export type Account = Views['v_accounts']['Row'];
 export type Settings = Tables['settings']['Row'];
 export type Rate = Views['v_month_rates']['Row'];
 export type SubscriptionLink = Tables['subscription_links']['Row'];
+export type TagRange = Pick<Tables['tag_ranges']['Row'], 'tag_id' | 'since' | 'until'>;
 export type Subscription = Tables['subscriptions']['Row'];
 export type ReviewItem = Views['v_review']['Row'];
+export type MonthlySummary = Views['v_monthly_summary']['Row'];
 export type MonthlyTotals = Views['v_monthly_totals']['Row'];
 // Feature flags are stored as JSON in settings.features.
 export type Flags = Settings['features'];

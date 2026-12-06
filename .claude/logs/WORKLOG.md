@@ -2761,3 +2761,28 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: ran vitest src/services (703 pass) and eslint src/services (exit 0); tsc 0 errors in services; checked each task criterion by grep/tests. Did not edit code or other task statuses.
 - Result: FAIL. 350 and 351 PASS (services scope). 346 FAIL (money fixed en-US locale), 347 FAIL (4 files without domain.ts types), 348 FAIL (subSummaryCalc local types), 349 FAIL (tagRangeCalc local TagRange), 352 FAIL (spot-check per file not met).
 - Next: fix listed gaps or amend criteria, re-verify; build not run.
+
+## 2026-12-06 18:24 — executor — 353 type fixes (347-349)
+- Did: derived service types from domain.ts (added MonthlySummary, TagRange); no behaviour change
+- Result: typecheck, vitest services, eslint pass
+- Next: re-verify 353
+
+## 2026-12-06 18:25 — verifier — 353 verify services (re-run)
+- Did: vitest/eslint/typecheck on src/services; parity spot-check old vs new.
+- Result: PASS 346-352; no parity differences.
+- Next: build/e2e after components land.
+
+## 2026-12-06 18:25 — tester — 368 component tests A
+- Did: tests for AppDialog, ConfirmDialog, Combobox, Chip family, Switch/Segmented/RatingToggle, MonthPicker, DateRange (5 test files + renderThemed helper).
+- Result: all pass except 1 that exposes a bug: Chip remove icon click never fires onRemove (CloseGlyph drops onClick).
+- Next: executor fixes Chip.tsx; then review.
+
+## 2026-12-06 18:26 — verifier — 345 verify React foundation
+- Did: ran lint, build, vitest, playwright csp+smoke; checked 338-344 criteria
+- Result: PASS 338-344; typecheck errors only in components/*.test.tsx and Chips.test.tsx:74 fails (out of scope)
+- Next: fix those component tests before commit (CI typecheck)
+
+## 2026-12-06 18:26 — tester — 369 component tests B
+- Did: 211 tests for 361-367 components plus avatarCalc textOn/usableLogos/firstLetter.
+- Result: typecheck, lint, vitest (1065), build pass; no production bugs.
+- Next: none.

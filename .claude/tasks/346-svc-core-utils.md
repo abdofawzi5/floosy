@@ -17,7 +17,7 @@ Port the pure helpers that many screens use into typed services, one responsibil
 - [ ] New files: `src/services/format.ts` (money, rate, cairoToday, cairoMonth, prevMonth, date, monthLabel, dayLabel, cairoNoon, largestRemainder), `dates.ts` (ms, validDay, rangeError, rangePresets), `color.ts`, `textSearch.ts`, `brandSearch.ts` (DOMAIN, searchQuery, findBrands with the answer validated: only `name` and a valid `domain` kept), `rank.ts`, `chartScale.ts`, `kinds.ts`.
 - [ ] Behaviour is identical to the old functions for the same inputs (old `web/tests/` cases used as the spec); differences listed in Result.
 - [ ] No DOM, no React, no Supabase import in these files.
-- [ ] Money formatting uses `Intl.NumberFormat` with the active locale and 2 decimals, as today.
+- [ ] Money formatting uses `Intl.NumberFormat('en-US')` with 2 decimals, as today (old `format.js` uses en-US in both languages; main session corrected this criterion 2026-12-06).
 - [ ] Every new file follows `_react-migration-rules.md`: no logic in components, no `any` or silencing `as`, MUI controls, Tailwind only for layout, strings in EN and AR.
 - [ ] Pass: `npm --prefix web run typecheck`, `npm --prefix web run lint`, `npm --prefix web run test`, `npm --prefix web run build`
 - [ ] Task file `Status` and `Result` updated; one WORKLOG entry appended.

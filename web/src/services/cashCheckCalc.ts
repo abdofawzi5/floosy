@@ -1,9 +1,11 @@
 // Pure maths for the cash check card. Days are 'YYYY-MM-DD' (Cairo), money in EGP.
+import type { Transaction } from '../types/domain';
+
 const cents = (v: unknown): number => Math.round((Number(v) || 0) * 100); // integer piastres, so float dust never leaves a 0.00 gap
 const back = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) - n * 864e5).toISOString().slice(0, 10);
 
-export interface CashEvent { id: string; day: string; egp: number | null }
-export interface CashExpense { day: string; egp: number | null }
+export interface CashEvent { id: NonNullable<Transaction['id']>; day: string; egp: Transaction['amount_egp'] }
+export type CashExpense = Omit<CashEvent, 'id'>;
 export interface CashRow extends CashEvent { kind: 'atm' | 'cash_expense' }
 export interface CashWithdrawal { id: string; day: string; total: number; left: number; logged: number }
 export interface CashCheck { list: CashWithdrawal[]; left: number; open: number }

@@ -1,8 +1,9 @@
 // Pure helpers for tag date ranges. Days are 'YYYY-MM-DD' calendar dates (Cairo), both ends inclusive. No DOM.
+import type { TagRange } from '../types/domain';
 import { ms } from './dates';
 
 export { validDay, rangeError } from './dates';
-export interface TagRange { tag_id: string; since: string; until: string }
+export type { TagRange };
 export type RangeStatus = 'upcoming' | 'past' | 'now';
 
 const DAY = 864e5;

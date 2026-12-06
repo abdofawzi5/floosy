@@ -2,7 +2,7 @@
 
 - **Role:** tester
 - **Complexity:** normal   → model: sonnet (see CLAUDE.md → Model routing)
-- **Status:** todo
+- **Status:** done (1 test fails on a production bug in Chip)
 - **Depends on:** 356, 357, 358, 359, 360
 - **Can run in parallel with:** 369
 
@@ -27,4 +27,8 @@ Vitest + Testing Library tests for tasks 356–360.
 - Production code.
 
 ## Result
-<!-- Filled by the agent when done: what changed (files), how it was checked, anything left. -->
+Files (web/src/components/): Dialogs.test.tsx, Combobox.test.tsx, Chips.test.tsx, Toggles.test.tsx, DateControls.test.tsx, a.test-utils.tsx (renderThemed helper: theme + LTR/RTL). Vitest + Testing Library `fireEvent` (no user-event installed); one expect per test, no time waits.
+Combobox covers sub, logo, icon, color, chip, unavailText, caller-string label, single/multi, searchMin, disabled skipping, Esc.
+Checked: eslint and tsc clean on my files; full vitest 1026 pass, 1 fail.
+BUG (production, not fixed): Chip.tsx `CloseGlyph` ignores the props MUI injects into `deleteIcon` (onClick), so clicking the remove icon never calls `onRemove`. Test `Chip > remove icon click fires onRemove` fails. Keyboard Delete works.
+Left: repo-wide typecheck has errors in 369's Layout.test.tsx (not mine). Visual RTL only checked as mirror style and Arabic text, not in a browser.

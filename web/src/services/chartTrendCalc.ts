@@ -1,9 +1,11 @@
 // Pure maths for the pace and 6-month charts. Amounts are in the display currency already.
+import type { MonthlySummary, Rate } from '../types/domain';
+
 const n = (v: unknown): number => Number(v ?? 0) || 0;
 
-export interface DayAmount { day: number; spent_egp: number | null }
+export type DayAmount = { day: number } & Pick<MonthlySummary, 'spent_egp'>;
 export interface PaceLine { from: number; to: number; end: number }
-export interface MonthSpend { month: string; spent_egp: number | string | null; rate: number | null }
+export interface MonthSpend { month: string; spent_egp: MonthlySummary['spent_egp'] | string; rate: Rate['egp_per_usd'] }
 export interface MonthValue { month: string; v: number | null; est: boolean }
 
 // today = day number reached (null/over the end = closed month, whole month). cum[d] = spent through day d.

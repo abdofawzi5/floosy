@@ -27,3 +27,5 @@ Port the overview calc modules to typed pure services.
 ## Result
 Added 9 files in `web/src/services/`: overviewCalc, breakdownCalc, chartCategoryCalc, chartTrendCalc, heatmapCalc, leftTodayCalc, unusualCalc, feesCalc, cashCheckCalc (.ts). Imports `format.ts` (346), `subLinksCalc`/`subSummaryCalc` (348). typecheck, lint, test, build all pass.
 Differences from old: selfChecks dropped (tests are 350). `totals().pending` keeps only numeric entries (validated at the boundary). `feeMonths` builds new month objects instead of mutating. `chartCategoryCalc.ranked` takes a local row shape because domain.ts has no v_monthly_summary type. `fees`/`unusual` use `prevMonth` from format.ts. `cashCheck` types require `id` on withdrawals only. No behaviour change otherwise.
+
+Fixed after 353: services now use domain.ts types (MonthlySummary, TagRange, Category/Transaction/Subscription picks); typecheck, services tests, eslint green.
