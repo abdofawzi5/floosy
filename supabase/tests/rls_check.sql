@@ -2049,6 +2049,54 @@ begin
       $q$with u as (update transactions set hidden = true, reviewed = true where id = 'zztest-rv-sms' returning 1) select count(*) from u$q$, 'error');
   end if;
 
+  -- I3c. 036 relink_charges: Review links reviewed auto, unlinked charges; nothing else. Skipped until 036 is live.
+  if to_regprocedure('public.relink_charges(text[], bigint)') is not null then
+    declare v_link bigint; v_snap jsonb;
+    begin
+      insert into raw_sms (id, received_at, sender, body, parsed) values
+        ('zztest-rl-a', '2000-04-01 10:00+00', 'ZZTEST', 'Fake SMS: card charged 9.00 EGP at ZZTEST SHOP R4', true),
+        ('zztest-rl-b', '2000-04-02 10:00+00', 'ZZTEST', 'Fake SMS: card charged 9.00 EGP at ZZTEST SHOP R4', true),
+        ('zztest-rl-m', '2000-04-03 10:00+00', 'ZZTEST', 'Fake SMS: card charged 9.00 EGP at ZZTEST SHOP R4', true),
+        ('zztest-rl-l', '2000-04-04 10:00+00', 'ZZTEST', 'Fake SMS: card charged 9.00 EGP at ZZTEST SHOP R5', true);
+      insert into merchants (id, display_name) values ('ZZTEST SHOP R4', 'ZZTEST SHOP R4'), ('ZZTEST SHOP R5', 'ZZTEST SHOP R5');
+      -- one link for R5: the insert trigger links zztest-rl-l (auto); R4 has none, so its rows stay unlinked
+      insert into subscription_links (merchant_id, currency, amount, name, cycle)
+        values ('ZZTEST SHOP R5', 'EGP', 9.00, 'ZZTEST Link R5', 'Monthly') returning id into v_link;
+      insert into transactions (id, occurred_at, bank, account_id, kind, currency, amount, merchant_id, note) values
+        ('zztest-rl-a', '2000-04-01 10:00+00', 'CIB', 'ZZTEST:0000', 'charge', 'EGP', 9.00, 'ZZTEST SHOP R4', 'ZZTEST note a'),
+        ('zztest-rl-b', '2000-04-02 10:00+00', 'CIB', 'ZZTEST:0000', 'charge', 'EGP', 9.00, 'ZZTEST SHOP R4', null),
+        ('zztest-rl-m', '2000-04-03 10:00+00', 'CIB', 'ZZTEST:0000', 'charge', 'EGP', 9.00, 'ZZTEST SHOP R4', null),
+        ('zztest-rl-l', '2000-04-04 10:00+00', 'CIB', 'ZZTEST:0000', 'charge', 'EGP', 9.00, 'ZZTEST SHOP R5', null);
+      update transactions set subscription_link_source = 'manual' where id = 'zztest-rl-m';  -- hand-set "not a subscription"
+      update transactions set reviewed = true where id like 'zztest-rl-%';
+      select to_jsonb(t) - 'subscription_link_id' - 'subscription_link_source' into v_snap from transactions t where id = 'zztest-rl-a';
+
+      perform pg_temp.chk('036 anon cannot execute relink_charges', 'anon', null,
+        format($q$select public.relink_charges(array['zztest-rl-a'], %s)$q$, v_link), 'denied');
+      perform pg_temp.chk('036 non-owner cannot relink', 'authenticated', other_id,
+        format($q$select public.relink_charges(array['zztest-rl-a'], %s)$q$, v_link), 'denied');
+      perform pg_temp.chk('036 owner links only the reviewed auto unlinked charge (count 1)', 'authenticated', owner_id,
+        format($q$select (public.relink_charges(array['zztest-rl-a', 'zztest-rl-m', 'zztest-rl-l'], %s) = 1)::int$q$, v_link), 'positive');
+      perform pg_temp.chk('036 linked row: manual link, still reviewed, every other column unchanged', null, null,
+        format($q$select count(*) from transactions t where id = 'zztest-rl-a' and subscription_link_id = %s and subscription_link_source = 'manual'
+                 and reviewed and to_jsonb(t) - 'subscription_link_id' - 'subscription_link_source' = %L::jsonb$q$, v_link, v_snap), 'positive');
+      perform pg_temp.chk('036 reviewed manual and already-linked charges are untouched', null, null,
+        format($q$select (count(*) = 2)::int from transactions where reviewed and (
+                 (id = 'zztest-rl-m' and subscription_link_source = 'manual' and subscription_link_id is null)
+                 or (id = 'zztest-rl-l' and subscription_link_source = 'auto' and subscription_link_id = %s))$q$, v_link), 'positive');
+      perform pg_temp.chk('036 already linked or manual only: count 0', 'authenticated', owner_id,
+        format($q$select public.relink_charges(array['zztest-rl-m', 'zztest-rl-l'], %s)$q$, v_link), 'zero');
+      perform pg_temp.chk('036 owner marks a reviewed auto unlinked charge a normal transaction (null link)', 'authenticated', owner_id,
+        $q$select (public.relink_charges(array['zztest-rl-b'], null) = 1)::int$q$, 'positive');
+      perform pg_temp.chk('036 null link: manual, unlinked, still reviewed', null, null,
+        $q$select count(*) from transactions where id = 'zztest-rl-b' and subscription_link_source = 'manual' and subscription_link_id is null and reviewed$q$, 'positive');
+      perform pg_temp.chk('036 a link id that does not exist raises', 'authenticated', owner_id,
+        $q$select public.relink_charges(array['zztest-rl-a'], -1)$q$, 'raises');
+      perform pg_temp.chk('036 client update of a reviewed row link is still locked', 'authenticated', owner_id,
+        format($q$with u as (update transactions set subscription_link_id = %s, subscription_link_source = 'manual' where id = 'zztest-rl-b' returning 1) select count(*) from u$q$, v_link), 'locked');
+    end;
+  end if;
+
   -- J. missing token row (008): everything token-gated raises, also with no token. Runs last.
   delete from private.config where key = 'ingest_token';
   perform pg_temp.chk('no token row: ingest without token raises', 'anon', null,

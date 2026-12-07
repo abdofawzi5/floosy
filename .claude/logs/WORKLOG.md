@@ -3376,3 +3376,18 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: ran typecheck, lint, build, test (1572), e2e (226), mac-sync unittest (41), mcp-server tests (58); checked 441-447 criteria with file and line evidence; 034/035 live results taken from main session.
 - Result: PASS. Full rls_check/views_check owner-run (I3 32/32 live). Minor: docs/ARCHITECTURE.md l.86-87 say "not applied yet".
 - Next: main session commits and pushes; owner runs full SQL checks and visual UI check.
+
+## 2026-12-07 17:45 — main — rls_check stale expectations
+- Did: updated 8 checks to rules from 011/020/025/026; ran trimmed rls_check and views_check on live DB.
+- Result: rls 522/522 PASS, views 99/99 PASS, nothing saved.
+- Next: none.
+
+## 2026-12-07 18:55 — executor — 449 relink reviewed charges
+- Did: 036 relink_charges RPC (owner-only, sub_relinking flag, guarded update); relinkCharges uses it; types, unit test, rls_check I3c.
+- Result: typecheck/lint pass, web tests 1573 pass. 036 not applied; rls_check not run.
+- Next: main session applies 036, runs rls_check, tries Review link on the reported merchant.
+
+## 2026-12-07 18:56 — reviewer — 449 relink reviewed charges
+- Did: reviewed 036, service, types, rls_check I3c
+- Result: no critical/major; 3 minors (see task)
+- Next: main session applies 036, runs rls_check, tries Review link

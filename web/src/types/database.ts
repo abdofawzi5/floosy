@@ -1127,6 +1127,10 @@ export type Database = {
         }[]
       }
       reapply_rules: { Args: Record<PropertyKey, never>; Returns: number }
+      relink_charges: {
+        Args: { p_ids: string[]; p_link: number | null }
+        Returns: number
+      }
       rule_category: { Args: { merchant: string }; Returns: string }
       set_category_tag: {
         Args: {
