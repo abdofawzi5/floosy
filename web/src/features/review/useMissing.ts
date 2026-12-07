@@ -9,6 +9,7 @@ import type { ReviewGroup } from '../../services/reviewMissingData';
 import type { AmountSuggestion } from '../../services/subAmountSuggestCalc';
 import { useToastStore } from '../../stores/toastStore';
 import { useUiStore } from '../../stores/uiStore';
+import { useSetNotSubscription } from '../merchants/hooks';
 import { useMerchants } from '../reference/hooks';
 import { useSubDialogs } from '../subscriptions/dialogs';
 import { iso, type PickProps } from '../subscriptions/SubLinkDialog';
@@ -29,10 +30,12 @@ export function useMissing() {
   const patch = usePatchLink();
   const saveRate = useSaveUsdRate();
   const relink = useRelink();
+  const setNotSub = useSetNotSubscription();
   const dialogs = useSubDialogs();
   const [walk, setWalk] = useState<Walk | null>(null);
   const [notThis, setNotThis] = useState<AmountSuggestion | null>(null);
   const [creating, setCreating] = useState<AmountSuggestion | null>(null);
+  const [skipping, setSkipping] = useState<{ walk: Walk; mid: string } | null>(null);
   const [dTake, setDTake] = useState<Takeover | null>(null);
   const refocus = useRef<(() => void) | null>(null);
   const toast = useToastStore.getState().show;
@@ -99,8 +102,24 @@ export function useMissing() {
     return '';
   };
 
-  /** Skip: the next question without writing. */
-  const skip = (w: Walk) => advance(w);
+  /** Skip: the next question. On D with a merchant it first asks to mark the merchant as not a subscription. */
+  const skip = (w: Walk) => {
+    const mid = w.group.case === 'D' ? w.group.items[w.k]?.row?.merchant_id : null;
+    if (mid) setSkipping({ walk: w, mid });
+    else advance(w);
+  };
+  const confirmSkip = async () => {
+    if (!skipping) return;
+    try {
+      await setNotSub.mutateAsync({ id: skipping.mid, value: true });
+    } catch {
+      return toast(t('fail'));
+    }
+    const w = skipping.walk;
+    setSkipping(null);
+    toast(w.k + 1 === w.group.items.length ? t('done') : t('saved'));
+    advance(w);
+  };
 
   const confirm = async (s: AmountSuggestion, k: number) => {
     let n: number;
@@ -176,7 +195,7 @@ export function useMissing() {
     t, lang, ctx, groups, suggestions, walk, dialogs, notThis, busy: relink.isPending,
     rows: (g: ReviewGroup) => itemRows(g, ctx),
     startWalk: (group: ReviewGroup, k: number) => setWalk({ group, k }),
-    closeWalk, save, skip, askView: (w: Walk): AskView => askView(w.group, w.k, ctx),
+    closeWalk, save, skip, skipping: skipping ? merchantName(merchants, skipping.mid) : null, skipBusy: setNotSub.isPending, confirmSkip, cancelSkip: () => setSkipping(null), askView: (w: Walk): AskView => askView(w.group, w.k, ctx),
     confirm, setNotThis, notThisView, answerNotThis, created, pick, detail, closeLink,
     openCharges: (rowId: string) => dialogs.api.open({ kind: 'charges', rowId }),
     openLinkCharges: (linkId: number) => dialogs.api.open({ kind: 'charges', linkId }),

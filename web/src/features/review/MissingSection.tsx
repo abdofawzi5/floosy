@@ -1,3 +1,4 @@
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { StateError } from '../../components/StateError';
 import { StateLoading } from '../../components/StateLoading';
 import { CARD_TEXT } from '../../services/reviewMissingView';
@@ -42,6 +43,10 @@ export function MissingSection() {
           onSave={(v) => m.save(walk, v)} onSkip={() => m.skip(walk)} onClose={m.closeWalk}
         />
       )}
+      <ConfirmDialog
+        open={m.skipping !== null} title={t('ns_t')} body={t('ns_b', { n: m.skipping ?? '' })} confirmLabel={t('ns_ok')} cancelLabel={t('ns_back')} closeLabel={t('close')}
+        onConfirm={() => void m.confirmSkip()} onCancel={m.cancelSkip} busy={m.skipBusy} danger={false}
+      />
       {notThis && (
         <AskOneDialog
           key={notThis.link.id} view={m.notThisView(notThis)} t={t}

@@ -22,6 +22,7 @@ export const reviewStrings = defineStrings({
     mc_one: '{n} merchant', mc_two: '{n} merchants', mc_few: '{n} merchants', mc_many: '{n} merchants', mc_other: '{n} merchants',
     asg_one: 'Assign {n} merchant', asg_two: 'Assign {n} merchants', asg_few: 'Assign {n} merchants', asg_many: 'Assign {n} merchants', asg_other: 'Assign {n} merchants',
     // What's missing (cards B to G) and the one-question dialog.
+    ns_t: 'Not a subscription?', ns_b: '{n} will count as a normal transaction, not a subscription. You can change this in Merchants.', ns_ok: 'Mark as normal', ns_back: 'Back',
     save_dom: 'Save website', empty_dom: 'Enter the website, or Skip.', saved: 'Saved', done: 'All done in this group.', yes: 'Yes, link it', upd: 'Update to {a}',
     t_B: 'Needs a website', w_B: 'Without a website there is no logo.', q_B: 'What is the website of {n}?',
     h_B: 'Only this website name leaves your Mac, to fetch the logo. Nothing about your spending is sent.', l_dom: 'Website',
@@ -72,6 +73,7 @@ export const reviewStrings = defineStrings({
     noMatch: 'لا نتيجة', clearList: 'مسح', open: 'فتح القائمة', closeList: 'إغلاق القائمة',
     mc_one: 'تاجر واحد', mc_two: 'تاجران', mc_few: '{n} تجار', mc_many: '{n} تاجرًا', mc_other: '{n} تاجر',
     asg_one: 'تعيين التاجر', asg_two: 'تعيين التاجرين', asg_few: 'تعيين {n} تجار', asg_many: 'تعيين {n} تاجرًا', asg_other: 'تعيين {n} تاجر',
+    ns_t: 'ليس اشتراكًا؟', ns_b: 'سيُحتسب {n} كمعاملة عادية وليس اشتراكًا. يمكنك تغيير ذلك من التجار.', ns_ok: 'تحديد كعادي', ns_back: 'رجوع',
     save_dom: 'حفظ الموقع', empty_dom: 'اكتب اسم الموقع أو اضغط تخطي.', saved: 'تم الحفظ', done: 'انتهى كل شيء في هذه المجموعة.', yes: 'نعم، اربطه', upd: 'تحديث إلى {a}',
     t_B: 'يحتاج موقعًا', w_B: 'بدون موقع لا يوجد شعار.', q_B: 'ما موقع {n}؟',
     h_B: 'اسم الموقع فقط يغادر جهازك لجلب الشعار. لا يُرسل شيء عن إنفاقك.', l_dom: 'الموقع',

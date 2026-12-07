@@ -3291,3 +3291,13 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: checked 434-438 criteria with evidence; ran typecheck, lint, vitest, build, full Playwright e2e (no code edits).
 - Result: PASS. Vitest 132 files / 1548 tests pass; e2e 216 passed (pick-existing 14/14); typecheck, lint, build exit 0. Note: DESIGN.md header still says approval pending (stale, non-blocking). Commit and push left to main session.
 - Next: main session commits and pushes; fix DESIGN.md approval header in a doc follow-up.
+
+## 2026-12-07 13:21 — executor — 440 review skip marks not subscription
+- Did: D Skip opens ConfirmDialog, confirm sets merchants.not_subscription, EN+AR strings, 5 tests
+- Result: typecheck, lint, tests green
+- Next: review/verify
+
+## 2026-12-07 13:22 — verifier — 440 Review skip marks not-subscription
+- Did: checked 8 acceptance criteria against web/src diff; ran typecheck, lint, full web test (1553 pass), useMissing filter (26 pass); confirmed AppDialog primary disabled wiring; no code edited.
+- Result: PASS. Criterion 4 (no merchant_id) verified by code reading only.
+- Next: main session commits and pushes the 440 changes to main.

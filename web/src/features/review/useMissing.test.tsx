@@ -4,12 +4,13 @@ import type { ReviewGroup } from '../../services/reviewMissingData';
 import type { AmountSuggestion } from '../../services/subAmountSuggestCalc';
 import { useMissing } from './useMissing';
 
-const mocks = vi.hoisted(() => ({ relink: vi.fn(), fetchAutoChargeIds: vi.fn() }));
+const mocks = vi.hoisted(() => ({ setNotSub: vi.fn(), relink: vi.fn(), fetchAutoChargeIds: vi.fn() }));
 vi.mock('./missingHooks', () => ({
   useMissingGroups: () => ({ data: [] }), useAmountSuggestions: () => ({ data: [] }),
   usePatchLink: () => ({ mutateAsync: vi.fn() }), useSaveUsdRate: () => ({ mutateAsync: vi.fn() }),
   useRelink: () => ({ mutateAsync: mocks.relink, isPending: false }),
 }));
+vi.mock('../merchants/hooks', () => ({ useSetNotSubscription: () => ({ mutateAsync: mocks.setNotSub, isPending: false }) }));
 vi.mock('../reference/hooks', () => ({ useMerchants: () => ({ data: [{ id: 'm-bill', display_name: 'Acme Billing' }] }) }));
 vi.mock('../../services/reviewFixData', () => ({ fetchAutoChargeIds: mocks.fetchAutoChargeIds }));
 
@@ -23,6 +24,7 @@ const toast = () => useToastStore.getState().current?.text;
 
 beforeEach(() => {
   useToastStore.getState().hide();
+  mocks.setNotSub.mockReset().mockResolvedValue(undefined);
   mocks.relink.mockReset().mockResolvedValue(2);
   mocks.fetchAutoChargeIds.mockReset().mockResolvedValue(['tx-1', 'tx-2']);
 });
@@ -219,5 +221,62 @@ describe('Review H: Not this, then pick an existing app', () => {
     await act(() => result.current.answerNotThis(suggestion, 'norm'));
     // Assert
     expect(mocks.relink).toHaveBeenCalledWith({ ids: ['tx-a', 'tx-b'], linkId: null });
+  });
+});
+
+describe('Review D: Skip marks the merchant as not a subscription', () => {
+  const groupB = { case: 'B', items: [{ link: { id: 1 } }, { link: { id: 2 } }] } as unknown as ReviewGroup;
+
+  test('Skip on D asks first and writes nothing', () => {
+    // Arrange
+    const { result } = renderHook(() => useMissing());
+    // Act
+    act(() => result.current.skip(walk));
+    // Assert
+    expect([result.current.skipping, mocks.setNotSub.mock.calls.length]).toEqual(['Acme Billing', 0]);
+  });
+
+  test('confirming marks the merchant and moves on', async () => {
+    // Arrange
+    const { result } = renderHook(() => useMissing());
+    act(() => result.current.startWalk(groupD, 0));
+    act(() => result.current.skip({ group: groupD, k: 0 }));
+    // Act
+    await act(() => result.current.confirmSkip());
+    // Assert
+    expect([mocks.setNotSub.mock.calls[0]?.[0], result.current.walk, result.current.skipping]).toEqual([{ id: 'm-bill', value: true }, null, null]);
+  });
+
+  test('cancelling writes nothing and keeps the question', () => {
+    // Arrange
+    const { result } = renderHook(() => useMissing());
+    act(() => result.current.startWalk(groupD, 0));
+    act(() => result.current.skip({ group: groupD, k: 0 }));
+    // Act
+    act(() => result.current.cancelSkip());
+    // Assert
+    expect([mocks.setNotSub.mock.calls.length, result.current.walk?.k, result.current.skipping]).toEqual([0, 0, null]);
+  });
+
+  test('a failed write keeps the walk and the confirm', async () => {
+    // Arrange
+    mocks.setNotSub.mockRejectedValue(new Error('x'));
+    const { result } = renderHook(() => useMissing());
+    act(() => result.current.startWalk(groupD, 0));
+    act(() => result.current.skip({ group: groupD, k: 0 }));
+    // Act
+    await act(() => result.current.confirmSkip());
+    // Assert
+    expect([result.current.walk?.k, result.current.skipping]).toEqual([0, 'Acme Billing']);
+  });
+
+  test('Skip on B just advances, no confirm', () => {
+    // Arrange
+    const { result } = renderHook(() => useMissing());
+    act(() => result.current.startWalk(groupB, 0));
+    // Act
+    act(() => result.current.skip({ group: groupB, k: 0 }));
+    // Assert
+    expect([result.current.skipping, result.current.walk?.k]).toEqual([null, 1]);
   });
 });
