@@ -37,16 +37,17 @@ export function MissingSection() {
         <StateError title={t('m_err')} body={t('m_err_b')} retryLabel={t('retry')} onRetry={() => { void groups.refetch(); void suggestions.refetch(); }} />
       )}
       {nodes}
-      {walk && (
+      {walk && !m.skipping && (
         <AskOneDialog
           key={`${walk.group.case}-${walk.k}`} view={m.askView(walk)} t={t}
           onSave={(v) => m.save(walk, v)} onSkip={() => m.skip(walk)} onClose={m.closeWalk}
         />
       )}
-      <ConfirmDialog
-        open={m.skipping !== null} title={t('ns_t')} body={t('ns_b', { n: m.skipping ?? '' })} confirmLabel={t('ns_ok')} cancelLabel={t('ns_back')} closeLabel={t('close')}
+      {/* Mounted only while asking, in the commit the walk dialog unmounts: AppDialog allows one front dialog. */}
+      {m.skipping !== null && <ConfirmDialog
+        open title={t('ns_t')} body={t('ns_b', { n: m.skipping ?? '' })} confirmLabel={t('ns_ok')} cancelLabel={t('ns_back')} closeLabel={t('close')}
         onConfirm={() => void m.confirmSkip()} onCancel={m.cancelSkip} busy={m.skipBusy} danger={false}
-      />
+      />}
       {notThis && (
         <AskOneDialog
           key={notThis.link.id} view={m.notThisView(notThis)} t={t}

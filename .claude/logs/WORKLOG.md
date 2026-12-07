@@ -3301,3 +3301,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: checked 8 acceptance criteria against web/src diff; ran typecheck, lint, full web test (1553 pass), useMissing filter (26 pass); confirmed AppDialog primary disabled wiring; no code edited.
 - Result: PASS. Criterion 4 (no merchant_id) verified by code reading only.
 - Next: main session commits and pushes the 440 changes to main.
+
+## 2026-12-07 13:29 — executor — 440 fix confirm not opening
+- Did: walk dialog hidden while skipping, ConfirmDialog mounted conditionally, component test
+- Result: typecheck, lint, tests green
+- Next: verify

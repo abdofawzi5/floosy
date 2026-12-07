@@ -35,3 +35,5 @@ Files: `web/src/features/review/useMissing.ts` (skip asks first on D with mercha
 Checked: typecheck, lint, test (1553 pass) green.
 
 **Verifier verdict (PASS):** all 8 criteria proven. Typecheck, lint clean; full `npm --prefix web run test` 132 files / 1553 tests pass; useMissing 26 pass. Criterion 4 (no merchant_id, no confirm) proven by code only (no dedicated test). Status stays done.
+
+Fix after commit da94556: AppDialog allows one front dialog, so the always-mounted ConfirmDialog never opened over the walk dialog. `MissingSection.tsx` now renders the walk dialog only when `!m.skipping` and mounts ConfirmDialog only while `m.skipping !== null`. Added `MissingSection.test.tsx` (confirm visible after Skip on D; Back returns to the question). typecheck, lint, tests green.
