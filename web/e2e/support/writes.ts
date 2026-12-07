@@ -24,7 +24,10 @@ export async function watchWrites(page: Page, { onWrite = () => {}, rpcReply = {
     onWrite(write);
     // A write that asks for rows back (`select=`) gets one row, as PostgREST would for a matched row.
     if (req.url().includes('select=')) return route.fulfill({ status: 200, headers: cors, json: [{ id: 'x' }] });
-    return table === 'merge_merchants' ? route.fulfill({ status: 200, headers: cors, json: rpcReply }) : route.fulfill({ status: 204, headers: cors });
+    if (table === 'merge_merchants') return route.fulfill({ status: 200, headers: cors, json: rpcReply });
+    // relink_charges returns how many rows it wrote: here, every id it was given.
+    if (table === 'relink_charges') return route.fulfill({ status: 200, headers: cors, json: (write.body as { p_ids: string[] }).p_ids.length });
+    return route.fulfill({ status: 204, headers: cors });
   });
   return { writes, reads };
 }

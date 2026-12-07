@@ -64,7 +64,7 @@ test('Review D: picking an app links the merchant charges to it', async ({ page 
   await page.getByRole('status').getByText('Linked 2 charges to Beta.').waitFor();
 
   // Assert
-  expect(writes).toEqual([{ method: 'PATCH', table: 'transactions', body: { subscription_link_id: 2, subscription_link_source: 'manual' } }]);
+  expect(writes).toEqual([{ method: 'POST', table: 'relink_charges', body: { p_ids: expect.any(Array), p_link: 2 } }]);
 });
 
 test('Review D: picking an app writes nothing to the app itself', async ({ page }) => {
@@ -129,7 +129,7 @@ test('Review H: picking an app moves the suggestion charges to it', async ({ pag
   await page.getByRole('status').getByText('Linked 2 charges to Gamma.').waitFor();
 
   // Assert
-  expect(writes).toEqual([{ method: 'PATCH', table: 'transactions', body: { subscription_link_id: 3, subscription_link_source: 'manual' } }]);
+  expect(writes).toEqual([{ method: 'POST', table: 'relink_charges', body: { p_ids: expect.any(Array), p_link: 3 } }]);
 });
 
 test('Transaction detail: picking an app selects it in the transaction', async ({ page }) => {

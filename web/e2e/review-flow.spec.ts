@@ -166,5 +166,5 @@ test('confirming card H links exactly the matched charges', async ({ page }) => 
   await page.getByRole('status').getByText('Linked 2 charges to Alpha.').waitFor();
 
   // Assert
-  expect(writes).toEqual([{ method: 'PATCH', table: 'transactions', body: { subscription_link_id: 1, subscription_link_source: 'manual' } }]);
+  expect(writes).toEqual([{ method: 'POST', table: 'relink_charges', body: { p_ids: expect.any(Array), p_link: 1 } }]);
 });
