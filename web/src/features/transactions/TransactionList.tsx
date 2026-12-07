@@ -42,7 +42,7 @@ export function TransactionList({ page }: { page: Page }) {
                 key={r.item.id} title={r.title} meta={r.meta} label={r.label} lang={lang}
                 amount={r.amount.amount} currency={r.amount.currency} sign={r.amount.sign} muted={r.amount.muted} struck={r.amount.struck}
                 lead={<Avatar name="" icon={r.icon} color={r.color} size={40} />}
-                chips={r.chip && <Chip label={t(CHIP_KEY[r.chip])} />}
+                chips={(r.chip || r.reviewed) && <>{r.chip && <Chip label={t(CHIP_KEY[r.chip])} />}{r.reviewed && <Chip tone="success" icon={<AppIcon name="check" />} label={t('c_reviewed')} />}</>}
                 onClick={() => open(r.item.hidden ? DIALOG.form(r.item.id) : DIALOG.detail(r.item.id))}
               />
             ))}

@@ -23,6 +23,7 @@ export type ChipProps = {
   color?: string;
   title?: string;
   className?: string;
+  disabled?: boolean;
 };
 
 // MUI injects onClick/className into deleteIcon; they must reach the root or remove never fires.
@@ -44,7 +45,7 @@ const filter = (color: string) => ({
 // Status text is information: wrap it, never cut it with an ellipsis.
 const wrap = { height: 'auto', minHeight: 32, '& .MuiChip-label': { whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', py: 0.5 } };
 
-export function Chip({ label, icon, tone, onRemove, removeLabel, onClick, selected, pressed, color, title, className }: ChipProps) {
+export function Chip({ label, icon, tone, onRemove, removeLabel, onClick, selected, pressed, color, title, className, disabled }: ChipProps) {
   return (
     <MuiChip
       label={label}
@@ -53,6 +54,7 @@ export function Chip({ label, icon, tone, onRemove, removeLabel, onClick, select
       onDelete={onRemove}
       deleteIcon={<CloseGlyph label={removeLabel} />}
       title={title}
+      disabled={disabled}
       aria-pressed={pressed}
       className={[className, selected ? 'Mui-selected' : ''].filter(Boolean).join(' ') || undefined}
       sx={[wrap, ...(color ? [filter(color)] : tone ? [{ '& .MuiChip-icon': { color: (t: Theme) => t.vars.palette[tone].main } }] : [])]}

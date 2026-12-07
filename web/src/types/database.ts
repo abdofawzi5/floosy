@@ -692,6 +692,7 @@ export type Database = {
           statement_ref: string | null
           subscription_link_id: number | null
           subscription_link_source: string
+          reviewed: boolean
           worth_it: boolean | null
         }
         ComputedFields: never
@@ -719,6 +720,7 @@ export type Database = {
           statement_ref?: string | null
           subscription_link_id?: number | null
           subscription_link_source?: string
+          reviewed?: boolean
           worth_it?: boolean | null
         }
         Update: {
@@ -745,6 +747,7 @@ export type Database = {
           statement_ref?: string | null
           subscription_link_id?: number | null
           subscription_link_source?: string
+          reviewed?: boolean
           worth_it?: boolean | null
         }
         Relationships: [
@@ -1022,6 +1025,7 @@ export type Database = {
           subscription_link_id: number | null
           subscription_link_source: string | null
           tag_ids: string[] | null
+          reviewed: boolean | null
           worth_it: boolean | null
         }
         ComputedFields: never

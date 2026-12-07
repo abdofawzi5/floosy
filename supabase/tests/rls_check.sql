@@ -1154,7 +1154,8 @@ create temp table rls_results (n serial, check_name text, result text, detail te
 
 -- p_role: 'anon' | 'authenticated' | null (stay session role). p_sql must return one number.
 -- p_expect: positive (no error, > 0) | zero (no error, = 0) | zero_or_denied | denied (42501)
---           | raises (P0001, a RAISE EXCEPTION in our code) | error (any).
+--           | raises (P0001, a RAISE EXCEPTION in our code) | error (any)
+--           | locked (P0001 with 034's 'transaction is reviewed' message).
 create function pg_temp.chk(p_name text, p_role text, p_uid text, p_sql text, p_expect text)
 returns void language plpgsql as $f$
 declare v_n numeric; v_state text; v_msg text; v_pass boolean;
@@ -1183,6 +1184,7 @@ begin
     when 'denied'         then v_state = '42501'
     when 'raises'         then v_state = 'P0001'
     when 'error'          then v_state is not null
+    when 'locked'         then v_state = 'P0001' and v_msg like 'transaction is reviewed:%'
   end;
   insert into rls_results (check_name, result, detail) values (p_name,
     case when v_pass then 'PASS' else 'FAIL' end,
@@ -1950,6 +1952,100 @@ begin
       $q$select count(*) from (select 1 where has_column_privilege('authenticated', 'public.merchants', 'not_subscription', 'UPDATE')) x$q$, 'positive');
     perform pg_temp.chk('033 anon has no privilege on merchants.not_subscription', null, null,
       $q$select count(*) from unnest(array['SELECT','INSERT','UPDATE','REFERENCES']) p where has_column_privilege('anon', 'public.merchants', 'not_subscription', p)$q$, 'zero');
+  end if;
+
+  -- I3. 034 transactions.reviewed: a reviewed row is locked; sync paths skip it. Skipped until 034 is live.
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'transactions' and column_name = 'reviewed') then
+    insert into raw_sms (id, received_at, sender, body, parsed) values
+      ('zztest-rv-sms', '2000-03-01 10:00+00', 'ZZTEST', 'Fake SMS: card charged 10.00 EGP at ZZTEST SHOP R2', true),
+      ('zztest-rv-usd', '2000-03-02 10:00+00', 'ZZTEST', 'Fake SMS: card charged 3.00 USD at ZZTEST SHOP R3', true);
+    insert into merchants (id, display_name) values
+      ('ZZTEST SHOP R1', 'ZZTEST SHOP R1'), ('ZZTEST SHOP R2', 'ZZTEST SHOP R2'), ('ZZTEST SHOP R3', 'ZZTEST SHOP R3');
+    insert into transactions (id, occurred_at, bank, account_id, kind, currency, amount, merchant_id) values
+      ('zztest-rv-sms', '2000-03-01 10:00+00', 'CIB', 'ZZTEST:0000', 'charge', 'EGP', 10.00, 'ZZTEST SHOP R2'),
+      ('zztest-rv-usd', '2000-03-02 10:00+00', 'CIB', 'ZZTEST:0000', 'charge', 'USD', 3.00, 'ZZTEST SHOP R3');
+    insert into transactions (id, source, bank, kind, currency, occurred_at, amount, description, category_override) values
+      ('zztest-rv-man', 'manual', 'cash', 'cash_expense', 'EGP', '2000-03-01 10:00+00', 5.00, 'ZZTEST cash rv', 'zz_test_a');
+    insert into transactions (source, bank, account_id, kind, currency, occurred_at, amount, statement_ref, statement_batch) values
+      ('statement', 'CIB', 'ZZTEST:0000', 'charge', 'EGP', '2000-03-03 10:00+00', 7.00, 'CIB:zztest-rv-1', '00000000-0000-4000-8000-0000000000c1'),
+      ('statement', 'CIB', 'ZZTEST:0000', 'charge', 'EGP', '2000-03-03 11:00+00', 8.00, 'CIB:zztest-rv-2', '00000000-0000-4000-8000-0000000000c1');
+    insert into transaction_tags (transaction_id, tag_id) values ('zztest-rv-sms', 'zztest-tag-1');
+    -- one link for R3: the after-insert relink links zztest-rv-usd (auto) before it is reviewed
+    insert into subscription_links (merchant_id, currency, amount, name, cycle) values ('ZZTEST SHOP R3', 'USD', 3.00, 'ZZTEST Link R3', 'Monthly');
+
+    perform pg_temp.chk('034 owner marks an SMS row reviewed', 'authenticated', owner_id,
+      $q$with u as (update transactions set reviewed = true where id in ('zztest-rv-sms', 'zztest-rv-usd', 'zztest-rv-man') returning 1) select count(*) from u$q$, 'positive');
+    perform pg_temp.chk('034 owner marks a statement row reviewed', 'authenticated', owner_id,
+      $q$with u as (update transactions set reviewed = true where statement_ref = 'CIB:zztest-rv-1' returning 1) select count(*) from u$q$, 'positive');
+    perform pg_temp.chk('034 mark reviewed together with another change is allowed', 'authenticated', owner_id,
+      $q$with u as (update transactions set reviewed = true, note = 'ZZTEST note' where id = 'zztest-sms-2' returning 1) select count(*) from u$q$, 'positive');
+    perform pg_temp.chk('034 reviewed: category_override locked', 'authenticated', owner_id,
+      $q$with u as (update transactions set category_override = 'zz_test_b' where id = 'zztest-rv-sms' returning 1) select count(*) from u$q$, 'locked');
+    perform pg_temp.chk('034 reviewed: note locked', 'authenticated', owner_id,
+      $q$with u as (update transactions set note = 'ZZTEST x' where id = 'zztest-rv-sms' returning 1) select count(*) from u$q$, 'locked');
+    perform pg_temp.chk('034 reviewed: worth_it locked', 'authenticated', owner_id,
+      $q$with u as (update transactions set worth_it = true where id = 'zztest-rv-sms' returning 1) select count(*) from u$q$, 'locked');
+    perform pg_temp.chk('034 reviewed: hidden locked', 'authenticated', owner_id,
+      $q$with u as (update transactions set hidden = true where id = 'zztest-rv-sms' returning 1) select count(*) from u$q$, 'locked');
+    perform pg_temp.chk('034 reviewed: subscription link locked', 'authenticated', owner_id,
+      $q$with u as (update transactions set subscription_link_id = null, subscription_link_source = 'manual' where id = 'zztest-rv-sms' returning 1) select count(*) from u$q$, 'locked');
+    perform pg_temp.chk('034 reviewed: owner cannot fill a missing fx_rate', 'authenticated', owner_id,
+      $q$with u as (update transactions set fx_rate = 50, fx_source = 'manual' where id = 'zztest-rv-usd' returning 1) select count(*) from u$q$, 'locked');
+    perform pg_temp.chk('034 reviewed: manual amount locked', 'authenticated', owner_id,
+      $q$with u as (update transactions set amount = 6 where id = 'zztest-rv-man' returning 1) select count(*) from u$q$, 'locked');
+    perform pg_temp.chk('034 reviewed: manual delete locked', 'authenticated', owner_id,
+      $q$with d as (delete from transactions where id = 'zztest-rv-man' returning 1) select count(*) from d$q$, 'locked');
+    perform pg_temp.chk('034 reviewed: tag insert locked', 'authenticated', owner_id,
+      $q$with i as (insert into transaction_tags (transaction_id, tag_id) values ('zztest-rv-man', 'zztest-tag-1') returning 1) select count(*) from i$q$, 'locked');
+    perform pg_temp.chk('034 reviewed: tag delete locked', 'authenticated', owner_id,
+      $q$with d as (delete from transaction_tags where transaction_id = 'zztest-rv-sms' returning 1) select count(*) from d$q$, 'locked');
+    perform pg_temp.chk('034 reviewed: unmark together with another change locked', 'authenticated', owner_id,
+      $q$with u as (update transactions set reviewed = false, note = 'ZZTEST x' where id = 'zztest-rv-sms' returning 1) select count(*) from u$q$, 'locked');
+    perform pg_temp.chk('034 ingest re-ingest of a reviewed row changes nothing', 'anon', null,
+      format($q$select (public.ingest('{"token":"%s","tx":[{"tx_id":"zztest-rv-sms","datetime":"2000-03-01T12:00:00+02:00","bank":"CIB","account_id":"ZZTEST:0000","kind":"charge","currency":"EGP","amount":10.0,"merchant_id":"ZZTEST SHOP R2","fee_egp":2.5}]}'::jsonb)->>'tx_added')::int$q$, tok), 'zero');
+    perform pg_temp.chk('034 reviewed row kept its missing fee', null, null,
+      $q$select count(*) from transactions where id = 'zztest-rv-sms' and fee_egp is null and reviewed$q$, 'positive');
+    perform pg_temp.chk('034 set_fx_rates fills a missing rate on a reviewed row', 'anon', null,
+      format($q$select (public.set_fx_rates('{"token":"%s","rates":[{"currency":"USD","day":"2000-03-02","egp_per_unit":40}]}'::jsonb)->>'rows_filled')::int$q$, tok), 'positive');
+    perform pg_temp.chk('034 filled reviewed row: api rate, still reviewed, nothing else', null, null,
+      $q$select count(*) from transactions where id = 'zztest-rv-usd' and fx_rate = 40 and fx_source = 'api' and reviewed and note is null and bank_values = '{}'::jsonb$q$, 'positive');
+    perform pg_temp.chk('034 delete_statement_batch with a reviewed row fails', 'authenticated', owner_id,
+      $q$select public.delete_statement_batch('00000000-0000-4000-8000-0000000000c1')$q$, 'locked');
+    perform pg_temp.chk('034 failed batch delete kept both rows', null, null,
+      $q$select (count(*) = 2)::int from transactions where statement_batch = '00000000-0000-4000-8000-0000000000c1'$q$, 'positive');
+    perform pg_temp.chk('034 owner deletes a link used by a reviewed row', 'authenticated', owner_id,
+      $q$with d as (delete from subscription_links where name = 'ZZTEST Link R3' returning 1) select count(*) from d$q$, 'positive');
+    perform pg_temp.chk('034 link delete cleared the link, row still reviewed', null, null,
+      $q$select count(*) from transactions where id = 'zztest-rv-usd' and subscription_link_id is null and reviewed$q$, 'positive');
+    insert into subscription_links (merchant_id, currency, amount, name, cycle) values ('ZZTEST SHOP R2', 'EGP', 10.00, 'ZZTEST Link R2', 'Monthly');
+    perform pg_temp.chk('034 a new link does not relink a reviewed auto row', null, null,
+      $q$select count(*) from transactions where id = 'zztest-rv-sms' and subscription_link_id is null and subscription_link_source = 'auto'$q$, 'positive');
+    perform pg_temp.chk('034 merge_merchants moves a reviewed row', 'authenticated', owner_id,
+      $q$select (public.merge_merchants('ZZTEST SHOP R1', array['ZZTEST SHOP R2'])->>'moved_tx')::int$q$, 'positive');
+    perform pg_temp.chk('034 merged reviewed row is on the kept merchant, still reviewed', null, null,
+      $q$select count(*) from transactions where id = 'zztest-rv-sms' and merchant_id = 'ZZTEST SHOP R1' and reviewed$q$, 'positive');
+    perform pg_temp.chk('034 v_transactions.reviewed matches the table', null, null,
+      $q$select count(*) from v_transactions v join transactions t on t.id = v.id where t.id like 'zztest-%' and v.reviewed is distinct from t.reviewed$q$, 'zero');
+    perform pg_temp.chk('034 v_transactions shows a reviewed row as reviewed', null, null,
+      $q$select count(*) from v_transactions where id = 'zztest-rv-man' and reviewed$q$, 'positive');
+    perform pg_temp.chk('034 owner unmarks a reviewed row', 'authenticated', owner_id,
+      $q$with u as (update transactions set reviewed = false where id = 'zztest-rv-sms' returning 1) select count(*) from u$q$, 'positive');
+    perform pg_temp.chk('034 after unmark, edits work again', 'authenticated', owner_id,
+      $q$with u as (update transactions set note = 'ZZTEST x', category_override = 'zz_test_b' where id = 'zztest-rv-sms' returning 1) select count(*) from u$q$, 'positive');
+    perform pg_temp.chk('034 after unmark, tag delete works again', 'authenticated', owner_id,
+      $q$with d as (delete from transaction_tags where transaction_id = 'zztest-rv-sms' returning 1) select count(*) from d$q$, 'positive');
+    perform pg_temp.chk('034 authenticated has update on transactions.reviewed', null, null,
+      $q$select count(*) from (select 1 where has_column_privilege('authenticated', 'public.transactions', 'reviewed', 'UPDATE')) x$q$, 'positive');
+    perform pg_temp.chk('034 anon has no privilege on transactions.reviewed', null, null,
+      $q$select count(*) from unnest(array['SELECT','INSERT','UPDATE','REFERENCES']) p where has_column_privilege('anon', 'public.transactions', 'reviewed', p)$q$, 'zero');
+  end if;
+
+  -- I3b. 035 a hidden row is never reviewed. Skipped until 035 is live.
+  if exists (select 1 from pg_constraint where conname = 'transactions_hidden_not_reviewed') then
+    perform pg_temp.chk('035 constraint transactions_hidden_not_reviewed exists', null, null,
+      $q$select count(*) from pg_constraint where conname = 'transactions_hidden_not_reviewed' and conrelid = 'public.transactions'::regclass$q$, 'positive');
+    perform pg_temp.chk('035 owner cannot mark a hidden row reviewed', 'authenticated', owner_id,
+      $q$with u as (update transactions set hidden = true, reviewed = true where id = 'zztest-rv-sms' returning 1) select count(*) from u$q$, 'error');
   end if;
 
   -- J. missing token row (008): everything token-gated raises, also with no token. Runs last.

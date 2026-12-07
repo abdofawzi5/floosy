@@ -37,6 +37,8 @@ type Common = {
   searchMin?: number;
   /** Compact row trigger: `label` is the accessible name only. */
   chip?: boolean;
+  /** Greys the control and blocks changes. */
+  disabled?: boolean;
   noOptionsText: string;
   clearText: string;
   openText: string;
@@ -50,13 +52,13 @@ const filter = (opts: ComboOption[], { inputValue }: { inputValue: string }) =>
   [...filterOptions(opts.filter((o) => !o.pinned), inputValue), ...opts.filter((o) => o.pinned)];
 
 export function Combobox(props: ComboboxProps) {
-  const { label, options: given, placeholder, searchMin = 7, chip = false, noOptionsText, clearText, openText, closeText } = props;
+  const { label, options: given, placeholder, searchMin = 7, chip = false, disabled, noOptionsText, clearText, openText, closeText } = props;
   // Pinned options go last; they do not count towards the search threshold.
   const options = [...given.filter((o) => !o.pinned), ...given.filter((o) => o.pinned)];
   const plain = given.filter((o) => !o.pinned).length;
   const text = (o: ComboOption) => o.label ?? '';
   const common = {
-    options, filterOptions: filter, getOptionLabel: text, getOptionDisabled: (o: ComboOption) => Boolean(o.disabled),
+    disabled, options, filterOptions: filter, getOptionLabel: text, getOptionDisabled: (o: ComboOption) => Boolean(o.disabled),
     getOptionValue: (o: ComboOption) => o.value,
     noOptionsText, clearText, openText, closeText, size: chip ? ('small' as const) : ('medium' as const), fullWidth: true,
     renderOption: (p: React.HTMLAttributes<HTMLLIElement> & { key: Key }, o: ComboOption) => {

@@ -9,6 +9,7 @@ import { txDetailStrings } from '../../i18n/txDetail';
 import { useT } from '../../i18n/useT';
 import { cairoDay, cairoToday, type Lang } from '../../services/format';
 import { accountName, name, palVar } from '../../services/referenceHelpers';
+import { isReviewedLock } from '../../services/reviewedLock';
 import { fmtRange } from '../../services/tagRangeCalc';
 import { activeCategoryTags, changedTag, groupRanges, handTags, inRange, suggestedTag, tagSource } from '../../services/txDetailCalc';
 import type { TxRow } from '../../services/txDetailData';
@@ -19,7 +20,7 @@ import { useTagContext, useTagRanges, useToggleTag } from './detailHooks';
 const EMPTY: readonly never[] = [];
 
 /** Tags of one transaction: toggles save at once; inherited tags (from category or account) are shown, read only. */
-export function TxDetailTags({ row, lang }: { row: TxRow; lang: Lang }) {
+export function TxDetailTags({ row, lang, disabled }: { row: TxRow; lang: Lang; disabled?: boolean }) {
   const t = useT(txDetailStrings);
   const tags = useTags();
   const cats = useCategories();
@@ -43,7 +44,7 @@ export function TxDetailTags({ row, lang }: { row: TxRow; lang: Lang }) {
     if (toggle.isPending) return;
     toggle.mutate({ id: row.id, tagId: id, on: add }, {
       onSuccess: () => setStatus(t(add ? 'tag_on' : 'tag_off', { n: tagName(id) })),
-      onError: () => setStatus(t('tag_fail')),
+      onError: (e) => setStatus(isReviewedLock(e) ? '' : t('tag_fail')),
     });
   };
 
@@ -68,9 +69,9 @@ export function TxDetailTags({ row, lang }: { row: TxRow; lang: Lang }) {
       <Typography color="text.secondary">{t('tags_help')}</Typography>
       {sugg && (
         <Notice kind="info" body={t('sugg', { n: name(sugg.tag, lang), r: rng(sugg.range) })}
-          actions={<Button variant="outlined" onClick={() => change(sugg.tag.id, true)}>{t('add', { n: name(sugg.tag, lang) })}</Button>} />
+          actions={<Button variant="outlined" disabled={disabled} onClick={() => change(sugg.tag.id, true)}>{t('add', { n: name(sugg.tag, lang) })}</Button>} />
       )}
-      <TagToggles tags={shown} selected={hand} label={t('tags')} onChange={(next) => { const id = changedTag(hand, next); if (id) change(id, next.has(id)); }} />
+      <TagToggles disabled={disabled} tags={shown} selected={hand} label={t('tags')} onChange={(next) => { const id = changedTag(hand, next); if (id) change(id, next.has(id)); }} />
       {inherited.length > 0 && (
         <div className="flex flex-col gap-2">
           <Typography variant="h3" component="h3">{t('from_cat')}</Typography>

@@ -15,9 +15,10 @@ export type TagChipProps = {
   selected?: boolean;
   pressed?: boolean;
   onClick?: () => void;
+  disabled?: boolean;
 };
 
-export function TagChip({ name, icon, fromText, outsideText, disabledLabel, color, selected, pressed, onClick }: TagChipProps) {
+export function TagChip({ name, icon, fromText, outsideText, disabledLabel, color, selected, pressed, onClick, disabled }: TagChipProps) {
   const extra = [fromText, outsideText, disabledLabel].filter(Boolean).join(' · ');
   return (
     <Chip
@@ -29,6 +30,7 @@ export function TagChip({ name, icon, fromText, outsideText, disabledLabel, colo
       selected={selected}
       pressed={pressed}
       onClick={onClick}
+      disabled={disabled}
     />
   );
 }

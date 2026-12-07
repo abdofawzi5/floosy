@@ -24,9 +24,11 @@ import { parseDetailId, ratePreview, saveRecord, subStart } from '../../services
 import type { Deleted, TxRow } from '../../services/txDetailData';
 import { useToastStore } from '../../stores/toastStore';
 import { useUiStore } from '../../stores/uiStore';
+import { isReviewedLock } from '../../services/reviewedLock';
 import { useCategories, useFlags, useMerchants } from '../reference/hooks';
 import { useAccounts } from './hooks';
 import { useDeleteTransaction, useRestoreTransaction, useSaveTransaction, useSetWorth, useSubLinks, useTxDetail } from './detailHooks';
+import { useSetReviewed } from '../review/hooks';
 import { SubDialogSlots } from '../subscriptions/dialogs';
 import { TxDetailTags } from './TxDetailTags';
 
@@ -49,6 +51,7 @@ function Body({ row, lang, onClose, pickSub }: { row: TxRow; lang: Lang; onClose
   const del = useDeleteTransaction();
   const restore = useRestoreTransaction();
   const worth = useSetWorth();
+  const reviewMut = useSetReviewed();
 
   const manual = row.source === 'manual';
   const foreign = row.currency !== 'EGP';
@@ -83,13 +86,15 @@ function Body({ row, lang, onClose, pickSub }: { row: TxRow; lang: Lang; onClose
     { value: '', label: autoSub }, { value: '-', label: t('sub_not') },
     ...links.map((x) => ({ value: String(x.id), label: x.name, logo: x.logo_data ?? null, sub: x.plan || undefined })),
   ];
+  const locked = row.reviewed === true;
+  const dirty = cat !== (row.category_override ?? '') || note !== (row.note ?? '') || (showSub && sub !== (pickSub ?? subStart(row))) || rate !== '';
   const preview = pending ? ratePreview(Number(row.amount), rate) : null;
 
   const onSave = async () => {
     const rec = saveRecord({ cat, note, sub: showSub ? sub : null, subStart: subStart(row), rate: pending ? rate : null });
     setError('');
     if (rec === 'bad-rate') { setRateBad(true); return; }
-    try { await save.mutateAsync({ id: row.id, rec }); toast(t('saved')); onClose(); } catch { setError(t('fail')); }
+    try { await save.mutateAsync({ id: row.id, rec }); toast(t('saved')); onClose(); } catch (e) { if (!isReviewedLock(e)) setError(t('fail')); }
   };
   const onDelete = async () => {
     setError('');
@@ -97,8 +102,12 @@ function Body({ row, lang, onClose, pickSub }: { row: TxRow; lang: Lang; onClose
       const gone: Deleted = await del.mutateAsync(row.id);
       onClose();
       toast(t('deleted', { a: money(Number(row.amount), currency, lang) }), gone.rec ? { label: t('undo'), onClick: () => restore.mutate(gone, { onSuccess: () => toast(t('restored')), onError: () => toast(t('restore_fail')) }) } : undefined);
-    } catch { setError(t('fail_del')); }
+    } catch (e) { if (!isReviewedLock(e)) setError(t('fail_del')); }
   };
+  const setReviewed = (reviewed: boolean) => reviewMut.mutate({ id: row.id, reviewed }, {
+    onSuccess: () => { toast(t(reviewed ? 'marked' : 'unrev_done')); if (reviewed) onClose(); },
+    onError: (e) => { if (!isReviewedLock(e)) toast(t(reviewed ? 'mark_fail' : 'unrev_fail')); },
+  });
   const edit = () => openDialog(TX_DIALOG.form(row.id));
   const busy = save.isPending || del.isPending;
   const category = cats.find((c) => c.id === row.category_id);
@@ -106,8 +115,8 @@ function Body({ row, lang, onClose, pickSub }: { row: TxRow; lang: Lang; onClose
   return (
     <AppDialog
       open title={t('title')} closeLabel={t('close')} cancelLabel={t('cancel')} onClose={onClose}
-      lead={manual ? { label: t('delete'), onClick: () => void onDelete(), disabled: busy } : { label: t('edit'), onClick: edit, danger: false }}
-      primary={manual ? { label: t('edit'), onClick: edit } : { label: t('save'), onClick: () => void onSave(), disabled: busy }}
+      lead={manual ? { label: t('delete'), onClick: () => void onDelete(), disabled: busy || locked } : { label: t('edit'), onClick: edit, danger: false, disabled: locked }}
+      primary={manual ? { label: t('edit'), onClick: edit, disabled: locked } : { label: t('save'), onClick: () => void onSave(), disabled: busy || locked }}
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
@@ -117,30 +126,41 @@ function Body({ row, lang, onClose, pickSub }: { row: TxRow; lang: Lang; onClose
           </Typography>
           {row.account_id && <Typography color="text.secondary">{accountName(row.account_id, accounts, lang)}</Typography>}
           <div className="flex flex-wrap gap-2">
+            {locked && <Chip tone="success" icon={<AppIcon name="check" />} label={t('reviewed')} />}
             {manual && <Chip label={t('manual')} />}
             {row.edited && <Chip label={t('edited')} />}
             {manual && category && <CategoryChip name={name(category, lang)} icon={<AppIcon name={category.icon} />} />}
           </div>
+          {!locked && (
+            <div className="flex flex-col items-start gap-1">
+              <Button variant="outlined" startIcon={<AppIcon name="check" />} disabled={dirty || reviewMut.isPending} sx={{ minHeight: 44 }} onClick={() => setReviewed(true)}>{t('mark')}</Button>
+              {dirty && <Typography variant="body2" color="text.secondary">{t('dirty')}</Typography>}
+            </div>
+          )}
         </div>
 
+        {locked && (
+          <Notice kind="info" title={t('lock_t')} body={t('lock_b')}
+            actions={<Button variant="outlined" disabled={reviewMut.isPending} sx={{ minHeight: 44 }} onClick={() => setReviewed(false)}>{t('unrev')}</Button>} />
+        )}
         {error && <Notice kind="err" body={error} />}
         {pickedApp && <Notice kind="info" body={t('sub_picked', { app: pickedApp.name })} />}
 
         {!manual && (
           <>
-            <Combobox {...common} label={t('cat')} value={cat} onChange={(v) => setCat(v ?? '')} options={catOptions} searchMin={0} />
-            <Field id="tx-note" label={t('note')} control={(p) => <TextField {...p} multiline minRows={2} value={note} onChange={(e) => setNote(e.target.value)} />} />
+            <Combobox {...common} disabled={locked} label={t('cat')} value={cat} onChange={(v) => setCat(v ?? '')} options={catOptions} searchMin={0} />
+            <Field id="tx-note" label={t('note')} control={(p) => <TextField {...p} disabled={locked} multiline minRows={2} value={note} onChange={(e) => setNote(e.target.value)} />} />
           </>
         )}
 
         {showSub && (
           <div className="flex flex-col gap-2">
-            <Combobox {...common} label={t('sub')} value={sub} onChange={(v) => { setSub(v ?? ''); setClaudeNote(false); }} options={subOptions} searchMin={0} />
+            <Combobox {...common} disabled={locked} label={t('sub')} value={sub} onChange={(v) => { setSub(v ?? ''); setClaudeNote(false); }} options={subOptions} searchMin={0} />
             <Typography variant="body2" color="text.secondary">{t('sub_help')}</Typography>
             {claudeNote && <Notice kind="info" body={t('sub_claude')} />}
             {mine.length === 0 && row.merchant_id && (
               <>
-                <Button variant="outlined" startIcon={<AppIcon name="plus" />} aria-describedby="tx-sub-new-h" sx={{ minHeight: 44, alignSelf: 'flex-start' }}
+                <Button variant="outlined" disabled={locked} startIcon={<AppIcon name="plus" />} aria-describedby="tx-sub-new-h" sx={{ minHeight: 44, alignSelf: 'flex-start' }}
                   onClick={() => openDialog(`${SUB_LINK_PREFIX}${row.id}:${row.currency ?? 'EGP'}:${row.merchant_id}`)}>
                   {links.length > 0 ? t('sub_link') : t('sub_new', { m: merchantName(merchants, row.merchant_id) })}
                 </Button>
@@ -162,19 +182,19 @@ function Body({ row, lang, onClose, pickSub }: { row: TxRow; lang: Lang; onClose
           <div className="flex flex-col gap-2">
             <Typography color="text.secondary">{t('pending_h')}</Typography>
             <Field id="tx-rate" label={t('rate_in')} error={rateBad ? t('e_rate') : undefined}
-              control={(p) => <TextField {...p} value={rate} placeholder="0.00" autoComplete="off" slotProps={{ htmlInput: { inputMode: 'decimal', dir: 'ltr' } }}
+              control={(p) => <TextField {...p} disabled={locked} value={rate} placeholder="0.00" autoComplete="off" slotProps={{ htmlInput: { inputMode: 'decimal', dir: 'ltr' } }}
                 onChange={(e) => { setRate(e.target.value); setRateBad(false); }} />} />
             <Typography variant="body2" color="text.secondary" aria-live="polite">{preview === null ? '' : t('preview', { a: money(preview, 'EGP', lang) })}</Typography>
           </div>
         )}
 
-        <TxDetailTags row={row} lang={lang} />
+        <TxDetailTags row={row} lang={lang} disabled={locked} />
 
         {worthOn && SPEND_KINDS.some((k) => k === row.kind) && (
           <section className="flex flex-col gap-2">
             <Typography variant="h3" component="h3">{t('worth')}</Typography>
-            <RatingToggle value={row.worth_it} label={t('worth')} yesLabel={t('worth_yes')} noLabel={t('worth_no')}
-              onChange={(v) => worth.mutate({ id: row.id, value: v }, { onSuccess: () => setWorthStatus(t('worth_saved')), onError: () => setWorthStatus(t('worth_fail')) })} />
+            <RatingToggle disabled={locked} value={row.worth_it} label={t('worth')} yesLabel={t('worth_yes')} noLabel={t('worth_no')}
+              onChange={(v) => worth.mutate({ id: row.id, value: v }, { onSuccess: () => setWorthStatus(t('worth_saved')), onError: (e) => setWorthStatus(isReviewedLock(e) ? '' : t('worth_fail')) })} />
             <Typography variant="body2" color="text.secondary">{t('worth_help')}</Typography>
             <div role="status" aria-live="polite" className="sr-only">{worthStatus}</div>
           </section>

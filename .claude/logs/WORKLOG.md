@@ -3306,3 +3306,73 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: walk dialog hidden while skipping, ConfirmDialog mounted conditionally, component test
 - Result: typecheck, lint, tests green
 - Next: verify
+
+## 2026-12-07 14:24 — main — manual tx detail load fix
+- Did: parseDetailId keeps colon in manual:<uuid> ids; test added.
+- Result: unit tests pass (6 pre-existing unrelated failures: CSP, IconPicker).
+- Next: none.
+
+## 2026-12-07 16:26 — planner — reviewed flag on transactions
+- Did: planned tasks 441-448 (migration 034 lock, design, web service, transactions UI, review UI, tests, review, verify).
+- Result: task files in .claude/tasks/441..448; design 442 needs owner approval before 443.
+- Next: run 441 (opus) and 442 (sonnet) in parallel.
+
+## 2026-12-07 16:29 — designer — 442 design reviewed flag
+- Did: DESIGN.md + clickable prototype in docs/design/reviewed-flag/
+- Result: awaiting owner approval
+- Next: owner approves or asks changes, then 443-445
+
+## 2026-12-07 16:30 — manager — 442
+- Did: owner approved reviewed-flag design (section at top).
+- Result: 442 done.
+- Next: apply 441, then 443.
+
+## 2026-12-07 16:34 — executor — 441 migration 034 reviewed flag
+- Did: wrote supabase/migrations/034_transaction_reviewed.sql (reviewed column, backfill, lock triggers, ingest/relink skip, v_transactions.reviewed), rls_check I3 section, ARCHITECTURE lines.
+- Result: python tests pass; SQL not run (no MCP/local Postgres). Not applied.
+- Next: main session compares live bodies, applies 034, runs rls_check.sql + views_check.sql, records backfill count.
+
+## 2026-12-07 16:38 — manager — 441
+- Did: applied 034 live; ran rls_check I3 alone.
+- Result: 5141 reviewed / 3 not; I3 32/32 PASS. Full rls/views check not run (size).
+- Next: 443.
+
+## 2026-12-07 16:40 — executor — 443 web reviewed service
+- Did: reviewed type, setReviewed, fetchUnreviewed, hooks, lock-error helper + global toast, disabled option on shared components
+- Result: typecheck/lint/test green (1561)
+- Next: 444, 445 (skip generic toast when isReviewedLock)
+
+## 2026-12-07 16:42 — executor — 444 transactions reviewed lock
+- Did: detail dialog mark/unmark + locked controls, list Reviewed chip, EN/AR strings, tests
+- Result: typecheck, lint ok; tests pass except 445 files in progress
+- Next: 445, 446
+
+## 2026-12-07 16:43 — executor — 445 review unreviewed section
+- Did: UnreviewedSection at top of Review, strings, allClear includes it
+- Result: typecheck/lint/test green
+- Next: verify
+
+## 2026-12-07 16:46 — tester — 446 test reviewed flag
+- Did: web/e2e/reviewed-flag.spec.ts (10 Playwright tests)
+- Result: typecheck/lint/build ok, vitest 1571 pass, e2e 226 pass, mac-sync ok
+- Next: allClear unit gap, live-browser check
+
+## 2026-12-07 16:47 — reviewer — 447 review reviewed flag
+- Did: reviewed 034 lock (all grant/delete/tag/upsert/definer paths) and web 443-445; ran typecheck + vitest (1571 pass).
+- Result: changes needed. 1 major: hidden reviewed rows have no unmark/unhide path. 4 minor.
+- Next: 444 executor fixes hidden-row path (or owner picks migration 035); then re-review.
+
+## 2026-12-07 16:56 — executor — 447 review fixes
+- Did: migration 035 (hidden rows never reviewed) + rls_check I3b, IconActionButton disabled, useReviewPage all-clear test, ARCHITECTURE 035 line.
+- Result: typecheck, lint, vitest, e2e green. 035 not applied.
+- Next: main session applies 035, runs rls_check.
+
+## 2026-12-07 16:56 — manager — 447 fixes
+- Did: applied 035 live; fixed I3b expect to error.
+- Result: constraint live, 23514 on hide+review.
+- Next: 448 verify.
+
+## 2026-12-07 16:59 — verifier — 448 verify reviewed flag
+- Did: ran typecheck, lint, build, test (1572), e2e (226), mac-sync unittest (41), mcp-server tests (58); checked 441-447 criteria with file and line evidence; 034/035 live results taken from main session.
+- Result: PASS. Full rls_check/views_check owner-run (I3 32/32 live). Minor: docs/ARCHITECTURE.md l.86-87 say "not applied yet".
+- Next: main session commits and pushes; owner runs full SQL checks and visual UI check.

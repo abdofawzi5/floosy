@@ -10,7 +10,7 @@ import { optLabel } from '../../services/textSearch';
 import { useToastStore } from '../../stores/toastStore';
 import { useUiStore } from '../../stores/uiStore';
 import { useCategories, useMerchants } from '../reference/hooks';
-import { useAssign, useReviewItems } from './hooks';
+import { useAssign, useReviewItems, useUnreviewed } from './hooks';
 import { useAmountSuggestions, useMissingGroups } from './missingHooks';
 
 export type RuleInput = { pattern: string; saved: boolean };
@@ -23,6 +23,7 @@ export function useReviewPage() {
   const categories = useCategories();
   const merchants = useMerchants();
   const assign = useAssign();
+  const unreviewed = useUnreviewed();
   const missingGroups = useMissingGroups();
   const amountSuggestions = useAmountSuggestions();
   const focusAt = useRef<number | null>(null);
@@ -90,7 +91,7 @@ export function useReviewPage() {
     ids, selected: live, pending: assign.isPending, clearSelection: () => setSelected(new Set()),
     // Charges of a merchant: its transactions, filtered by the merchant.
     openCharges: (id: string) => { location.hash = `#transactions?merchant=${encodeURIComponent(id)}`; },
-    allClear: !rows.length && missingGroups.data?.length === 0 && amountSuggestions.data?.length === 0,
+    allClear: !rows.length && missingGroups.data?.length === 0 && amountSuggestions.data?.length === 0 && unreviewed.data?.rows.length === 0,
     loading: items.isPending || categories.isPending || merchants.isPending,
     failed: items.isError || categories.isError || merchants.isError,
     retry: () => { void items.refetch(); void categories.refetch(); void merchants.refetch(); },

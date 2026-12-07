@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../services/queryKeys';
 import { invalidateKeys } from '../../services/queryClient';
-import { assignMerchants, fetchReviewItems } from '../../services/reviewData';
+import { assignMerchants, fetchReviewItems, fetchUnreviewed } from '../../services/reviewData';
+import { setReviewed } from '../../services/txDetailData';
 
 export const useReviewItems = () => useQuery({ queryKey: queryKeys.review.items(), queryFn: fetchReviewItems });
 
@@ -14,4 +15,14 @@ export function useAssign() {
     mutationFn: assignMerchants,
     onSuccess: () => invalidateKeys(client, ASSIGN_KEYS),
   });
+}
+
+export const useUnreviewed = () => useQuery({ queryKey: queryKeys.review.unreviewed(), queryFn: () => fetchUnreviewed() });
+
+// Marking changes that row's detail, the Transactions list (its chip) and the unreviewed card. Not the inbox, the missing cards or the badge.
+export const REVIEWED_KEYS = [queryKeys.transactions.all, queryKeys.review.unreviewed()] as const;
+
+export function useSetReviewed() {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: setReviewed, onSuccess: () => invalidateKeys(client, REVIEWED_KEYS) });
 }

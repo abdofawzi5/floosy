@@ -17,7 +17,7 @@ export const transactionStrings = defineStrings({
     month: 'Month', prev: 'Previous month', next: 'Next month',
     uncat: 'Uncategorised', k_charge: 'Card charge', k_refund: 'Refund', k_declined: 'Declined', k_atm: 'Cash withdrawal', k_xfer_out: 'Transfer out', k_xfer_in: 'Transfer in',
     k_salary: 'Salary', k_card_payment: 'Card payment', k_cash_expense: 'Cash expense', k_other: 'Transaction',
-    c_declined: 'Declined', c_rate_pending: 'Rate pending', c_hidden: 'Hidden', c_not_exp: 'Not an expense', c_manual: 'Manual',
+    c_declined: 'Declined', c_rate_pending: 'Rate pending', c_hidden: 'Hidden', c_not_exp: 'Not an expense', c_manual: 'Manual', c_reviewed: 'Reviewed',
   },
   ar: {
     title: 'المعاملات', latest: 'آخر رسالة من البنك: {d}', add: 'إضافة معاملة', filters: 'المرشحات', done: 'تم', close: 'إغلاق',
@@ -35,7 +35,7 @@ export const transactionStrings = defineStrings({
     month: 'الشهر', prev: 'الشهر السابق', next: 'الشهر التالي',
     uncat: 'بدون تصنيف', k_charge: 'عملية بالبطاقة', k_refund: 'استرداد', k_declined: 'مرفوضة', k_atm: 'سحب نقدي', k_xfer_out: 'تحويل صادر', k_xfer_in: 'تحويل وارد',
     k_salary: 'راتب', k_card_payment: 'سداد بطاقة', k_cash_expense: 'مصروف نقدي', k_other: 'معاملة',
-    c_declined: 'مرفوضة', c_rate_pending: 'السعر قيد الانتظار', c_hidden: 'مخفية', c_not_exp: 'ليست مصروفًا', c_manual: 'يدوي',
+    c_declined: 'مرفوضة', c_rate_pending: 'السعر قيد الانتظار', c_hidden: 'مخفية', c_not_exp: 'ليست مصروفًا', c_manual: 'يدوي', c_reviewed: 'مراجعة',
   },
 });
 export type TransactionKey = keyof typeof transactionStrings.en;

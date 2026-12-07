@@ -7,7 +7,7 @@ const row = (occurred_at: string, spend_amount: number | null, o: Partial<Transa
   occurred_at, spend_amount, category_id: 'food', tag_ids: [], merchant_id: null,
   account_id: null, amount: null, amount_egp: null, bank: null, bank_values: null, category_override: null, currency: null, description: null,
   edited: null, fx_rate: null, fx_source: null, id: null, inherited_tag_ids: null, is_spend: null, kind: null, month: null, note: null,
-  rate_pending: null, sms_id: null, source: null, subscription_link_id: null, subscription_link_source: null, worth_it: null, ...o,
+  rate_pending: null, reviewed: null, sms_id: null, source: null, subscription_link_id: null, subscription_link_source: null, worth_it: null, ...o,
 });
 const range = { from: '2026-11-01', to: '2026-11-30' };
 const amounts = (rows: Transaction[]) => rows.map(r => r.spend_amount);

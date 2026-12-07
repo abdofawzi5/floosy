@@ -13,7 +13,7 @@ export type RowContext = {
   text: (key: TransactionKey) => string;
 };
 export type RowView = {
-  item: TxItem; title: string; meta: string; label: string; amount: RowAmount; chip: RowChip | null;
+  item: TxItem; title: string; meta: string; label: string; amount: RowAmount; chip: RowChip | null; reviewed: boolean;
   /** A category tile (icon on colour) for spending rows, a plain kind icon otherwise. */
   icon: string; color?: string;
 };
@@ -36,9 +36,10 @@ export function rowView(x: TxItem, c: RowContext): RowView {
   const meta = [first, accountName(x.account_id, c.accounts, c.lang)].filter(Boolean).join(' · ');
   const amount = amountOf(x, spend);
   const chip = chipOf(x, spend);
+  const reviewed = x.reviewed === true;
   return {
-    item: x, title, meta, amount, chip,
-    label: rowLabel(title, amount, meta, chip ? c.text(CHIP_KEY[chip]) : undefined, c.lang),
+    item: x, title, meta, amount, chip, reviewed,
+    label: rowLabel(title, amount, meta, [chip && c.text(CHIP_KEY[chip]), reviewed && c.text('c_reviewed')].filter(Boolean).join(', ') || undefined, c.lang),
     icon: spend ? (cat?.icon ?? 'tag') : kindIcon(x.kind),
     color: spend ? palVar(cat?.color, cat?.color_hex) : undefined,
   };

@@ -3,6 +3,8 @@ import { defineStrings } from './useT';
 /** Review page. Counted nouns have one key per plural form (see pluralForm in merchantsCalc). */
 export const reviewStrings = defineStrings({
   en: {
+    un_t: 'Unreviewed transactions', un_sub: 'Check each one, then mark it reviewed. A reviewed transaction is locked.', mark_x: 'Mark {n} reviewed',
+    marked: 'Marked reviewed. To undo, open it in Transactions.', mark_fail: 'Could not mark it reviewed. Try again.', more: 'Show {n} more', un_shown: 'Showing {a} of {n}, newest first.',
     title: 'Review', sub: 'Sort each merchant once. Its past and future charges follow.', list: 'To sort', loading: 'Loading review',
     empty: 'Nothing is missing', empty_b: 'Every merchant in your recent messages has a category.',
     err: 'Couldn’t load review', err_b: 'Your data is safe. Check your connection and try again.', retry: 'Retry',
@@ -55,6 +57,8 @@ export const reviewStrings = defineStrings({
     fq: 'What are these charges?', fq_h: '{n} charges of {a}, not {app}. Pick one answer.', a_new: 'It\'s a new subscription', a_norm: 'Just a normal transaction', a_lbl: 'Answer', cont: 'Continue', cancel: 'Cancel', pick: 'Pick one answer.',
   },
   ar: {
+    un_t: 'عمليات غير مراجعة', un_sub: 'افحص كل عملية ثم علّمها كمراجعة. العملية المراجعة تصبح مقفلة.', mark_x: 'علّم {n} كمراجعة',
+    marked: 'تم التعليم كمراجعة. للتراجع افتحها من العمليات.', mark_fail: 'تعذّر التعليم كمراجعة. حاول مرة أخرى.', more: 'اعرض {n} أخرى', un_shown: 'يظهر {a} من {n}، الأحدث أولًا.',
     title: 'المراجعة', sub: 'رتّب كل تاجر مرة واحدة. تتبعه رسومه السابقة والمقبلة.', list: 'للترتيب', loading: 'جارٍ تحميل المراجعة',
     empty: 'لا شيء ناقص', empty_b: 'لكل تاجر في رسائلك الأخيرة تصنيف.',
     err: 'تعذّر تحميل المراجعة', err_b: 'بياناتك بأمان. تحقق من الاتصال وحاول مرة أخرى.', retry: 'إعادة المحاولة',

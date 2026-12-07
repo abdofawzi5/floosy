@@ -5,7 +5,7 @@ import { dayLabel, money, type Lang } from './format';
 
 /** One list row. v_transactions rows have hidden=false; hidden rows come from the table with the view-only fields empty. */
 export type TxItem = Pick<Transaction, 'source' | 'kind' | 'amount' | 'currency' | 'description' | 'merchant_id' | 'account_id'
-  | 'amount_egp' | 'is_spend' | 'category_id' | 'rate_pending' | 'spend_amount'> & { id: string; occurred_at: string; hidden: boolean };
+  | 'amount_egp' | 'is_spend' | 'category_id' | 'rate_pending' | 'spend_amount'> & Partial<Pick<Transaction, 'reviewed'>> & { id: string; occurred_at: string; hidden: boolean };
 
 export type RowChip = 'declined' | 'rate_pending' | 'hidden' | 'not_exp' | 'manual';
 export type RowAmount = { amount: number; currency: string; sign: boolean; muted: boolean; struck: boolean };

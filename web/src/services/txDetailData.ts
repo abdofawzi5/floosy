@@ -67,3 +67,8 @@ export async function restoreTransaction({ rec, tagIds }: Deleted): Promise<void
   if (!id) throw new Error('No row changed.');
   if (tagIds.length) await db.from('transaction_tags').insert(tagIds.map((tag_id) => ({ transaction_id: id, tag_id })));
 }
+
+/** Marks one row reviewed or not. The id is used as given: manual ids are `manual:<uuid>`. */
+export async function setReviewed({ id, reviewed }: { id: string; reviewed: boolean }): Promise<void> {
+  changed(unwrap(await db.from('transactions').update({ reviewed }).eq('id', id).select('id')));
+}

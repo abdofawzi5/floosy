@@ -7,7 +7,7 @@ import type { TxItem } from './transactionRow';
 export const PAGE = 100;
 const SUM_PAGE = 1000;
 const MOVING = ['atm', 'xfer_in', 'xfer_out', 'card_payment'];
-const COLS = 'id, source, kind, occurred_at, amount, amount_egp, currency, description, merchant_id, account_id, category_id, is_spend, rate_pending, spend_amount';
+const COLS = 'id, source, kind, occurred_at, amount, amount_egp, currency, description, merchant_id, account_id, category_id, is_spend, rate_pending, spend_amount, reviewed';
 // Hidden rows are not in v_transactions: they are read from the table, all months, other filters off.
 const HIDDEN_COLS = 'id, source, kind, occurred_at, amount, currency, description, merchant_id, account_id';
 
@@ -41,7 +41,7 @@ export async function fetchTransactionsPage(f: TxFilters, from: number): Promise
   if (f.show === 'hidden') {
     const res = await db.from('transactions').select(HIDDEN_COLS, { count: 'exact' }).eq('hidden', true)
       .order('occurred_at', { ascending: false }).order('id', { ascending: false }).range(from, from + PAGE - 1);
-    const rows = unwrapList(res).map((r): TxItem => ({ ...r, hidden: true, amount_egp: null, is_spend: null, category_id: null, rate_pending: null, spend_amount: null }));
+    const rows = unwrapList(res).map((r): TxItem => ({ ...r, hidden: true, amount_egp: null, is_spend: null, category_id: null, rate_pending: null, spend_amount: null, reviewed: null }));
     return { rows, total: res.count ?? rows.length, from };
   }
   const res = await filtered(f, true).order('occurred_at', { ascending: false }).order('id', { ascending: false }).range(from, from + PAGE - 1);

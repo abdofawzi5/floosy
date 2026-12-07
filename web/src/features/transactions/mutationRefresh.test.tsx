@@ -4,9 +4,10 @@ import type { ReactNode } from 'react';
 import { queryKeys } from '../../services/queryKeys';
 import { useSaveTransaction, useSetWorth, useToggleTag } from './detailHooks';
 import { useSaveTxForm } from './formHooks';
+import { useSetReviewed } from '../review/hooks';
 
 vi.mock('../../services/txDetailData', () => ({
-  updateTransaction: vi.fn(async () => {}), setWorthIt: vi.fn(async () => {}), setTransactionTag: vi.fn(async () => {}),
+  updateTransaction: vi.fn(async () => {}), setReviewed: vi.fn(async () => {}), setWorthIt: vi.fn(async () => {}), setTransactionTag: vi.fn(async () => {}),
   deleteTransaction: vi.fn(), restoreTransaction: vi.fn(), fetchTxDetail: vi.fn(), fetchTagContext: vi.fn(),
 }));
 vi.mock('../../services/txFormData', () => ({
@@ -25,6 +26,7 @@ const seeded: Record<string, QueryKey> = {
   categories: queryKeys.ref.categories(),
   tags: queryKeys.ref.tags(),
   settings: queryKeys.ref.settings(),
+  unreviewed: queryKeys.review.unreviewed(),
 };
 
 /** Runs one mutation against a client holding the seeded cards; returns which cards were marked stale. */
@@ -44,7 +46,7 @@ test('saving a transaction refreshes the list, overview, report and accounts car
   // Act
   const names = await stale(use, { id: 'tx-1', rec: { note: 'x' } });
   // Assert
-  expect(names).toEqual(['list', 'kpis', 'regret', 'report', 'accounts']);
+  expect(names).toEqual(['list', 'kpis', 'regret', 'report', 'accounts', 'unreviewed']);
 });
 
 test('saving a transaction leaves reference data and settings alone', async () => {
@@ -99,4 +101,13 @@ test('saving the form leaves the category and tag lists alone', async () => {
   const names = await stale(use, { id: null, insert: null, update: {}, have: new Set<string>(), want: new Set<string>() });
   // Assert
   expect(names.filter((n) => ['categories', 'tags'].includes(n))).toEqual([]);
+});
+
+test('marking reviewed refreshes only the list and the unreviewed card', async () => {
+  // Arrange
+  const use = () => useSetReviewed();
+  // Act
+  const names = await stale(use, { id: 'manual:tx-1', reviewed: true });
+  // Assert
+  expect(names).toEqual(['list', 'unreviewed']);
 });

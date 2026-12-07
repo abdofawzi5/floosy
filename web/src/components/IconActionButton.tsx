@@ -7,12 +7,13 @@ type Props = {
   /** The accessible name and tooltip, e.g. "Rename Acme". */
   label: string;
   onClick: () => void;
+  disabled?: boolean;
 };
 
 /** The one 44px icon action button: row pencils, receipt, merge, close. */
-export function IconActionButton({ icon, label, onClick }: Props) {
+export function IconActionButton({ icon, label, onClick, disabled }: Props) {
   return (
-    <IconButton aria-label={label} title={label} onClick={onClick} sx={{ width: 44, height: 44 }}>
+    <IconButton aria-label={label} title={label} onClick={onClick} disabled={disabled} sx={{ width: 44, height: 44 }}>
       <AppIcon name={icon} />
     </IconButton>
   );

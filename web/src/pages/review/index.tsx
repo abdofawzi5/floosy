@@ -13,6 +13,7 @@ import { StateLoading } from '../../components/StateLoading';
 import { AskCategoryDialog } from '../../features/review/AskCategoryDialog';
 import { BulkBar } from '../../features/review/BulkBar';
 import { MissingSection } from '../../features/review/MissingSection';
+import { UnreviewedSection } from '../../features/review/UnreviewedSection';
 import { ReviewRow } from '../../features/review/ReviewRow';
 import { useReviewPage } from '../../features/review/useReviewPage';
 import { useDocumentTitle } from '../../i18n/useDocumentTitle';
@@ -62,7 +63,7 @@ export default function ReviewPage() {
   if (p.loading) body = <StateLoading label={t('loading')} rows={3} />;
   else if (p.failed) body = <StateError title={t('err')} body={t('err_b')} retryLabel={t('retry')} onRetry={p.retry} />;
   else if (p.allClear) body = <StateEmpty icon={<AppIcon name="check" fontSize="large" />} title={t('empty')} body={t('empty_b')} />;
-  else body = <>{inbox}<MissingSection /></>;
+  else body = <><UnreviewedSection />{inbox}<MissingSection /></>;
 
   return (
     <>
