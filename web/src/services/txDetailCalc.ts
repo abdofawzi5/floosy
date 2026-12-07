@@ -89,6 +89,7 @@ export function groupRanges(rows: readonly (DayRange & { tag_id: string })[]): M
 
 /** The part of a `transaction-detail:` dialog id after the prefix: `<id>` or `<id>:<link id to pick>` (set when it returns from the subscription dialog). */
 export function parseDetailId(rest: string): { id: string; pickSub?: string } {
-  const [id = '', pickSub] = rest.split(':');
-  return pickSub ? { id, pickSub } : { id };
+  // Manual ids hold a colon (`manual:<uuid>`); link ids are numeric, so only a trailing `:<digits>` is a pick.
+  const m = /^(.+):(\d+)$/.exec(rest);
+  return m?.[1] && m[2] ? { id: m[1], pickSub: m[2] } : { id: rest };
 }

@@ -149,4 +149,11 @@ describe('txDetailCalc', () => {
     // Assert
     expect(p).toEqual({ id: 'tx-1', pickSub: '42' });
   });
+
+  it('parseDetailId keeps the colon in a manual transaction id', () => {
+    // Arrange / Act
+    const p = parseDetailId('manual:12f9bded-0000-4000-8000-000000000000');
+    // Assert
+    expect(p).toEqual({ id: 'manual:12f9bded-0000-4000-8000-000000000000' });
+  });
 });
