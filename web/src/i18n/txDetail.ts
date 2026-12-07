@@ -15,7 +15,8 @@ export const txDetailStrings = defineStrings({
     sugg: 'This purchase falls within “{n}” ({r}).', add: 'Add “{n}”', outside: 'Outside its dates ({r})',
     sub: 'Subscription', sub_auto: 'Automatic ({v})', sub_none: 'None', sub_not: 'Not a subscription',
     sub_help: 'Automatic links a charge to the only subscription of its merchant.', sub_claude: 'Set by Claude. Choose a subscription or Automatic to change it.',
-    sub_new: 'Create subscription for {m}', sub_new_h: 'Opens a form with the merchant and amount filled in.',
+    sub_link: 'Link to a subscription', sub_picked: '{app} selected. Save the transaction to keep it.',
+    sub_new: 'Create subscription for {m}', sub_link_h: 'Pick a saved app or add a new one.', sub_new_h: 'Opens a form with the merchant and amount filled in.',
   },
   ar: {
     title: 'المعاملة', cat: 'التصنيف', auto: 'تلقائي', cat_auto: 'تلقائي ({v})', note: 'ملاحظة (اختياري)', save: 'حفظ', cancel: 'إلغاء', close: 'إغلاق',
@@ -31,6 +32,7 @@ export const txDetailStrings = defineStrings({
     sugg: 'هذه المعاملة تقع ضمن «{n}» ({r}).', add: 'إضافة «{n}»', outside: 'خارج تواريخه ({r})',
     sub: 'الاشتراك', sub_auto: 'تلقائي ({v})', sub_none: 'لا شيء', sub_not: 'ليست اشتراكًا',
     sub_help: 'التلقائي يربط الدفعة بالاشتراك الوحيد لتاجرها.', sub_claude: 'حدّده Claude. اختر اشتراكًا أو تلقائي لتغييره.',
-    sub_new: 'إنشاء اشتراك لـ {m}', sub_new_h: 'يفتح نموذجًا بالتاجر والمبلغ معبّأين.',
+    sub_link: 'ربط باشتراك', sub_picked: 'تم اختيار {app}. احفظ المعاملة للإبقاء عليه.',
+    sub_new: 'إنشاء اشتراك لـ {m}', sub_link_h: 'اختر تطبيقًا محفوظًا أو أضف تطبيقًا جديدًا.', sub_new_h: 'يفتح نموذجًا بالتاجر والمبلغ معبّأين.',
   },
 });

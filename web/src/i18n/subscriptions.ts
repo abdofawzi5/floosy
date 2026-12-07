@@ -55,6 +55,9 @@ export const subscriptionsStrings = defineStrings({
     mr_title: 'Rename {n}', mr_done: 'Saved',
     ns_x: 'Not a subscription: {n}', ns_done: '{n} is no longer a subscription', ns_fail: 'Couldn’t save. Nothing was changed. Try again.',
     lk_no_match: 'No match', lk_clear: 'Clear', lk_open: 'Open list', lk_close_list: 'Close list',
+    lk_app: 'App', lk_app_ph: 'Choose an app or add a new one', lk_app_h: 'Pick an app you already track, or add a new subscription.', lk_new_row: '+ New subscription',
+    lk_excl: '{cur} is not offered: these charges are not {cur}.', lk_empty: 'You have no saved apps yet, so this goes straight to the add form.',
+    lk_form_open: 'New subscription form opened. Fill the fields below.', lk_use_app: 'Use {app}', lk_cons_txn: 'Selects {app} for this transaction only. Press Save in the transaction to keep it.',
   },
   ar: {
     title: 'الاشتراكات', latest: 'آخر رسالة من البنك: {d}', add: 'إضافة اشتراك',
@@ -110,6 +113,9 @@ export const subscriptionsStrings = defineStrings({
     mr_title: 'إعادة تسمية {n}', mr_done: 'تم الحفظ',
     ns_x: 'ليس اشتراكًا: {n}', ns_done: 'لم يعد {n} اشتراكًا', ns_fail: 'تعذّر الحفظ. لم يتغير شيء. حاول مرة أخرى.',
     lk_no_match: 'لا نتائج', lk_clear: 'مسح', lk_open: 'فتح القائمة', lk_close_list: 'إغلاق القائمة',
+    lk_app: 'التطبيق', lk_app_ph: 'اختر تطبيقًا أو أضف اشتراكًا جديدًا', lk_app_h: 'اختر تطبيقًا تتابعه بالفعل، أو أضف اشتراكًا جديدًا.', lk_new_row: '+ اشتراك جديد',
+    lk_excl: '{cur} غير معروض: هذه الخصومات ليست {cur}.', lk_empty: 'ليس لديك تطبيقات محفوظة بعد، لذلك ننتقل مباشرة إلى نموذج الإضافة.',
+    lk_form_open: 'فُتح نموذج الاشتراك الجديد. املأ الحقول أدناه.', lk_use_app: 'استخدم {app}', lk_cons_txn: 'يختار {app} لهذه المعاملة فقط. اضغط «حفظ» في المعاملة للإبقاء عليه.',
   },
 });
 

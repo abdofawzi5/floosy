@@ -308,4 +308,15 @@ describe('Combobox', () => {
       expect(found).toBeNull();
     });
   });
+
+  it('keeps a pinned option when the search text matches nothing else', () => {
+    // Arrange
+    renderThemed(single({ options: [...many, { value: 'new', label: '+ New', pinned: true }], value: null }));
+    const input = screen.getByRole('combobox', { name: 'Pick one' });
+    open(input);
+    // Act
+    fireEvent.change(input, { target: { value: 'zzz' } });
+    // Assert
+    expect(screen.getByRole('option', { name: '+ New' })).toBeInTheDocument();
+  });
 });

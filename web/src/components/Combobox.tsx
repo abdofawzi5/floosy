@@ -21,6 +21,8 @@ export type ComboOption = Pick<Option, 'value' | 'label' | 'disabled'> & {
   chip?: string;
   /** Text of the chip shown on a disabled option. */
   unavailText?: string;
+  /** Drawn last after a divider in primary colour, and never hidden by the search text (e.g. "+ New"). */
+  pinned?: boolean;
 };
 
 const hasAvatar = (o: ComboOption) => o.logo !== undefined || o.icon != null || o.color != null;
@@ -44,10 +46,14 @@ type Single = Common & { multiple?: false; value: string | null; onChange: (valu
 type Multi = Common & { multiple: true; value: string[]; onChange: (value: string[]) => void };
 export type ComboboxProps = Single | Multi;
 
-const filter = (opts: ComboOption[], { inputValue }: { inputValue: string }) => filterOptions(opts, inputValue);
+const filter = (opts: ComboOption[], { inputValue }: { inputValue: string }) =>
+  [...filterOptions(opts.filter((o) => !o.pinned), inputValue), ...opts.filter((o) => o.pinned)];
 
 export function Combobox(props: ComboboxProps) {
-  const { label, options, placeholder, searchMin = 7, chip = false, noOptionsText, clearText, openText, closeText } = props;
+  const { label, options: given, placeholder, searchMin = 7, chip = false, noOptionsText, clearText, openText, closeText } = props;
+  // Pinned options go last; they do not count towards the search threshold.
+  const options = [...given.filter((o) => !o.pinned), ...given.filter((o) => o.pinned)];
+  const plain = given.filter((o) => !o.pinned).length;
   const text = (o: ComboOption) => o.label ?? '';
   const common = {
     options, filterOptions: filter, getOptionLabel: text, getOptionDisabled: (o: ComboOption) => Boolean(o.disabled),
@@ -56,7 +62,8 @@ export function Combobox(props: ComboboxProps) {
     renderOption: (p: React.HTMLAttributes<HTMLLIElement> & { key: Key }, o: ComboOption) => {
       const { key, ...rest } = p;
       return (
-        <Box component="li" key={key} {...rest} className={`${rest.className ?? ''} gap-2`}>
+        <Box component="li" key={key} {...rest} className={`${rest.className ?? ''} gap-2`}
+          sx={o.pinned ? { color: 'primary.main', borderTop: 1, borderColor: 'divider' } : undefined}>
           {lead(o)}
           <span className="flex-1">{text(o)}</span>
           {o.sub && <Box component="span" sx={{ color: 'text.secondary' }}>{o.sub}</Box>}
@@ -73,7 +80,7 @@ export function Combobox(props: ComboboxProps) {
       placeholder={placeholder}
       slotProps={{
         ...params.slotProps,
-        htmlInput: { ...params.slotProps?.htmlInput, 'aria-label': label, readOnly: options.length <= searchMin },
+        htmlInput: { ...params.slotProps?.htmlInput, 'aria-label': label, readOnly: plain <= searchMin },
         input: { ...params.slotProps?.input, startAdornment: lead ? <InputAdornment position="start">{lead}</InputAdornment> : undefined },
       }}
     />
@@ -89,7 +96,7 @@ export function Combobox(props: ComboboxProps) {
         value={value}
         onChange={(_, next) => props.onChange(next)}
         renderInput={(params) => <TextField {...params} label={chip ? undefined : label} placeholder={value.length ? undefined : placeholder}
-          slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'aria-label': label, readOnly: options.length <= searchMin } }} />}
+          slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'aria-label': label, readOnly: plain <= searchMin } }} />}
       />
     );
   }

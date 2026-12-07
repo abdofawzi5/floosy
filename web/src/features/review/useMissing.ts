@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { reviewStrings } from '../../i18n/review';
 import { useT } from '../../i18n/useT';
 import { cairoMonth, money, monthLabel } from '../../services/format';
+import { fetchAutoChargeIds } from '../../services/reviewFixData';
+import { merchantName } from '../../services/referenceHelpers';
 import { askView, checkDomain, checkRate, counted, itemRows, type AskView, type Ctx } from '../../services/reviewMissingView';
 import type { ReviewGroup } from '../../services/reviewMissingData';
 import type { AmountSuggestion } from '../../services/subAmountSuggestCalc';
@@ -9,10 +11,13 @@ import { useToastStore } from '../../stores/toastStore';
 import { useUiStore } from '../../stores/uiStore';
 import { useMerchants } from '../reference/hooks';
 import { useSubDialogs } from '../subscriptions/dialogs';
+import { iso, type PickProps } from '../subscriptions/SubLinkDialog';
 import { useAmountSuggestions, useMissingGroups, usePatchLink, useRelink, useSaveUsdRate } from './missingHooks';
 
 /** "Ask one by one" over a snapshot of a group, taken when the walk started so the questions do not shift while items leave. */
 type Walk = { group: ReviewGroup; k: number };
+/** The charges an existing app takes over when picked (D: the merchant's automatic, unlinked ones; H: the suggestion's). */
+type Takeover = { ids: string[]; merchant: string; from?: string };
 
 /** Everything the "what's missing" cards need: both queries, the one-by-one walk, the "Not this" question, the link and charges dialogs. */
 export function useMissing() {
@@ -28,6 +33,7 @@ export function useMissing() {
   const [walk, setWalk] = useState<Walk | null>(null);
   const [notThis, setNotThis] = useState<AmountSuggestion | null>(null);
   const [creating, setCreating] = useState<AmountSuggestion | null>(null);
+  const [dTake, setDTake] = useState<Takeover | null>(null);
   const refocus = useRef<(() => void) | null>(null);
   const toast = useToastStore.getState().show;
   const ctx: Ctx = { t, lang, merchants };
@@ -60,8 +66,11 @@ export function useMissing() {
         }
         case 'D': {
           const row = g.items[w.k]?.row;
+          if (!row) return '';
+          const mid = row.merchant_id ?? row.id;
+          setDTake({ ids: await fetchAutoChargeIds(mid), merchant: merchantName(merchants, mid) });
           setWalk(null); // "Yes" hands over to the link dialog; the walk stops there
-          if (row) dialogs.api.open({ kind: 'link', rowId: row.id });
+          dialogs.api.open({ kind: 'link', rowId: row.id });
           return '';
         }
         case 'E': {
@@ -127,18 +136,37 @@ export function useMissing() {
     setNotThis(null);
     return '';
   };
-  // The new subscription is saved: link the charges to it.
-  const created = async (linkId: number, name: string) => {
-    const s = creating;
+  const takeover: Takeover | null = creating ? { ids: creating.txIds, merchant: merchantName(merchants, creating.link.merchant_id), from: creating.link.name } : dTake;
+  // The new subscription is saved (or an existing app picked): link the charges to it.
+  const finish = async (linkId: number, name: string, text: 't_new' | 't_confirm', failText: 't_half' | 'fail') => {
+    const ids = takeover?.ids;
     dialogs.close();
     setCreating(null);
-    if (!s) return;
+    setDTake(null);
+    if (!ids) return;
     try {
-      const n = await relink.mutateAsync({ ids: s.txIds, linkId });
-      toast(n === 0 ? t('relink_none') : counted(ctx, 't_new', s.count, { app: name }));
+      const n = await relink.mutateAsync({ ids, linkId });
+      toast(n === 0 ? t('relink_none') : counted(ctx, text, ids.length, { app: name }));
     } catch {
-      toast(t('t_half'));
+      toast(t(failText));
     }
+  };
+  /** The link dialog was dismissed without a pick: forget the takeover so it cannot leak into the next dialog. */
+  const closeLink = () => {
+    dialogs.close();
+    setCreating(null);
+    setDTake(null);
+  };
+  const created = (linkId: number, name: string) => finish(linkId, name, 't_new', 't_half');
+  const picked = (linkId: number, name: string) => finish(linkId, name, 't_confirm', 'fail');
+  /** What the link dialog needs to offer the saved apps: where picking goes, who to leave out, and what it will do. */
+  const pick: PickProps | undefined = !takeover ? undefined : {
+    onPick: (id, name) => void picked(id, name), excludeLinkId: creating?.link.id,
+    pickText: {
+      title: creating ? t('pk_title') : undefined, warn: true, disabled: takeover.ids.length === 0,
+      primary: (app) => counted(ctx, 'pk_p', takeover.ids.length, { app }),
+      notice: (app) => counted(ctx, creating ? 'pk_h' : 'pk_d', takeover.ids.length, { app, m: iso(takeover.merchant), cur: iso(takeover.from ?? '') }),
+    },
   };
 
   /** "3 charges of EGP 99.00, Jan 2026 to Mar 2026". */
@@ -149,7 +177,7 @@ export function useMissing() {
     rows: (g: ReviewGroup) => itemRows(g, ctx),
     startWalk: (group: ReviewGroup, k: number) => setWalk({ group, k }),
     closeWalk, save, skip, askView: (w: Walk): AskView => askView(w.group, w.k, ctx),
-    confirm, setNotThis, notThisView, answerNotThis, created, detail,
+    confirm, setNotThis, notThisView, answerNotThis, created, pick, detail, closeLink,
     openCharges: (rowId: string) => dialogs.api.open({ kind: 'charges', rowId }),
     openLinkCharges: (linkId: number) => dialogs.api.open({ kind: 'charges', linkId }),
   };

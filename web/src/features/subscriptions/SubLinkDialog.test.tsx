@@ -5,6 +5,7 @@ import { useToastStore } from '../../stores/toastStore';
 import type { SubscriptionLink } from '../../types/domain';
 import type { SubRow } from '../../services/subLinksCalc';
 import type { SubData } from './hooks';
+import { fetchLinks } from '../../services/subscriptionsData';
 import { SubLinkDialog } from './SubLinkDialog';
 
 const mocks = vi.hoisted(() => ({ createLink: vi.fn(), updateLink: vi.fn(), deleteLink: vi.fn() }));
@@ -233,5 +234,72 @@ describe('SubLinkDialog Find app', () => {
     press('Find app');
     // Assert
     expect(await screen.findByText('Type the app name first, then press Find app.')).toBeInTheDocument();
+  });
+});
+
+describe('SubLinkDialog existing-app picker', () => {
+  const openPicker = (links: SubscriptionLink[]) => {
+    vi.mocked(fetchLinks).mockResolvedValue(links);
+    const onSaved = vi.fn();
+    render(<SubLinkDialog row={null} data={null} onClose={vi.fn()} onSaved={onSaved} />, { wrapper: wrap });
+    return onSaved;
+  };
+  const choose = async (name: string | RegExp) => {
+    const input = await screen.findByRole('combobox', { name: 'App' });
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('option', { name }));
+  };
+
+  test('picking a saved app reports it without writing a link', async () => {
+    // Arrange
+    const onSaved = openPicker([link]);
+    await choose(/Acme Video/);
+    // Act
+    press('Use ⁨Acme Video⁩');
+    // Assert
+    expect(onSaved.mock.calls).toEqual([[7, 'Acme Video']]);
+  });
+
+  test('+ New subscription shows the add form', async () => {
+    // Arrange
+    openPicker([link]);
+    // Act
+    await choose('+ New subscription');
+    // Assert
+    expect(screen.getByLabelText('Name')).toBeInTheDocument();
+  });
+
+  test('the excluded app is not offered', async () => {
+    // Arrange
+    vi.mocked(fetchLinks).mockResolvedValue([link]);
+    render(<SubLinkDialog row={null} data={null} onClose={vi.fn()} onSaved={vi.fn()} excludeLinkId={7} />, { wrapper: wrap });
+    // Act
+    const note = await screen.findByText('⁨Acme Video⁩ is not offered: these charges are not ⁨Acme Video⁩.');
+    // Assert
+    expect(note).toBeInTheDocument();
+  });
+
+  test('a detected charge shows the picker only when the caller gives onPick, and picking goes to onPick', async () => {
+    // Arrange
+    vi.mocked(fetchLinks).mockResolvedValue([link]);
+    const onPick = vi.fn(), onSaved = vi.fn();
+    const detectedRow: SubRow = { ...row, link: null };
+    render(<SubLinkDialog row={detectedRow} data={data} onClose={vi.fn()} onPick={onPick} onSaved={onSaved} />, { wrapper: wrap });
+    await choose(/Acme Video/);
+    // Act
+    press('Use ⁨Acme Video⁩');
+    // Assert
+    expect([onPick.mock.calls, onSaved.mock.calls]).toEqual([[[7, 'Acme Video']], []]);
+  });
+
+  test('a detected charge without onPick has no picker', async () => {
+    // Arrange
+    vi.mocked(fetchLinks).mockResolvedValue([link]);
+    render(<SubLinkDialog row={{ ...row, link: null }} data={data} onClose={vi.fn()} onSaved={vi.fn()} />, { wrapper: wrap });
+    // Act
+    await screen.findByLabelText('Name');
+    // Assert
+    expect(screen.queryByRole('combobox', { name: 'App' })).toBeNull();
   });
 });

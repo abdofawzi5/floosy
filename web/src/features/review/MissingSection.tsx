@@ -48,7 +48,7 @@ export function MissingSection() {
           onSave={(v) => m.answerNotThis(notThis, v)} onClose={() => m.setNotThis(null)}
         />
       )}
-      {dialogs.current && <SubDialogSlots current={dialogs.current} onClose={dialogs.close} onSaved={(id, name) => void m.created(id, name)} />}
+      {dialogs.current && <SubDialogSlots current={dialogs.current} onClose={m.closeLink} onSaved={(id, name) => void m.created(id, name)} pick={m.pick} />}
     </div>
   );
 }

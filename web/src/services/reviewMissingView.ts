@@ -11,7 +11,7 @@ import type { SubRow } from './subLinksCalc';
 
 export type Tr = (key: ReviewKey, vars?: Record<string, string | number>) => string;
 export type Ctx = { t: Tr; lang: Lang; merchants: readonly MerchantRef[] };
-type Plural = 'd' | 't_confirm' | 't_new' | 't_norm';
+type Plural = 'd' | 't_confirm' | 't_new' | 't_norm' | 'pk_p' | 'pk_d' | 'pk_h';
 
 /** A counted text: one key per plural form (`d_one`, `d_two`, ...). */
 export const counted = (c: Ctx, prefix: Plural, n: number, vars: Record<string, string | number> = {}): string => c.t(`${prefix}_${pluralForm(c.lang, n)}`, { n, ...vars });

@@ -3256,3 +3256,38 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: reviewed diff, migration 033 grants, filter consumers, Undo, dialog, i18n, tests
 - Result: Approved; 4 minor notes in task Result
 - Next: verifier
+
+## 2026-12-06 23:43 — designer — 434 design pick existing app
+- Did: DESIGN.md + clickable prototype in docs/design/pick-existing-app/ (picker rule per entry point, empty state, strings EN/AR, one new Combobox option `pinned`).
+- Result: awaiting owner approval; 4 open questions in DESIGN.md.
+- Next: owner approves, then 435 build.
+
+## 2026-12-07 12:31 — executor — 435 pick-existing-app dialog
+- Did: Combobox `pinned` option; SubLinkDialog picker (excludeLinkId, pickText), EN+AR strings, tests.
+- Result: typecheck, lint, test, build green.
+- Next: 436 wires entry points.
+
+## 2026-12-07 12:35 — executor — 436 wire pick-existing entry points
+- Did: onPick on SubLinkDialog; Review D reads merchant auto unlinked charge ids then relinks on pick; H excludes its app and relinks; transaction detail button rename + toast.
+- Result: typecheck, lint, test (1525), build green.
+- Next: verify in browser; tester for useMissing wiring.
+
+## 2026-12-07 12:47 — tester — 437 test pick existing app
+- Did: useMissing hook tests (19), e2e pick-existing spec (14) with fixtures
+- Result: vitest 1544 pass, e2e all pass, lint/typecheck clean; no production bugs
+- Next: review/verify
+
+## 2026-12-07 12:48 — reviewer — 438 review pick existing app
+- Did: reviewed 435-437 diff
+- Result: no critical; 2 should-fix (stale help text, toast outside modal), 5 nits; relink guard and no-schema confirmed
+- Next: executor fixes should-fix items
+
+## 2026-12-07 12:50 — executor — 438 review fixes
+- Did: fixed review findings 1-5 and 7 (6 skipped)
+- Result: typecheck, lint, vitest, pick-existing e2e green
+- Next: re-verify, then commit
+
+## 2026-12-07 12:52 — verifier — 439 verify pick an existing app
+- Did: checked 434-438 criteria with evidence; ran typecheck, lint, vitest, build, full Playwright e2e (no code edits).
+- Result: PASS. Vitest 132 files / 1548 tests pass; e2e 216 passed (pick-existing 14/14); typecheck, lint, build exit 0. Note: DESIGN.md header still says approval pending (stale, non-blocking). Commit and push left to main session.
+- Next: main session commits and pushes; fix DESIGN.md approval header in a doc follow-up.

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'">
+<title>Floosy: pick an existing app when linking (task 434)</title>
+<link rel="stylesheet" href="../../../web/tokens.css">
+<link rel="stylesheet" href="prototype.css">
+<script defer src="prototype.js"></script>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype controls (not part of the app)">
+  <b>Prototype</b>
+  <label>Entry point <select id="p-entry">
+    <option value="D">Review D: not linked to an app</option>
+    <option value="H">Review H: "It's a new subscription"</option>
+    <option value="T">Transaction detail: Create subscription</option>
+    <option value="E">Edit a link (no picker)</option>
+    <option value="R">Detected row, Link to an app (no picker)</option></select></label>
+  <label>Saved apps <select id="p-apps">
+    <option value="3">3 apps</option><option value="1">1 app</option>
+    <option value="9">9 apps (search shows)</option><option value="0">None (empty)</option></select></label>
+  <label>Language <select id="p-lang"><option value="en">English</option><option value="ar">العربية</option></select></label>
+  <label>Theme <select id="p-theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label>Width <select id="p-w"><option value="375">375 px</option><option value="1280">1280 px</option></select></label>
+  <button type="button" id="p-reset">Reset dialog</button>
+</div>
+<main id="stage"><p class="ctx" id="ctx"></p><div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="d-title"></div></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

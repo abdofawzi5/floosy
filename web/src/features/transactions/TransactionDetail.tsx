@@ -55,6 +55,7 @@ function Body({ row, lang, onClose, pickSub }: { row: TxRow; lang: Lang; onClose
   const pending = foreign && row.fx_rate == null;
   const showSub = !manual && SUB_KINDS.includes(row.kind ?? '');
   const links = useSubLinks(showSub).data ?? EMPTY;
+  const pickedApp = pickSub ? links.find((x) => String(x.id) === pickSub) : undefined;
   const [cat, setCat] = useState(row.category_override ?? '');
   const [note, setNote] = useState(row.note ?? '');
   const [sub, setSub] = useState(pickSub ?? subStart(row));
@@ -123,6 +124,7 @@ function Body({ row, lang, onClose, pickSub }: { row: TxRow; lang: Lang; onClose
         </div>
 
         {error && <Notice kind="err" body={error} />}
+        {pickedApp && <Notice kind="info" body={t('sub_picked', { app: pickedApp.name })} />}
 
         {!manual && (
           <>
@@ -140,9 +142,9 @@ function Body({ row, lang, onClose, pickSub }: { row: TxRow; lang: Lang; onClose
               <>
                 <Button variant="outlined" startIcon={<AppIcon name="plus" />} aria-describedby="tx-sub-new-h" sx={{ minHeight: 44, alignSelf: 'flex-start' }}
                   onClick={() => openDialog(`${SUB_LINK_PREFIX}${row.id}:${row.currency ?? 'EGP'}:${row.merchant_id}`)}>
-                  {t('sub_new', { m: merchantName(merchants, row.merchant_id) })}
+                  {links.length > 0 ? t('sub_link') : t('sub_new', { m: merchantName(merchants, row.merchant_id) })}
                 </Button>
-                <Typography id="tx-sub-new-h" variant="body2" color="text.secondary">{t('sub_new_h')}</Typography>
+                <Typography id="tx-sub-new-h" variant="body2" color="text.secondary">{links.length > 0 ? t('sub_link_h') : t('sub_new_h')}</Typography>
               </>
             )}
           </div>
@@ -198,6 +200,7 @@ export function TransactionDetail({ id, pickSub }: { id: string; pickSub?: strin
 
 /** Mounted once in the shell: opens when the UI store holds `transaction-detail:<id>`. */
 export function TransactionDetailHost() {
+  const t = useT(txDetailStrings);
   const dialog = useUiStore((s) => s.dialog);
   const open = useUiStore((s) => s.openDialog);
   if (dialog?.startsWith(SUB_LINK_PREFIX)) {
@@ -205,7 +208,8 @@ export function TransactionDetailHost() {
     const [txId = '', currency = 'EGP', ...rest] = dialog.slice(SUB_LINK_PREFIX.length).split(':');
     return (
       <SubDialogSlots current={{ kind: 'link', rowId: null, fromTxn: { merchantId: rest.join(':'), currency } }}
-        onClose={() => open(TX_DIALOG.detail(txId))} onSaved={(linkId) => open(`${TX_DIALOG.detail(txId)}:${linkId}`)} />
+        onClose={() => open(TX_DIALOG.detail(txId))} onSaved={(linkId) => open(`${TX_DIALOG.detail(txId)}:${linkId}`)}
+        pick={{ onPick: (linkId, app) => { open(`${TX_DIALOG.detail(txId)}:${linkId}`); toast(t('sub_picked', { app })); } }} />
     );
   }
   if (!dialog?.startsWith(DETAIL_PREFIX)) return null;

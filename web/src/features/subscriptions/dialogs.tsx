@@ -7,7 +7,7 @@ import { MerchantEditDialog } from '../merchants/MerchantEditDialog';
 import { useMerchantList } from '../merchants/hooks';
 import { useListCard } from './hooks';
 import { SubChargesDialog } from './SubChargesDialog';
-import { SubLinkDialog, type FromTxn } from './SubLinkDialog';
+import { SubLinkDialog, type FromTxn, type PickProps } from './SubLinkDialog';
 
 // What a row asks for. Only ids: the dialogs read their data through the hooks.
 export type SubDialog =
@@ -35,7 +35,7 @@ function MerchantSlot({ merchantId, onClose }: { merchantId: string; onClose: ()
 }
 
 /** The link, charges and merchant dialogs. One is open at a time; each is mounted only while open so its form starts fresh. */
-export function SubDialogSlots({ current, onClose, onSaved }: { current: SubDialog | null; onClose: () => void; onSaved?: (linkId: number, name: string) => void }): ReactNode {
+export function SubDialogSlots({ current, onClose, onSaved, pick }: { current: SubDialog | null; onClose: () => void; onSaved?: (linkId: number, name: string) => void; pick?: PickProps }): ReactNode {
   const card = useListCard();
   const data = card.status === 'ready' ? card.data : null;
   if (!current) return null;
@@ -43,11 +43,11 @@ export function SubDialogSlots({ current, onClose, onSaved }: { current: SubDial
   if (current.kind === 'link' && current.rowId === null) {
     // From a transaction: edit the merchant's detected subscription when there is one, else add with the merchant prefilled.
     const found = current.fromTxn && current.fromTxn.amount === undefined && data?.every.find((r) => !r.orphan && (r.merchant_id ?? r.id) === current.fromTxn?.merchantId);
-    return found ? <SubLinkDialog key={found.id} row={found} data={data} onClose={onClose} onSaved={onSaved} /> : <SubLinkDialog row={null} data={data} onClose={onClose} fromTxn={current.fromTxn} onSaved={onSaved} />;
+    return found ? <SubLinkDialog key={found.id} row={found} data={data} onClose={onClose} onSaved={onSaved} {...pick} /> : <SubLinkDialog row={null} data={data} onClose={onClose} fromTxn={current.fromTxn} onSaved={onSaved} {...pick} />;
   }
   const row = data?.every.find((r) => ('rowId' in current ? r.id === current.rowId : r.link?.id === current.linkId));
   if (!data || !row) return null;
   return current.kind === 'link'
-    ? <SubLinkDialog key={row.id} row={row} data={data} onClose={onClose} />
+    ? <SubLinkDialog key={row.id} row={row} data={data} onClose={onClose} {...pick} />
     : <SubChargesDialog key={row.id} row={row} data={data} name={rowName(row, data.ctx.merchants)} onClose={onClose} />;
 }
