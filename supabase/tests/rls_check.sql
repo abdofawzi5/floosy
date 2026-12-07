@@ -1308,7 +1308,8 @@ begin
   -- C. owner reads every table and view (test data guarantees rows in each)
   perform pg_temp.chk('owner is_owner() is true', 'authenticated', owner_id, 'select public.is_owner()::int', 'positive');
   foreach rel in array rels loop
-    perform pg_temp.chk('owner select ' || rel, 'authenticated', owner_id, format('select count(*) from public.%I', rel), 'positive');
+    -- v_review lists only merchants seen in the last month (025), so on live data it may be empty: +1 checks only that it reads.
+    perform pg_temp.chk('owner select ' || rel, 'authenticated', owner_id, format('select count(*) + %s from public.%I', (rel = 'v_review')::int, rel), 'positive');
   end loop;
 
   -- D. owner column-limited writes (003, adjusted where 004 changed the grants)
@@ -1327,8 +1328,8 @@ begin
     $q$with u as (update transactions set category_override = 'zz_test_b' where id = 'zztest-sms-2' returning 1) select count(*) from u$q$, 'positive');
   perform pg_temp.chk('owner update transactions.note', 'authenticated', owner_id,
     $q$with u as (update transactions set note = 'zztest note' where id = 'zztest-sms-2' returning 1) select count(*) from u$q$, 'positive');
-  perform pg_temp.chk('owner update transactions.merchant_id denied', 'authenticated', owner_id,
-    $q$with u as (update transactions set merchant_id = 'ZZTEST SHOP 2' where id = 'zztest-sms-1' returning 1) select count(*) from u$q$, 'denied');
+  perform pg_temp.chk('owner update SMS merchant_id rejected (026 guard)', 'authenticated', owner_id,
+    $q$with u as (update transactions set merchant_id = 'ZZTEST SHOP 2' where id = 'zztest-sms-1' returning 1) select count(*) from u$q$, 'raises');
   perform pg_temp.chk('owner update categories.name (expense) passes', 'authenticated', owner_id,
     $q$with u as (update categories set name = 'ZZTEST Category A2' where id = 'zz_test_a' returning 1) select count(*) from u$q$, 'positive');
   perform pg_temp.chk('owner insert merchants denied', 'authenticated', owner_id,
@@ -1347,9 +1348,9 @@ begin
   perform pg_temp.chk('owner insert manual with kind charge fails', 'authenticated', owner_id,
     $q$with i as (insert into transactions (source, bank, kind, currency, occurred_at, amount, description, category_override)
        values ('manual', 'cash', 'charge', 'EGP', '2000-01-18 10:00+00', 30, 'ZZTEST x', 'zz_test_a') returning 1) select count(*) from i$q$, 'error');
-  perform pg_temp.chk('owner insert manual in USD fails', 'authenticated', owner_id,
+  perform pg_temp.chk('owner insert manual in USD passes (011: any 3-letter currency)', 'authenticated', owner_id,
     $q$with i as (insert into transactions (source, bank, kind, currency, occurred_at, amount, description, category_override)
-       values ('manual', 'cash', 'cash_expense', 'USD', '2000-01-18 10:00+00', 30, 'ZZTEST x', 'zz_test_a') returning 1) select count(*) from i$q$, 'error');
+       values ('manual', 'cash', 'cash_expense', 'USD', '2000-01-18 10:00+00', 30, 'ZZTEST x', 'zz_test_a') returning 1) select count(*) from i$q$, 'positive');
   perform pg_temp.chk('owner insert manual with future Cairo date fails', 'authenticated', owner_id,
     $q$with i as (insert into transactions (source, bank, kind, currency, occurred_at, amount, description, category_override)
        values ('manual', 'cash', 'cash_expense', 'EGP', now() + interval '2 days', 30, 'ZZTEST x', 'zz_test_a') returning 1) select count(*) from i$q$, 'error');
@@ -1362,9 +1363,9 @@ begin
   perform pg_temp.chk('owner insert manual with account_id fails', 'authenticated', owner_id,
     $q$with i as (insert into transactions (source, bank, kind, currency, occurred_at, amount, description, category_override, account_id)
        values ('manual', 'cash', 'cash_expense', 'EGP', '2000-01-18 10:00+00', 30, 'ZZTEST x', 'zz_test_a', 'ZZTEST:0000') returning 1) select count(*) from i$q$, 'error');
-  perform pg_temp.chk('owner insert manual with merchant_id fails', 'authenticated', owner_id,
+  perform pg_temp.chk('owner insert manual with an existing merchant_id passes (011)', 'authenticated', owner_id,
     $q$with i as (insert into transactions (source, bank, kind, currency, occurred_at, amount, description, category_override, merchant_id)
-       values ('manual', 'cash', 'cash_expense', 'EGP', '2000-01-18 10:00+00', 30, 'ZZTEST x', 'zz_test_a', 'ZZTEST SHOP 1') returning 1) select count(*) from i$q$, 'error');
+       values ('manual', 'cash', 'cash_expense', 'EGP', '2000-01-18 10:00+00', 30, 'ZZTEST x', 'zz_test_a', 'ZZTEST SHOP 1') returning 1) select count(*) from i$q$, 'positive');
   -- 049 #10: a manual row needs a spending (expense/installment) category
   perform pg_temp.chk('owner insert manual with installment category', 'authenticated', owner_id,
     $q$with i as (insert into transactions (source, bank, kind, currency, occurred_at, amount, description, category_override)
@@ -1415,16 +1416,16 @@ begin
     $q$with u as (update transactions set amount = 1.00 where id = 'zztest-sms-1' returning 1) select count(*) from u$q$, 'raises');
   perform pg_temp.chk('owner update SMS occurred_at rejected (guard)', 'authenticated', owner_id,
     $q$with u as (update transactions set occurred_at = now() where id = 'zztest-sms-1' returning 1) select count(*) from u$q$, 'raises');
-  perform pg_temp.chk('owner update SMS description rejected (guard)', 'authenticated', owner_id,
-    $q$with u as (update transactions set description = 'x' where id = 'zztest-sms-1' returning 1) select count(*) from u$q$, 'raises');
-  perform pg_temp.chk('owner update transactions.kind denied', 'authenticated', owner_id,
-    $q$with u as (update transactions set kind = 'refund' where id = 'zztest-sms-1' returning 1) select count(*) from u$q$, 'denied');
-  perform pg_temp.chk('owner update manual kind denied', 'authenticated', owner_id,
-    $q$with u as (update transactions set kind = 'charge' where id = 'zztest-manual-1' returning 1) select count(*) from u$q$, 'denied');
+  perform pg_temp.chk('owner update SMS description passes (020)', 'authenticated', owner_id,
+    $q$with u as (update transactions set description = 'x' where id = 'zztest-sms-1' returning 1) select count(*) from u$q$, 'positive');
+  perform pg_temp.chk('owner update SMS kind passes (020)', 'authenticated', owner_id,
+    $q$with u as (update transactions set kind = 'refund' where id = 'zztest-sms-1' returning 1) select count(*) from u$q$, 'positive');
+  perform pg_temp.chk('owner update manual kind to charge rejected (manual shape check)', 'authenticated', owner_id,
+    $q$with u as (update transactions set kind = 'charge' where id = 'zztest-manual-1' returning 1) select count(*) from u$q$, 'error');
   perform pg_temp.chk('owner update source denied', 'authenticated', owner_id,
     $q$with u as (update transactions set source = 'sms' where id = 'zztest-manual-1' returning 1) select count(*) from u$q$, 'denied');
-  perform pg_temp.chk('owner update currency denied', 'authenticated', owner_id,
-    $q$with u as (update transactions set currency = 'USD' where id = 'zztest-sms-1' returning 1) select count(*) from u$q$, 'denied');
+  perform pg_temp.chk('owner update SMS currency rejected (026 guard)', 'authenticated', owner_id,
+    $q$with u as (update transactions set currency = 'USD' where id = 'zztest-sms-1' returning 1) select count(*) from u$q$, 'raises');
   perform pg_temp.chk('owner set fx_rate on USD SMS row recomputes amount_egp', 'authenticated', owner_id,
     $q$with u as (update transactions set fx_rate = 50, fx_source = 'manual' where id = 'zztest-sms-usd1' returning amount_egp)
        select count(*) from u where amount_egp = 500$q$, 'positive');
