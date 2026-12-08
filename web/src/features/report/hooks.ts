@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../services/queryKeys';
-import { fetchReportAccounts, fetchReportRows } from '../../services/reportData';
+import { fetchReportAccounts, fetchReportDayRows, fetchReportRows } from '../../services/reportData';
 import { rangeIssue } from '../../services/dateRangeIssue';
 import { reportHash, type ReportState } from '../../services/reportParams';
 import type { ReportRefs } from '../../services/reportView';
@@ -13,6 +13,10 @@ export const useReportRows = (from: string, to: string) => {
   const [a, b] = [from.slice(0, 7), to.slice(0, 7)];
   return useQuery({ queryKey: queryKeys.report.rows(a, b), queryFn: () => fetchReportRows(a, b) });
 };
+
+/** Every row (spending or not) of a one-day range's month; idle for longer ranges. */
+export const useReportDayRows = (from: string, to: string) =>
+  useQuery({ queryKey: queryKeys.report.dayRows(from.slice(0, 7)), queryFn: () => fetchReportDayRows(from.slice(0, 7)), enabled: from === to });
 
 /** Everything the Report reads besides its rows: the shared reference queries plus account names. */
 export function useReportRefs() {

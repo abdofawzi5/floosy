@@ -92,11 +92,12 @@ export function ComponentDemos({ lang }: { lang: Lang }) {
       <TagToggles label={t.tags} tags={tags} selected={value.tags} onChange={set('tags')} />
       <ChartCard
         title={t.chartTitle} sub={t.chartSub} labels={{ table: t.showTable, chart: t.showChart }}
-        chart={<BarChart points={points} format={fmt} ariaLabel={t.chartLabel} help={t.chartHelp} />}
-        table={<DataTable caption={t.chartTitle} heads={[t.head1, t.head2]} rows={points.map((p) => [p.label, <Money key={p.key} amount={p.value} lang={lang} />])} numericCols={[1]} />}
+        chart={<BarChart points={points} format={fmt} ariaLabel={t.chartLabel} help={t.chartHelp} onSelect={noop} />}
+        table={<DataTable caption={t.chartTitle} heads={[t.head1, t.head2]} rows={points.map((p) => [p.label, <Money key={p.key} amount={p.value} lang={lang} />])} numericCols={[1]} onRowClick={noop} rowLabel={(i) => points[i]?.label ?? ''} rowDisabled={(i) => i === 3} />}
       />
       <Meter value={60} max={100} tick={80} label={t.meter} />
       <RankList rows={rows} top={2} makeOther={(rest) => ({ id: 'other', label: t.other, value: rest.reduce((s, r) => s + r.value, 0), amount: <Money amount={rest.reduce((s, r) => s + r.value, 0)} lang={lang} />, ariaLabel: t.other, isOther: true })} onDrill={noop} empty={{ title: t.emptyTitle }} note={t.rankNote} />
+      <RankList rows={rows} page={{ size: 2, step: 2, moreLabel: (n) => `${t.more} (${n})`, statusLabel: (s, n) => `${s} / ${n}` }} onDrill={noop} empty={{ title: t.emptyTitle }} />
       <GroupBlock title={t.group} meta={t.groupMeta} totalLabel={t.total} totals={<Money amount={480} lang={lang} />} lead={<AppIcon name="calendar" />}>
         <TxRow title={t.merchant} meta={t.meta} amount={-85} lang={lang} sign chips={<CategoryChip name={t.food} />} onClick={noop} label={t.merchant} />
         <TxRow title={t.merchant} meta={t.meta} amount={-40} lang={lang} sign muted struck />

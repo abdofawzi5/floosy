@@ -1,6 +1,6 @@
 import type { Category, Rate } from '../types/domain';
 import type { ReportRow } from './reportData';
-import { buildReport, type ReportRefs } from './reportView';
+import { buildReport, rankChart, type ReportRefs } from './reportView';
 
 const cat = (id: string): Category => ({ id, type: 'expense', name: id, name_ar: null, color: 1, color_hex: null, disabled: false, icon: 'tag', monthly_budget_egp: null });
 const row = (id: string, spend_amount: number, o: Partial<ReportRow> = {}): ReportRow => ({
@@ -38,5 +38,84 @@ describe('buildReport', () => {
     const m = buildReport(rows, st, refs(), ctx);
     // Assert
     expect(m.cats.at(-1)).toMatchObject({ isOther: true, includes: 'f, g' });
+  });
+
+  it('one-day range lists every row of that day, newest first', () => {
+    // Arrange
+    const rows = [row('a', 10, { occurred_at: '2026-11-05T08:00:00Z' }), row('b', 20, { occurred_at: '2026-11-05T12:00:00Z' }), row('c', 30, { occurred_at: '2026-11-06T12:00:00Z' })];
+    // Act
+    const m = buildReport(rows, { ...st, from: '2026-11-05', to: '2026-11-05' }, refs(), ctx, rows);
+    // Assert
+    expect(m.day?.map((x) => x.id)).toEqual(['b', 'a']);
+  });
+
+  it('one-day list given the day rows includes a non-spend row', () => {
+    // Arrange
+    const dayRaw = [row('a', 10), row('z', 0, { kind: 'salary', is_spend: false, category_id: null })];
+    // Act
+    const m = buildReport([row('a', 10)], { ...st, from: '2026-11-05', to: '2026-11-05' }, refs(), ctx, dayRaw);
+    // Assert
+    expect(m.day?.map((x) => x.id).sort()).toEqual(['a', 'z']);
+  });
+
+  it('one-day list leaves out rows of another day', () => {
+    // Arrange
+    const dayRaw = [row('a', 10), row('x', 0, { occurred_at: '2026-11-06T10:00:00Z', is_spend: false })];
+    // Act
+    const m = buildReport([row('a', 10)], { ...st, from: '2026-11-05', to: '2026-11-05' }, refs(), ctx, dayRaw);
+    // Assert
+    expect(m.day?.map((x) => x.id)).toEqual(['a']);
+  });
+
+  it('a non-spend row in the day list does not change the KPIs', () => {
+    // Arrange
+    const dayRaw = [row('a', 10), row('z', 0, { kind: 'declined', is_spend: false })];
+    // Act
+    const m = buildReport([row('a', 10)], { ...st, from: '2026-11-05', to: '2026-11-05' }, refs(), ctx, dayRaw);
+    // Assert
+    expect(m.kpi.count).toBe(1);
+  });
+
+  it('USD keeps a zero-amount day row when the month has no rate', () => {
+    // Arrange
+    const dayRaw = [row('a', 10), row('z', 0, { kind: 'declined', is_spend: false })];
+    // Act
+    const m = buildReport([row('a', 10)], { ...st, from: '2026-11-05', to: '2026-11-05' }, refs(), { ...ctx, usd: true }, dayRaw);
+    // Assert
+    expect(m.day?.map((x) => x.id)).toEqual(['z']);
+  });
+
+  it('a category filter applies to the day rows', () => {
+    // Arrange
+    const dayRaw = [row('a', 10), row('b', 0, { category_id: 'a', is_spend: false })];
+    // Act
+    const m = buildReport([row('a', 10)], { ...st, from: '2026-11-05', to: '2026-11-05', cat: ['a'] }, refs(), ctx, dayRaw);
+    // Assert
+    expect(m.day?.map((x) => x.id)).toEqual(['b']);
+  });
+
+  it('a tag filter applies to the day rows', () => {
+    // Arrange
+    const dayRaw = [row('a', 10, { tag_ids: ['t'] }), row('b', 0, { is_spend: false })];
+    // Act
+    const m = buildReport([row('a', 10, { tag_ids: ['t'] })], { ...st, from: '2026-11-05', to: '2026-11-05', tag: ['t'] }, refs(), ctx, dayRaw);
+    // Assert
+    expect(m.day?.map((x) => x.id)).toEqual(['a']);
+  });
+
+  it('longer range has no day list', () => {
+    // Arrange / Act
+    const m = buildReport([row('a', 10)], st, refs(), ctx);
+    // Assert
+    expect(m.day).toBeNull();
+  });
+
+  it('rank chart gives share ticks, short names and an unselectable Other', () => {
+    // Arrange
+    const m = buildReport([row('a', 75, { category_id: 'a' }), row('b', 25, { category_id: 'b' })], st, refs(), ctx);
+    // Act
+    const c = rankChart(m.cats, 'Other');
+    // Assert
+    expect(c.points.map((p) => [p.tick, p.selectable])).toEqual([['75%', true], ['25%', true]]);
   });
 });

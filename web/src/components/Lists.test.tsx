@@ -223,6 +223,68 @@ describe('RankList', () => {
   const rows = [row('a', 300), row('b', 200), row('c', 100)];
   const empty = { title: 'No spending', body: 'Nothing here' };
 
+  describe('page', () => {
+    const many = ['a', 'b', 'c', 'd', 'e'].map((id, i) => row(id, 50 - i));
+    const page = { size: 2, step: 2, moreLabel: (n: number) => `More (${n} left)`, statusLabel: (s: number, t: number) => `Showing ${s} of ${t}` };
+    const paged = () => renderThemed(<RankList rows={many} page={page} onDrill={() => undefined} empty={empty} />);
+
+    it('shows the first page only', () => {
+      // Arrange / Act
+      paged();
+      // Assert
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    });
+
+    it('the button shows the rows left', () => {
+      // Arrange / Act
+      paged();
+      // Assert
+      expect(screen.getByRole('button', { name: 'More (3 left)' })).toBeInTheDocument();
+    });
+
+    it('clicking adds the next step of rows', () => {
+      // Arrange
+      paged();
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: 'More (3 left)' }));
+      // Assert
+      expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    });
+
+    it('focus moves to the first new row', () => {
+      // Arrange
+      paged();
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: 'More (3 left)' }));
+      // Assert
+      expect(screen.getByRole('button', { name: 'Cat c, 48' })).toHaveFocus();
+    });
+
+    it('the button is hidden once all rows show', () => {
+      // Arrange
+      paged();
+      fireEvent.click(screen.getByRole('button', { name: 'More (3 left)' }));
+      // Act
+      fireEvent.click(screen.getByRole('button', { name: 'More (1 left)' }));
+      // Assert
+      expect(screen.queryByRole('button', { name: /^More/ })).toBeNull();
+    });
+
+    it('the status line reports shown of total', () => {
+      // Arrange / Act
+      paged();
+      // Assert
+      expect(screen.getByRole('status')).toHaveTextContent('Showing 2 of 5');
+    });
+
+    it('the status line is hidden when all rows fit', () => {
+      // Arrange / Act
+      renderThemed(<RankList rows={many.slice(0, 2)} page={page} empty={empty} />);
+      // Assert
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+  });
+
   it('empty rows show the empty state', () => {
     // Arrange / Act
     renderThemed(<RankList rows={[]} empty={empty} />);

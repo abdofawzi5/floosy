@@ -2,7 +2,7 @@
 import type { Category, MerchantRef, Rate, Tag } from '../types/domain';
 import type { BarPoint } from '../components/BarChart';
 import type { ComboOption } from '../components/Combobox';
-import { biggest, byCategory, byMerchant, byTag, select, summary, toUsd, trend, type RankedRow, type ReportSummary } from './reportCalc';
+import { biggest, byCategory, byMerchant, byTag, cairoDayOf, newestFirst, select, summary, toUsd, trend, type RankedRow, type ReportSummary } from './reportCalc';
 import { date, monthLabel } from './format';
 import { SPEND_KINDS } from './kinds';
 import { accountName, merchantName, monthRate, name, palVar, pickable, rowLabel, userCategories, type Lang } from './referenceHelpers';
@@ -37,6 +37,19 @@ export interface ReportModel {
   trend: { unit: 'day' | 'month'; points: BarPoint[]; /** Purchases per point, same order. */ counts: number[]; top: BarPoint | undefined };
   cats: RankItem[]; tags: RankItem[]; merchants: RankItem[];
   biggest: BiggestItem[];
+  /** Every row of the day, newest first. Set only when the range is one day. */
+  day: BiggestItem[] | null;
+}
+
+/** Chart bars and table rows of a category / tag breakdown: the same items the rank card shows. Other is not selectable. */
+export function rankChart(items: RankItem[], otherLabel: string): { points: BarPoint[]; shares: string[] } {
+  const total = items.reduce((a, r) => a + r.spent, 0);
+  const shares = items.map((r) => `${total > 0 ? Math.round((r.spent / total) * 100) : 0}%`);
+  const points = items.map((r, i) => {
+    const label = r.isOther ? otherLabel : r.label;
+    return { key: r.id, value: r.spent, label, tick: shares[i] ?? '', tickSub: label.length > 6 ? `${label.slice(0, 6)}…` : label, selectable: !r.isOther };
+  });
+  return { points, shares };
 }
 
 const TOP = 5;
@@ -57,7 +70,16 @@ function chipsOf(r: ReportRow, spend: boolean): TxChip[] {
   return r.source === 'manual' ? ['manual'] : [];
 }
 
-export function buildReport(raw: ReportRow[], st: ReportState, refs: ReportRefs, { today, usd, lang }: ReportCtx): ReportModel {
+/** Rows of the Cairo day `st.from` under the report's filters, spending or not (the single-day list). */
+function dayRowsOf(all: ReportRow[], st: ReportState): ReportRow[] {
+  return all.filter((r) => cairoDayOf(r.occurred_at) === st.from
+    && (!st.cat.length || (r.category_id != null && st.cat.includes(r.category_id)))
+    && (!st.tag.length || (r.tag_ids ?? []).some((t) => st.tag.includes(t)))
+    && (!st.merchant.length || (r.merchant_id != null && st.merchant.includes(r.merchant_id))));
+}
+
+/** `dayRaw`: every row of the day's month, needed only for a one-day range; until it loads the list shows the spending rows. */
+export function buildReport(raw: ReportRow[], st: ReportState, refs: ReportRefs, { today, usd, lang }: ReportCtx, dayRaw?: ReportRow[]): ReportModel {
   const catById = new Map(refs.categories.map((c) => [c.id, c]));
   const tagById = new Map(refs.tags.map((t) => [t.id, t]));
   let sel = select(raw, { from: st.from, to: st.to, cats: st.cat, tags: st.tag, merchants: st.merchant }, catById);
@@ -66,6 +88,12 @@ export function buildReport(raw: ReportRow[], st: ReportState, refs: ReportRefs,
     const u = toUsd(sel, (m) => monthRate(refs.rates, m)?.egp_per_usd);
     sel = u.rows;
     if (u.missing.length) missingRates = { months: u.missing.map((x) => x.month), count: u.missing.reduce((a, x) => a + x.count, 0) };
+  }
+  let dayList = sel;
+  if (dayRaw) {
+    dayList = dayRowsOf(dayRaw, st);
+    // Zero-amount rows need no rate: only rows with a spend are converted (or dropped when the month has no rate).
+    if (usd) dayList = [...dayList.filter((r) => !Number(r.spend_amount)), ...toUsd(dayList.filter((r) => Number(r.spend_amount)), (m) => monthRate(refs.rates, m)?.egp_per_usd).rows];
   }
   const tre = trend(sel, st.from, st.to);
   const points = trendPoints(tre, lang);
@@ -82,7 +110,7 @@ export function buildReport(raw: ReportRow[], st: ReportState, refs: ReportRefs,
   const tagLook = (id: string): Look => { const t = tagById.get(id); return { icon: 'tag', color: palVar(t?.color, t?.color_hex), disabled: Boolean(t?.disabled) }; };
   const merchants: RankItem[] = byMerchant(sel).map((r) => ({ id: r.id, label: merchantName(refs.merchants, r.id), spent: r.spent, count: r.count, isOther: false, includes: '', icon: null, color: undefined, disabled: false }));
 
-  const big: BiggestItem[] = biggest(sel).map((r, i) => {
+  const toItem = (r: ReportRow, i: number): BiggestItem => {
     // v_transactions decides (migration 032); the kind list only covers a row that has no is_spend yet.
     const spend = r.is_spend ?? SPEND_KINDS.some((k) => k === r.kind);
     const cat = spend && r.category_id ? catById.get(r.category_id) : undefined;
@@ -92,12 +120,12 @@ export function buildReport(raw: ReportRow[], st: ReportState, refs: ReportRefs,
       icon: spend ? cat?.icon ?? 'tag' : KIND_ICON[r.kind ?? ''] ?? 'list', color: spend ? palVar(cat?.color, cat?.color_hex) : undefined,
       amount: -Number(r.spend_amount), chips: chipsOf(r, spend),
     };
-  });
+  };
   return {
-    missingRates, empty: sel.length === 0, kpi: summary(sel, { from: st.from, to: st.to, today }), span: days(st.from, st.to),
+    missingRates, empty: sel.length === 0 && !(dayRaw && dayList.length), kpi: summary(sel, { from: st.from, to: st.to, today }), span: days(st.from, st.to),
     trend: { unit: tre.unit, points, counts: tre.buckets.map((b) => b.count), top: points.reduce<BarPoint | undefined>((a, p) => (a && a.value >= p.value ? a : p), undefined) },
     cats: rank(byCategory(sel), byCategory(sel, Infinity), catName, catLook), tags: rank(byTag(sel), byTag(sel, Infinity), tagName, tagLook),
-    merchants, biggest: big,
+    merchants, biggest: biggest(sel).map(toItem), day: st.from === st.to ? newestFirst(dayList).map(toItem) : null,
   };
 }
 

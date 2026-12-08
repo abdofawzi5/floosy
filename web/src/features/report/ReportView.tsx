@@ -7,13 +7,14 @@ import { StateError } from '../../components/StateError';
 import { StateLoading } from '../../components/StateLoading';
 import { reportStrings } from '../../i18n/report';
 import { useT } from '../../i18n/useT';
-import { cairoToday, monthLabel } from '../../services/format';
+import { cairoToday, date, monthLabel } from '../../services/format';
 import { anyFilter, parseReportParams, txLink } from '../../services/reportParams';
 import { buildReport, filterOptions, knownIds, type ReportRefs } from '../../services/reportView';
 import type { RouteParams } from '../../services/routes';
 import { useUiStore } from '../../stores/uiStore';
-import { useReportFilters, useReportRefs, useReportRows } from './hooks';
+import { useReportDayRows, useReportFilters, useReportRefs, useReportRows } from './hooks';
 import { ReportBiggest } from './ReportBiggest';
+import { ReportCharts } from './ReportCharts';
 import { ReportFilters } from './ReportFilters';
 import { ReportKpis } from './ReportKpis';
 import { ReportRanks } from './ReportRanks';
@@ -26,13 +27,15 @@ function ReportBody({ params, refs, usd }: { params: RouteParams; refs: ReportRe
   const options = useMemo(() => filterOptions(refs, lang), [refs, lang]);
   const f = useReportFilters(useMemo(() => parseReportParams(params, today, knownIds(options)), [params, today, options]));
   const rows = useReportRows(f.applied.from, f.applied.to);
+  const dayRows = useReportDayRows(f.applied.from, f.applied.to);
   const currency = usd ? 'USD' : 'EGP';
-  const model = useMemo(() => (rows.data ? buildReport(rows.data, f.applied, refs, { today, usd, lang }) : null), [rows.data, f.applied, refs, today, usd, lang]);
+  const model = useMemo(() => (rows.data ? buildReport(rows.data, f.applied, refs, { today, usd, lang }, dayRows.data) : null), [rows.data, dayRows.data, f.applied, refs, today, usd, lang]);
   const link = txLink(f.applied);
+  const oneDay = f.applied.from === f.applied.to;
 
   let body;
-  if (rows.isError) body = <StateError title={t('err')} body={t('err_b')} retryLabel={t('retry')} onRetry={() => void rows.refetch()} />;
-  else if (!model) body = <StateLoading label={t('loading')} rows={4} />;
+  if (rows.isError || (oneDay && dayRows.isError)) body = <StateError title={t('err')} body={t('err_b')} retryLabel={t('retry')} onRetry={() => void (rows.isError ? rows : dayRows).refetch()} />;
+  else if (!model || (oneDay && dayRows.isPending)) body = <StateLoading label={t('loading')} rows={4} />;
   else {
     const notice = model.missingRates && (
       <Notice kind="warn" title={t('usd_t', { m: model.missingRates.months.map((m) => monthLabel(m, lang)).join(lang === 'ar' ? '، ' : ', ') })}
@@ -47,9 +50,10 @@ function ReportBody({ params, refs, usd }: { params: RouteParams; refs: ReportRe
       <div className="flex flex-col gap-4">
         {notice}
         <ReportKpis model={model} currency={currency} link={link} future={f.applied.to > today} />
-        <ReportTrend model={model} currency={currency} from={f.applied.from} to={f.applied.to} today={today} />
+        {!model.day && <ReportTrend model={model} currency={currency} from={f.applied.from} to={f.applied.to} today={today} />}
+        <ReportCharts model={model} currency={currency} state={f.applied} />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-6"><ReportRanks model={model} currency={currency} state={f.applied} /></div>
-        <ReportBiggest model={model} currency={currency} link={link} />
+        <ReportBiggest model={model} currency={currency} link={link} day={model.day ? date(f.applied.from, lang, { day: 'numeric', month: 'short' }) : undefined} />
       </div>
     );
   }

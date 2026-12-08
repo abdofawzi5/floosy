@@ -63,6 +63,9 @@ export const byTag = (rows: CalcRow[], n = 5): RankedRow[] => ranked(rows, r => 
 // Top merchants: no Other row; rows without a merchant are not listed.
 export const byMerchant = (rows: CalcRow[], n = 8): BreakdownItem[] => breakdown(rows, r => (r.merchant_id ? [r.merchant_id] : [])).slice(0, n);
 
+// Every row of the range, newest first (the single-day list).
+export const newestFirst = <R extends CalcRow>(rows: R[]): R[] => [...rows].sort((a, b) => (b.occurred_at ?? '').localeCompare(a.occurred_at ?? ''));
+
 // Biggest purchases (refunds out), largest first.
 export const biggest = <R extends CalcRow>(rows: R[], n = 5): R[] => rows.filter(r => num(r) > 0).sort((a, b) => num(b) - num(a)).slice(0, n);
 

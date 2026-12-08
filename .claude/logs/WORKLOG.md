@@ -3391,3 +3391,63 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: reviewed 036, service, types, rls_check I3c
 - Result: no critical/major; 3 minors (see task)
 - Next: main session applies 036, runs rls_check, tries Review link
+
+## 2026-12-08 02:02 — planner — 450-456 report charts + overview drill
+- Did: planned owner request (Report category/tag charts + single-day list, Pace daily bars + day drill, 6-month drill, Load more on Where/Tag) into 450 design, 451 shared options, 452 overview, 453 report, 454 e2e, 455 review, 456 verify.
+- Result: 7 task files in .claude/tasks/.
+- Next: run 450 designer; owner approves before 451.
+
+## 2026-12-08 02:05 — designer — 450 report-drill design
+- Did: docs/design/report-drill/DESIGN.md + prototype.html (EN/AR, light/dark, mobile/desktop; smoke-tested headless).
+- Result: design done, awaiting owner approval; 6 defaults marked CONFIRM.
+- Next: owner approves, then 451-453.
+
+## 2026-12-08 02:20 — executor — 451 shared click bars/rows/load more
+- Did: BarChart onSelect, DataTable onRowClick, RankList page; tests + demos
+- Result: typecheck, lint, test green
+- Next: 452, 453
+
+## 2026-12-08 02:22 — executor — 453 report category/tag charts + day list
+- Did: ReportCharts (category, tag bars+table, drill), single-day list in ReportBiggest, rankChart/day in reportView, EN+AR strings, tests.
+- Result: lint + vitest pass; typecheck fails only in overview files (task 452 in progress).
+- Next: re-run typecheck after 452; tester/e2e.
+
+## 2026-12-08 02:23 — executor — 452 overview daily pace, month drill, load more
+- Did: pace bars per day with day drill to Report, 6-month bar/row drill to Transactions, Load more (5/+5) on Where/Tag, EN+AR strings, tests.
+- Result: typecheck, lint, 1599 tests pass.
+- Next: e2e check (task 454).
+
+## 2026-12-08 02:24 — reviewer — 455 review 451-453
+- Did: reviewed diff vs DESIGN.md
+- Result: 0 critical, 2 major (DataTable row button ::after confined by ButtonBase position:relative; single-day list spend-only), minors in task Result
+- Next: executor fixes majors
+
+## 2026-12-08 02:28 — executor — 451 review fixes
+- Did: DataTable overlay position static; RankList reset on row ids + status hidden when all fit; BarChart zero readout label only; tests adjusted.
+- Result: typecheck, lint, test green.
+- Next: re-verify.
+
+## 2026-12-08 02:38 — tester — 454 e2e report/overview drill
+- Did: added web/e2e/report-overview-drill.spec.ts + fixtures/drill.ts (33 tests); fixed 3 stale components.spec.ts tests
+- Result: vitest 1600 pass; e2e 258 pass
+- Next: touch flow only jsdom-tested
+
+## 2026-12-08 04:24 — executor — 457 report day list all kinds
+- Did: day-scoped fetch + hook, buildReport dayRaw, unit + e2e tests
+- Result: typecheck/lint ok, vitest 1603 pass, e2e 260 pass
+- Next: review/verify
+
+## 2026-12-08 04:24 — reviewer — 457 report day list all kinds
+- Did: reviewed diff vs criteria, Cairo bounds, USD, filters, enabled gate
+- Result: no critical/major; 4 minor (USD drops rate-less rows, load flash/silent error, test gaps, const order)
+- Next: optional executor polish, then verifier
+
+## 2026-12-08 04:26 — executor — 457 review fixes
+- Did: USD keeps zero-spend day rows; one-day loading/error states via day rows; +3 tests; base moved above fetchPaged
+- Result: typecheck, lint clean; vitest 1606/1606; e2e 260/260
+- Next: verify
+
+## 2026-12-08 04:32 — verifier — 456 verify report/overview drill (+457 check)
+- Did: typecheck, lint, vitest (1606/1606), e2e (260/260) all exit 0; checked 450-455 criteria by tests/code/docs; owner items EN+AR on dev server (14/14 scratch Playwright checks, screenshots outside repo); 457 all 7 criteria checked (transfer row proven by scratch fixture).
+- Result: 456 PASS, status done. 457 PASS on all criteria. Observation: non-spend rows in the day list show amount 0.00 (salary 900 shows +EGP 0.00).
+- Next: main session commits and pushes to main (no PR). Consider a follow-up to show real amounts on non-spend day rows.

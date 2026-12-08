@@ -10,16 +10,19 @@ import type { ReportModel } from '../../services/reportView';
 import { useUiStore } from '../../stores/uiStore';
 import { DETAIL_PREFIX } from '../transactions/TransactionDetail';
 
-interface Props { model: ReportModel; currency: string; link: string }
+interface Props { model: ReportModel; currency: string; link: string; day?: string }
 
-export function ReportBiggest({ model, currency, link }: Props) {
+/** The five biggest purchases; for a one-day range (`day` set), every transaction of that day. */
+export function ReportBiggest({ model, currency, link, day }: Props) {
   const t = useT(reportStrings);
   const lang = useUiStore((s) => s.lang);
   const open = useUiStore((s) => s.openDialog);
+  const items = model.day ?? model.biggest;
   return (
-    <Card title={t('big')} action={<Button variant="text" href={link}>{t('see_all')}</Button>}>
+    <Card title={model.day ? t('day_title', { d: day ?? '' }) : t('big')} action={<Button variant="text" href={link}>{t(model.day ? 'day_month' : 'see_all')}</Button>}>
+      {model.day && <p className="m-0 mb-2 text-sm text-[color:var(--color-text-muted)]">{t(items.length === 1 ? 'day_n1' : 'day_n', { n: items.length })}</p>}
       <ul className="m-0 list-none p-0">
-        {model.biggest.map((x) => {
+        {items.map((x) => {
           const title = x.title || t(`kind_${x.kind}`);
           const first = x.kind === 'declined' ? '' : x.spend ? x.categoryName ?? t('uncat') : t(`kind_${x.kind}`);
           const meta = [x.date, first, x.accountName].filter(Boolean).join(' · ');

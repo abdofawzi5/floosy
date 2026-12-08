@@ -29,6 +29,8 @@ test('every visible button, tab and option is at least 44px high', async ({ page
       .filter((el) => el.getClientRects().length > 0 && !el.closest('[aria-hidden=true]'))
       // A chip is 32px to the eye; its 44px hit area is a ::after (checked in the chip test below).
       .filter((el) => !el.classList.contains('MuiChip-root'))
+      // BarChart's per-bar options are visually hidden (sr-only) screen-reader stand-ins; the chart itself is the target.
+      .filter((el) => !el.classList.contains('sr-only'))
       .map((el) => ({ el, h: el.getBoundingClientRect().height }))
       .filter(({ h }) => h < 44)
       .map(({ el, h }) => `${el.tagName} "${(el.getAttribute("aria-label") || el.closest("label")?.textContent || el.textContent || "").trim().slice(0, 30)}" ${Math.round(h)}px`),
@@ -85,13 +87,13 @@ test('ArrowDown opens the Combobox list', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
 
   // Assert
-  await expect(page.getByRole('listbox')).toBeVisible();
+  await expect(page.getByRole('listbox', { name: 'Category' })).toBeVisible();
 });
 
 test('ArrowRight moves the selected bar to the next one', async ({ page }) => {
   // Arrange
   await open(page);
-  const chart = page.getByRole('img', { name: 'Spending bars' });
+  const chart = page.getByRole('listbox', { name: 'Spending bars' });
   await chart.focus();
 
   // Act

@@ -88,6 +88,7 @@ export const queryKeys = {
   report: {
     all: ['report'] as const,
     rows: (from: Month, to: Month) => ['report', 'rows', from, to] as const,
+    dayRows: (month: Month) => ['report', 'dayRows', month] as const,
     accounts: () => ['report', 'accounts'] as const,
   },
   fees: {

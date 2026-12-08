@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Report drill - prototype (450)</title>
+<link rel="stylesheet" href="../../../assets/design-tokens.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--on-primary:var(--color-on-primary)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-background);color:var(--color-text);font-family:var(--font-body);font-size:16px;line-height:1.5}
+html[lang="ar"] body{line-height:1.8}html[lang="ar"] *{letter-spacing:0!important}
+h1,h2,p{margin:0}h1{font-size:24px;font-weight:600}h2{font-size:18px;font-weight:600}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:4px}
+.muted{color:var(--color-text-muted)}.small{font-size:14px}
+.amt{unicode-bidi:isolate;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+svg{stroke:none}
+.ctl{position:sticky;top:0;z-index:20;background:var(--color-surface);border-block-end:1px solid var(--color-border);padding:8px 12px;display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;font-size:13px}
+.ctl fieldset{border:0;margin:0;padding:0;display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.ctl legend{float:inline-start;margin-inline-end:6px;color:var(--color-text-muted)}
+.ctl button{min-height:36px;padding:0 10px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface);cursor:pointer}
+.ctl button[aria-pressed="true"]{background:var(--color-primary);color:var(--on-primary);border-color:var(--color-primary)}
+#frame{margin:16px auto;padding:0 16px;max-width:1080px}
+#frame.mobile{max-width:390px;padding:0 12px}
+.grid{display:grid;gap:16px;grid-template-columns:1fr}
+#frame:not(.mobile) .grid.two{grid-template-columns:1fr 1fr}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px;padding:16px}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-block-end:8px}
+.btn{min-height:44px;padding:0 14px;border:0;background:none;color:var(--color-primary);font-weight:500;cursor:pointer;border-radius:8px}
+.btn.outl{border:1px solid var(--color-primary);width:100%;margin-top:8px}
+.btn:hover{background:var(--color-primary-tint)}
+.chart{width:100%;border-radius:4px;touch-action:pan-y}
+.chart svg{display:block}
+.readout{min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;color:var(--color-text-muted);font-size:14px}
+.readout .btn{border:1px solid var(--color-primary);min-height:44px}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:14px}
+caption{text-align:start;color:var(--color-text-muted);padding-block-end:6px}
+th,td{padding:10px 8px;border-block-end:1px solid var(--color-border);text-align:start}
+th{color:var(--color-text-muted);font-weight:500}.num{text-align:end}
+tr.row{position:relative}tr.row:hover{background:var(--color-primary-tint)}
+.rowbtn{all:unset;cursor:pointer;color:var(--color-primary);font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+.rowbtn::after{content:"";position:absolute;inset:0}
+.rowbtn:focus-visible{outline:none}
+tr.row:has(.rowbtn:focus-visible),li.crow:has(.rowbtn:focus-visible){outline:3px solid var(--color-primary);outline-offset:-3px}
+tr.dis .rowbtn{color:var(--color-text);cursor:default;font-weight:400}
+ul.cards{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li.crow{position:relative;border:1px solid var(--color-border);border-radius:8px;padding:8px 12px}
+li.crow:has(.rowbtn:not([disabled])):hover{background:var(--color-primary-tint)}
+li.crow div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
+/* rank */
+ul.rank{list-style:none;margin:0;padding:0}
+ul.rank li{border-block-start:1px solid var(--color-border);padding:10px 0;min-height:56px}
+ul.rank li:first-child{border:0}
+.rk{display:flex;justify-content:space-between;gap:8px}
+.meter{height:6px;border-radius:3px;background:var(--color-border);margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:3px}
+.rk-btn{all:unset;display:block;width:100%;cursor:pointer;min-height:44px}
+.rk-btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:4px}
+.tx{display:flex;gap:12px;align-items:center;padding:10px 0;border-block-start:1px solid var(--color-border);min-height:64px}
+.tx:first-child{border:0}.tx .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:600;color:#fff;flex:none}
+.tx .b{flex:1;min-width:0}.tx.mute .b,.tx.mute .amt{color:var(--color-text-muted)}
+.chip{display:inline-block;font-size:12px;border:1px solid var(--color-border);border-radius:999px;padding:0 8px;margin-inline-start:6px;color:var(--color-text-muted)}
+.notice{border:1px dashed var(--color-border);border-radius:12px;padding:12px;color:var(--color-text-muted);font-size:14px}
+#toast{position:fixed;inset-block-end:16px;inset-inline:16px;margin:auto;max-width:520px;background:var(--color-text);color:var(--color-background);padding:12px 16px;border-radius:8px;z-index:30;display:none}
+.back{margin-bottom:8px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--color-primary-tint);font-size:13px}
+</style>
+</head>
+<body>
+<div class="ctl" role="group" aria-label="Prototype controls">
+ <fieldset><legend>Screen</legend>
+  <button data-k="screen" data-v="overview">Overview</button><button data-k="screen" data-v="report">Report (range)</button><button data-k="screen" data-v="day">Report (one day)</button><button data-k="screen" data-v="tx">Transactions</button></fieldset>
+ <fieldset><legend>Language</legend><button data-k="lang" data-v="en">EN</button><button data-k="lang" data-v="ar">AR</button></fieldset>
+ <fieldset><legend>Theme</legend><button data-k="theme" data-v="light">Light</button><button data-k="theme" data-v="dark">Dark</button></fieldset>
+ <fieldset><legend>Width</legend><button data-k="w" data-v="mobile">Mobile</button><button data-k="w" data-v="desktop">Desktop</button></fieldset>
+</div>
+<main id="frame"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+// ---- made-up data. "Today" is 18 Nov 2026. ----
+const TODAY=18, DIM=30;
+const DAILY=[0,420,0,980,150,2300,310,0,640,1210,90,0,860,3150,240,510,0,1380,0]; // index = day, days 1..18
+const daily=d=>d<=TODAY?(DAILY[d]||0):0;
+const CATS=[['Groceries','البقالة',4820],['Dining','المطاعم',3150],['Transport','المواصلات',2210],['Bills','الفواتير',1980],['Health','الصحة',1450],['Shopping','التسوق',1320],['Education','التعليم',980],['Gifts','الهدايا',760],['Travel','السفر',640],['Home','المنزل',520],['Pets','الحيوانات',410],['Fun','الترفيه',330],['Charity','التبرعات',220],['Uncategorised','بدون فئة',150]];
+const TAGS=[['Family','العائلة',5200,22],['Weekend','نهاية الأسبوع',3100,14],['Work','العمل',2400,9],['Car','السيارة',1900,7],['Kids','الأطفال',1500,8],['Trip','الرحلة',1100,4],['Gift','هدية',640,3],['Pet','حيوان أليف',410,2]];
+const SIX=[['2026-06','Jun','يونيو',14200],['2026-07','Jul','يوليو',15800],['2026-08','Aug','أغسطس',13100],['2026-09','Sep','سبتمبر',17400],['2026-10','Oct','أكتوبر',16250],['2026-11','Nov','نوفمبر',12900]];
+const DAYTX=[['Corner Cafe','Dining','09:40',-85,'','#B8651B'],['Metro top-up','Transport','11:05',-40,'','#2A6F8F'],['Pharmacy','Health','14:20',-310,'','#8A4FA8'],['Refund: Shoe shop','Shopping','16:00',250,'refund','#1E7A4C'],['Transfer to savings','','18:30',-1000,'transfer','#647570'],['Grocery store','Groceries','19:45',-965,'','#0B5D4F']];
+const S={screen:'overview',lang:'en',theme:'light',w:'mobile',day:17,tab:{}};
+const T={en:{
+ over:'Overview',rep:'Report',pace:'This month so far',sixT:'Last 6 months',where:'Where it went',tags:'Spending by tag',
+ paceSub:'Day 18 of 30 · on pace for about EGP 7,900 this month',table:'View as table',chart:'View as chart',
+ hintDay:'Select a day to see its transactions',hintMonth:'Select a month to see its transactions',hintCat:'Select a bar to read it',
+ seeDay:d=>'See transactions on '+d,seeMonth:m=>'See '+m+' transactions',noSpend:'No spending that day',
+ day:'Day',that:'Spent that day',sofar:'Total so far',fc:'Forecast (end of month)',month:'Month',total:'Total',
+ loadMore:n=>'Load more ('+n+' left)',showing:(a,b)=>'Showing '+a+' of '+b,allCats:'All categories',
+ repTitle:'Report',range:(a,b)=>a+' to '+b,catC:'Spending by category',tagC:'Spending by tag',share:'Share',name:'Name',amount:'Amount',count:'Transactions',
+ catHelp:'Select a bar to read it. Select a category in the list below to open its transactions.',
+ ranksNote:'Rank cards for category, tag and merchants stay as they are today (unchanged, not drawn here).',
+ trendNote:'KPI cards and the trend chart sit above (unchanged, not drawn here).',
+ dayTitle:d=>'Transactions on '+d,dayCount:n=>n+' transactions',seeMonthTx:'See the month in Transactions',
+ refund:'Refund',transfer:'Transfer',back:'Back',txTitle:'Transactions',txFor:m=>'Showing month '+m,
+ pend:(a)=>'Opens '+a,other:'Other',incl:'Includes',trendHidden:'The trend chart is hidden for a single day (one bar says nothing).',
+ tagNote:'A purchase with two tags counts under both.',hereTx:n=>n+' transactions',
+ cAria:'Spend per day this month',sAria:'Spend per month, last six months',rcAria:'Spend per category',rtAria:'Spend per tag',
+ openCat:'Opens its transactions',
+ },ar:{
+ over:'نظرة عامة',rep:'التقرير',pace:'هذا الشهر حتى الآن',sixT:'آخر ٦ أشهر',where:'أين ذهبت',tags:'الإنفاق حسب الوسم',
+ paceSub:'اليوم 18 من 30 · على الوتيرة الحالية نحو 7,900 ج.م هذا الشهر',table:'عرض كجدول',chart:'عرض كرسم',
+ hintDay:'اختر يومًا لعرض معاملاته',hintMonth:'اختر شهرًا لعرض معاملاته',hintCat:'اختر عمودًا لقراءته',
+ seeDay:d=>'عرض معاملات '+d,seeMonth:m=>'عرض معاملات '+m,noSpend:'لا إنفاق في هذا اليوم',
+ day:'اليوم',that:'المصروف في اليوم',sofar:'الإجمالي حتى الآن',fc:'التوقع (نهاية الشهر)',month:'الشهر',total:'الإجمالي',
+ loadMore:n=>'عرض المزيد (متبقي '+n+')',showing:(a,b)=>'يظهر '+a+' من '+b,allCats:'كل الفئات',
+ repTitle:'التقرير',range:(a,b)=>a+' إلى '+b,catC:'الإنفاق حسب الفئة',tagC:'الإنفاق حسب الوسم',share:'النسبة',name:'الاسم',amount:'المبلغ',count:'المعاملات',
+ catHelp:'اختر عمودًا لقراءته. اختر فئة من القائمة أدناه لفتح معاملاتها.',
+ ranksNote:'بطاقات ترتيب الفئات والوسوم والتجار كما هي اليوم (دون تغيير، غير مرسومة هنا).',
+ trendNote:'بطاقات المؤشرات ورسم الاتجاه أعلاه (دون تغيير، غير مرسومة هنا).',
+ dayTitle:d=>'المعاملات في '+d,dayCount:n=>n+' معاملات',seeMonthTx:'عرض الشهر في المعاملات',
+ refund:'استرداد',transfer:'تحويل',back:'رجوع',txTitle:'المعاملات',txFor:m=>'يظهر شهر '+m,
+ pend:a=>'يفتح '+a,other:'أخرى',incl:'تشمل',trendHidden:'رسم الاتجاه مخفي ليوم واحد (عمود واحد لا يفيد).',
+ tagNote:'العملية ذات وسمين تُحسب تحت كليهما.',hereTx:n=>n+' معاملات',
+ cAria:'الإنفاق لكل يوم هذا الشهر',sAria:'الإنفاق لكل شهر، آخر ستة أشهر',rcAria:'الإنفاق لكل فئة',rtAria:'الإنفاق لكل وسم',
+ openCat:'يفتح معاملاتها',
+}};
+const t=k=>T[S.lang][k], AR=()=>S.lang==='ar';
+const money=v=>(AR()?'ج.م ':'EGP ')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:0});
+const amt=v=>`<span class="amt">${money(v)}</span>`;
+const nm=(a)=>AR()?a[1]:a[0];
+const dayName=d=>AR()?d+' نوفمبر':d+' Nov';
+const mon=m=>AR()?m[2]:m[1];
+const toastEl=document.getElementById('toast');let tt;
+function go(hash){toastEl.innerHTML='';const s=document.createElement('span');s.textContent=t('pend')(hash);const b=document.createElement('bdi');b.className='amt';b.textContent=hash;toastEl.textContent=t('pend')('');toastEl.appendChild(b);toastEl.style.display='block';clearTimeout(tt);tt=setTimeout(()=>toastEl.style.display='none',2600);}
+
+// ---- shared component: BarChart (new: onSelect, actionLabel; role listbox when interactive) ----
+function barChart(host,p){
+ const rtl=AR(),w=Math.max(host.clientWidth||300,240),H=190,ML=40,MB=34,n=p.points.length;
+ const max=Math.max(...p.points.map(x=>x.value),1);const nice=Math.ceil(max/(max>1000?500:100))*(max>1000?500:100);
+ const bw=Math.min(28,(w-ML-8)/n*0.6),step=(w-ML-8)/n;
+ const xi=i=>ML+ (rtl?(n-1-i):i)*step+step/2;
+ const y=v=>H-MB-(v/nice)*(H-MB-12);
+ const interactive=!!p.onSelect;
+ let sel=null,ro=host.querySelector('.readout');
+ host.innerHTML='';
+ const box=document.createElement('div');box.className='chart';box.tabIndex=0;
+ box.setAttribute('role',interactive?'listbox':'img');box.setAttribute('aria-label',p.ariaLabel);
+ const rd=document.createElement('div');rd.className='readout';rd.setAttribute('aria-live','polite');
+ const id='bc'+Math.random().toString(36).slice(2,7);
+ let svg=`<svg width="${w}" height="${H}" aria-hidden="true">`;
+ [0,.5,1].forEach(f=>{const v=nice*f,yy=y(v);svg+=`<line x1="${ML}" x2="${w-8}" y1="${yy}" y2="${yy}" stroke="var(--color-border)"/><text x="${rtl?w-4:ML-6}" y="${yy+4}" text-anchor="${rtl?'start':'end'}" font-size="12" fill="var(--color-text-muted)">${v>=1000?(v/1000)+'k':v}</text>`});
+ p.points.forEach((q,i)=>{if(q.value>0)svg+=`<rect class="b" data-i="${i}" x="${xi(i)-bw/2}" y="${y(q.value)}" width="${bw}" height="${y(0)-y(q.value)}" rx="3" fill="var(--color-primary)"/>`;
+  if(q.tick)svg+=`<text x="${xi(i)}" y="${H-MB+16}" text-anchor="middle" font-size="12" fill="var(--color-text-muted)">${q.tick}</text>`;
+  if(q.tickSub)svg+=`<text x="${xi(i)}" y="${H-MB+30}" text-anchor="middle" font-size="11" fill="var(--color-text-muted)">${q.tickSub}</text>`});
+ svg+='</svg>';box.innerHTML=svg;
+ if(interactive){p.points.forEach((q,i)=>{const o=document.createElement('span');o.id=id+i;o.className='sr';o.setAttribute('role','option');o.setAttribute('aria-selected','false');if(!q.action)o.setAttribute('aria-disabled','true');o.textContent=q.aria;box.appendChild(o)});}
+ host.appendChild(box);host.appendChild(rd);
+ const show=(i,touch)=>{sel=i;box.querySelectorAll('.b').forEach(r=>r.setAttribute('opacity',(+r.dataset.i===i)?1:.55));
+  if(interactive){box.setAttribute('aria-activedescendant',id+i);box.querySelectorAll('[role=option]').forEach((o,j)=>o.setAttribute('aria-selected',j===i))}
+  const q=p.points[i];rd.innerHTML='';const tx=document.createElement('span');tx.innerHTML=`${q.label} · ${q.value>0?amt(q.value):''}${q.value>0?'':t('noSpend')}`;rd.appendChild(tx);
+  if(interactive&&q.action&&touch){const b=document.createElement('button');b.className='btn';b.textContent=q.actionLabel;b.onclick=q.action;rd.appendChild(b)}};
+ rd.textContent=p.help;
+ const at=ev=>{const r=box.getBoundingClientRect();let x=ev.clientX-r.left-ML;let i=Math.floor(x/step);i=Math.max(0,Math.min(n-1,i));return rtl?n-1-i:i};
+ box.addEventListener('pointermove',ev=>{if(ev.pointerType!=='touch')show(at(ev),false)});
+ box.addEventListener('pointerup',ev=>{const i=at(ev);show(i,ev.pointerType==='touch');if(interactive&&ev.pointerType!=='touch'&&p.points[i].action)p.points[i].action()});
+ box.addEventListener('focus',()=>{if(sel===null)show(0,false)});
+ box.addEventListener('keydown',e=>{const s={ArrowRight:rtl?-1:1,ArrowLeft:rtl?1:-1}[e.key];
+  if(s!==undefined||e.key==='Home'||e.key==='End'){e.preventDefault();show(e.key==='Home'?0:e.key==='End'?n-1:Math.max(0,Math.min(n-1,(sel??0)+s)),false)}
+  else if(interactive&&(e.key==='Enter'||e.key===' ')&&sel!==null&&p.points[sel].action){e.preventDefault();p.points[sel].action()}});
+}
+
+// ---- shared component: DataTable (new: onRowClick, rowLabel, rowDisabled) ----
+function dataTable(caption,heads,rows,o={}){ // rows: [{cells:[html], click?:fn, label?:str}]
+ const compact=S.w==='mobile';const wrap=document.createElement('div');
+ const rb=(r,html)=>r.click?`<button class="rowbtn" aria-label="${r.label}">${html}</button>`:html;
+ if(compact){wrap.innerHTML=`<ul class="cards" aria-label="${caption}">`+rows.map((r,ri)=>`<li class="crow" data-r="${ri}">`+r.cells.map((c,i)=>`<div><span class="muted small">${heads[i]}</span><span>${i===0?rb(r,c):c}</span></div>`).join('')+'</li>').join('')+'</ul>';
+  wrap.querySelectorAll('li').forEach((li,i)=>{if(rows[i].click)li.addEventListener('click',rows[i].click)});}
+ else{wrap.innerHTML=`<table><caption>${caption}</caption><thead><tr>`+heads.map((h,i)=>`<th scope="col" class="${o.num&&o.num.includes(i)?'num':''}">${h}</th>`).join('')+'</tr></thead><tbody>'+rows.map((r,ri)=>`<tr class="row ${r.click?'':'dis'}" data-r="${ri}">`+r.cells.map((c,i)=>`<${i===0?'th scope="row"':'td'} class="${o.num&&o.num.includes(i)?'num':''}">${i===0?rb(r,c):c}</${i===0?'th':'td'}>`).join('')+'</tr>').join('')+'</tbody></table>';
+  wrap.querySelectorAll('tr.row').forEach((tr,i)=>{if(rows[i].click)tr.addEventListener('click',rows[i].click)});}
+ wrap.querySelectorAll('.rowbtn').forEach((b,i)=>{});
+ return wrap;}
+
+// ---- shared component: RankList (new: page = {size, step}) ----
+function rankList(host,rows,o){ // rows: [{id,label,value,amountHtml,caption,color,click}]
+ const total=rows.length;let shown=o.page?Math.min(o.page.size,total):total;
+ const scale=Math.max(...rows.map(r=>r.value));
+ const ul=document.createElement('ul');ul.className='rank';
+ const more=document.createElement('button');more.className='btn outl';
+ const st=document.createElement('p');st.className='small muted';st.setAttribute('role','status');st.setAttribute('aria-live','polite');
+ const li=r=>{const e=document.createElement('li');e.innerHTML=`<button class="rk-btn" aria-label="${r.label}: ${money(r.value)}. ${r.caption}"><div class="rk"><span>${r.label}</span>${amt(r.value)}</div><div class="meter"><i style="width:${r.value/scale*100}%;background:${r.color}"></i></div><div class="small muted" style="margin-top:4px">${r.caption}</div></button>`;e.querySelector('button').onclick=()=>go(r.target);return e};
+ const draw=(focusFrom)=>{ul.innerHTML='';rows.slice(0,shown).forEach(r=>ul.appendChild(li(r)));
+  more.hidden=shown>=total;more.textContent=t('loadMore')(total-shown);st.textContent=o.page?t('showing')(shown,total):'';
+  if(focusFrom!==undefined){ul.children[focusFrom].querySelector('button').focus()}};
+ more.onclick=()=>{const prev=shown;shown=Math.min(total,shown+o.page.step);draw(prev)};
+ draw();host.append(ul);if(o.page){host.append(more,st)}
+}
+
+// ---- card with the chart/table switch (ChartCard) ----
+function chartCard(id,title,sub,build,action){
+ const c=document.createElement('section');c.className='card';const tab=S.tab[id]||'chart';
+ const h=document.createElement('div');h.className='card-h';h.innerHTML=`<h2>${title}</h2>`;
+ const b=document.createElement('button');b.className='btn';b.textContent=tab==='chart'?t('table'):t('chart');b.onclick=()=>{S.tab[id]=tab==='chart'?'table':'chart';render()};h.appendChild(b);c.appendChild(h);
+ if(sub){const p=document.createElement('p');p.className='small muted';p.style.marginBottom='8px';p.textContent=sub;c.appendChild(p)}
+ const body=document.createElement('div');c.appendChild(body);return {c,body,tab};}
+function later(fn){requestAnimationFrame(()=>requestAnimationFrame(fn))}
+
+// ---- Overview cards ----
+function paceCard(){
+ const {c,body,tab}=chartCard('pace',t('pace'),t('paceSub'));
+ const pts=[];let run=0;const sofar=[];
+ for(let d=1;d<=DIM;d++){const v=daily(d);run+=v;sofar[d]=run;
+  const click=v>0?()=>{S.screen='day';S.day=d;go('#report?from=2026-11-'+String(d).padStart(2,'0')+'&to=2026-11-'+String(d).padStart(2,'0'));render()}:null;
+  pts.push({key:d,value:v,label:dayName(d),tick:(d===1||d%5===0||d===DIM)?String(d):'',aria:v>0?`${dayName(d)}: ${money(v)}. ${t('seeDay')(dayName(d))}`:`${dayName(d)}: ${t('noSpend')}`,action:click,actionLabel:t('seeDay')(dayName(d))})}
+ if(tab==='chart'){later(()=>barChart(body,{points:pts,ariaLabel:t('cAria'),help:t('hintDay'),onSelect:true}));}
+ else{const rows=pts.filter(p=>p.key<=TODAY).map(p=>({cells:[dayName(p.key),p.value>0?amt(p.value):'—',amt(sofar[p.key])],click:p.action,label:p.aria}));
+  rows.push({cells:[t('fc'),'',amt(7900)]});body.appendChild(dataTable(t('pace'),[t('day'),t('that'),t('sofar')],rows,{num:[1,2]}))}
+ return c;}
+function sixCard(){
+ const {c,body,tab}=chartCard('six',t('sixT'));
+ const pts=SIX.map(m=>({key:m[0],value:m[3],label:mon(m)+' 2026',tick:mon(m),aria:`${mon(m)} 2026: ${money(m[3])}. ${t('seeMonth')(mon(m))}`,actionLabel:t('seeMonth')(mon(m)),action:()=>{S.screen='tx';S.month=m[0];go('#transactions?month='+m[0]);render()}}));
+ if(tab==='chart')later(()=>barChart(body,{points:pts,ariaLabel:t('sAria'),help:t('hintMonth'),onSelect:true}));
+ else body.appendChild(dataTable(t('sixT'),[t('month'),t('total')],pts.map(p=>({cells:[p.label,amt(p.value)],click:p.action,label:p.aria})),{num:[1]}));
+ return c;}
+const PAL=['#0B5D4F','#B8651B','#2A6F8F','#8A4FA8','#B3261E','#647570','#1E7A4C','#8A5A0B'];
+function whereCard(){const c=document.createElement('section');c.className='card';c.innerHTML=`<div class="card-h"><h2>${t('where')}</h2><a class="btn" href="#" onclick="go('#transactions?month=2026-11');return false" style="display:inline-flex;align-items:center;text-decoration:none">${t('allCats')}</a></div>`;
+ rankList(c,CATS.map((x,i)=>({label:nm(x),value:x[2],color:PAL[i%8],caption:AR()?'ميزانية: غير محددة':'No budget set',target:'#transactions?category='+x[0].toLowerCase()+'&month=2026-11'})),{page:{size:5,step:5}});return c;}
+function tagCard(){const c=document.createElement('section');c.className='card';c.innerHTML=`<div class="card-h"><h2>${t('tags')}</h2></div>`;
+ rankList(c,TAGS.map((x,i)=>({label:nm(x),value:x[2],color:PAL[(i+3)%8],caption:t('hereTx')(x[3]),target:'#transactions?tag='+x[0].toLowerCase()+'&month=2026-11'})),{page:{size:5,step:5}});
+ const n=document.createElement('p');n.className='small muted';n.textContent=t('tagNote');c.appendChild(n);return c;}
+
+// ---- Report ----
+function top5(rows){const a=rows.slice(0,5),r=rows.slice(5);if(!r.length)return a;return a.concat([[t('other'),t('other'),r.reduce((s,x)=>s+x[2],0),r.reduce((s,x)=>s+(x[3]||0),0),'other']])}
+function repChart(id,title,rows,key,aria){
+ const rs=top5(rows),tot=rs.reduce((s,x)=>s+x[2],0);
+ const {c,body,tab}=chartCard(id,title,'');
+ const pts=rs.map((x,i)=>{const pct=Math.round(x[2]/tot*100);const target=x[4]?null:'#transactions?'+key+'='+x[0].toLowerCase()+'&from=2026-11-01&to=2026-11-18';
+  return {key:i,value:x[2],label:nm(x),tick:pct+'%',tickSub:nm(x).length>7?nm(x).slice(0,6)+'…':nm(x),aria:`${nm(x)}: ${money(x[2])}, ${pct}%.${target?' '+t('openCat'):''}`,action:target?()=>go(target):null,actionLabel:nm(x)}});
+ if(tab==='chart')later(()=>barChart(body,{points:pts,ariaLabel:aria,help:t('catHelp'),onSelect:true}));
+ else body.appendChild(dataTable(title,[t('name'),t('amount'),t('count')],rs.map((x,i)=>({cells:[nm(x),amt(x[2]),String(x[3]||'—')],click:pts[i].action,label:pts[i].aria})),{num:[1,2]}));
+ return c;}
+function dayCard(){const c=document.createElement('section');c.className='card';
+ c.innerHTML=`<div class="card-h"><div><h2>${t('dayTitle')(dayName(S.day))}</h2><p class="small muted">${t('dayCount')(DAYTX.length)}</p></div><a class="btn" href="#" onclick="go('#transactions?month=2026-11');return false" style="display:inline-flex;align-items:center;text-decoration:none">${t('seeMonthTx')}</a></div>`+
+ DAYTX.slice().reverse().map(x=>{const ch=x[4]?`<span class="chip">${t(x[4])}</span>`:'';const cat=x[1]?(AR()?{Dining:'المطاعم',Transport:'المواصلات',Health:'الصحة',Shopping:'التسوق',Groceries:'البقالة'}[x[1]]:x[1]):'';
+  return `<div class="tx ${x[4]==='transfer'||x[4]==='refund'?'mute':''}" tabindex="0" role="button" aria-label="${x[0]}, ${(x[3]<0?'-':'+')+money(x[3])}, ${x[2]}"><div class="ic" style="background:${x[5]}">${x[0][0]}</div><div class="b"><div>${x[0]}${ch}</div><div class="small muted">${x[2]}${cat?' · '+cat:''}</div></div><span class="amt">${x[3]<0?'-':'+'}${money(x[3])}</span></div>`}).join('');
+ return c;}
+
+// ---- screens ----
+function render(){
+ const f=document.getElementById('frame');f.className=S.w==='mobile'?'mobile':'';f.innerHTML='';
+ document.documentElement.lang=S.lang;document.documentElement.dir=AR()?'rtl':'ltr';document.documentElement.dataset.theme=S.theme;
+ document.querySelectorAll('.ctl button').forEach(b=>b.setAttribute('aria-pressed',String(S[b.dataset.k]===b.dataset.v)));
+ const h=document.createElement('h1');
+ if(S.screen==='overview'){h.textContent=t('over');f.appendChild(h);
+  const g=document.createElement('div');g.className='grid two';g.style.marginTop='16px';
+  [paceCard(),sixCard(),whereCard(),tagCard()].forEach(x=>g.appendChild(x));f.appendChild(g);}
+ else if(S.screen==='report'||S.screen==='day'){
+  const day=S.screen==='day';h.textContent=t('repTitle');f.appendChild(h);
+  const sub=document.createElement('p');sub.className='muted';sub.innerHTML=`<span class="pill">${day?dayName(S.day):t('range')(dayName(1),dayName(18))}</span>`;sub.style.margin='8px 0 16px';f.appendChild(sub);
+  const g=document.createElement('div');g.className='grid two';
+  const n1=document.createElement('p');n1.className='notice';n1.style.gridColumn='1/-1';n1.textContent=day?t('trendHidden'):t('trendNote');g.appendChild(n1);
+  g.appendChild(repChart('rc',t('catC'),CATS,'category',t('rcAria')));g.appendChild(repChart('rt',t('tagC'),TAGS,'tag',t('rtAria')));
+  const n2=document.createElement('p');n2.className='notice';n2.style.gridColumn='1/-1';n2.textContent=t('ranksNote');g.appendChild(n2);
+  if(day){const d=dayCard();d.style.gridColumn='1/-1';g.appendChild(d)}
+  f.appendChild(g);}
+ else{h.textContent=t('txTitle');f.appendChild(h);const p=document.createElement('p');p.className='muted';p.style.margin='8px 0';p.textContent=t('txFor')(S.month||'2026-11');f.appendChild(p);}
+}
+document.querySelectorAll('.ctl button').forEach(b=>b.onclick=()=>{S[b.dataset.k]=b.dataset.v;if(b.dataset.k==='screen'&&b.dataset.v==='day')S.day=17;render()});
+addEventListener('resize',()=>render());
+render();
+</script>
+</body>
+</html>

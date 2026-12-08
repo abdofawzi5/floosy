@@ -1,15 +1,16 @@
 // Pure: what the pace chart and the 6-month chart show. Amounts leave here in the shown currency.
 import { cumulative, monthValues, paceLine, type MonthValue } from './chartTrendCalc';
 import { dayTotals, daysIn } from './overviewCalc';
+import { reportHash } from './reportParams';
 import { monthRate } from './referenceHelpers';
 import type { SpendRow } from './overviewChartsData';
 import type { MonthlyTotals, Rate } from '../types/domain';
 
-export interface PaceDay { day: number; /** Running total (a forecast point lies on the straight pace line). */ run: number; that: number; forecast: boolean }
+export interface PaceDay { day: number; /** Total so far, for the table. */ run: number; /** That day's total (bar value). */ that: number; /** After today: no bar. */ future: boolean }
 export interface PaceView { dim: number; day: number; total: number; end: number | null; empty: boolean; days: PaceDay[] }
 
-/** Cumulative spending by day. `k` converts EGP to the shown currency. Current month: actual to today, then a straight line to the month-end forecast
- * (`forecast`, EGP, the same figure the hero shows; without it, the plain pace line). */
+/** Spending per day. `k` converts EGP to the shown currency. Current month: `end` is the month-end forecast
+ * (`forecast`, EGP, the same figure the hero shows; without it, the plain pace line), for the subtitle and table only: no forecast bars. */
 export function paceView(rows: readonly SpendRow[], month: string, today: string, k: number, forecast: number | null = null): PaceView {
   const dim = daysIn(month), isCur = month === today.slice(0, 7);
   const perDay = dayTotals([...rows], month);
@@ -18,12 +19,16 @@ export function paceView(rows: readonly SpendRow[], month: string, today: string
   const line = isCur ? paceLine(cum, dim) : null;
   const end = line ? (forecast ?? line.end) * k : null;
   const days: PaceDay[] = [];
-  for (let i = 1; i <= dim; i++) {
-    if (i <= day) days.push({ day: i, run: (cum[i] ?? 0) * k, that: (perDay[i - 1]?.spent_egp ?? 0) * k, forecast: false });
-    else if (end !== null) days.push({ day: i, run: total + (end - total) * (i - day) / (dim - day), that: 0, forecast: true });
-  }
+  for (let i = 1; i <= dim; i++) days.push({ day: i, run: (cum[Math.min(i, day)] ?? 0) * k, that: i <= day ? (perDay[i - 1]?.spent_egp ?? 0) * k : 0, future: i > day });
   return { dim, day, total, end, empty: !(total > 0), days };
 }
+
+/** Where a bar or row on the Overview opens. The Report takes a day range; Transactions takes a month. */
+export const paceDayHash = (month: string, day: number): string => {
+  const d = `${month}-${String(day).padStart(2, '0')}`;
+  return reportHash({ from: d, to: d, cat: [], tag: [], merchant: [] });
+};
+export const monthTxHash = (month: string): string => `#transactions?month=${month}`;
 
 export interface MonthsView { values: MonthValue[]; empty: boolean; estimated: boolean; noRate: string[] }
 

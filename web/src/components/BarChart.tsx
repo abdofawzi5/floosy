@@ -1,6 +1,7 @@
 import { Ltr } from './Ltr';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
+import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import { barLayout, barPath, indexAt } from '../services/barGeometry';
@@ -15,6 +16,12 @@ export interface BarPoint {
   /** X-axis label. */
   tick: string;
   tickSub?: string;
+  /** With `onSelect`: false for bars that must not act (zero or future). Default true. */
+  selectable?: boolean;
+  /** With `onSelect`: full per-bar text for screen readers. */
+  ariaLabel?: string;
+  /** With `onSelect`: text of the touch "open" button in the readout. */
+  actionLabel?: string;
 }
 
 export interface BarChartProps {
@@ -25,6 +32,8 @@ export interface BarChartProps {
   ariaLabel: string;
   /** Hint shown until a bar is selected. */
   help: string;
+  /** Makes the chart interactive: called with the bar key on click, Enter or Space. A touch tap only selects and shows the action button. */
+  onSelect?: (key: string) => void;
 }
 
 const MIN_WIDTH = 120;
@@ -45,11 +54,12 @@ function useWidth() {
 }
 
 /** SVG bar chart on a zero baseline. Values <= 0 draw no bar. Arrow keys / Home / End / hover pick a bar. */
-export function BarChart({ points, format, ariaLabel, help }: BarChartProps) {
+export function BarChart({ points, format, ariaLabel, help, onSelect }: BarChartProps) {
   const rtl = useTheme().direction === 'rtl';
   const readoutId = useId();
   const { ref, w } = useWidth();
   const [sel, setSel] = useState<number | null>(null);
+  const [touch, setTouch] = useState(false);
   const n = points.length;
   const sc = niceMax(points.map((p) => p.value));
   const hasSub = points.some((p) => p.tickSub);
@@ -58,15 +68,35 @@ export function BarChart({ points, format, ariaLabel, help }: BarChartProps) {
   const pick = (i: number) => setSel(Math.max(0, Math.min(n - 1, i)));
   const picked = sel === null ? undefined : points[sel];
 
+  const optionId = (i: number) => `${readoutId}-${i}`;
+  const canAct = (i: number | null) => i !== null && !!onSelect && points[i]?.selectable !== false;
+  const activate = (i: number | null) => {
+    const p = i === null ? undefined : points[i];
+    if (p && canAct(i)) onSelect?.(p.key);
+  };
+
   const onKey = (ev: KeyboardEvent) => {
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      if (!onSelect) return;
+      ev.preventDefault();
+      activate(sel);
+      return;
+    }
     const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[ev.key];
     if (step === undefined && ev.key !== 'Home' && ev.key !== 'End') return;
     ev.preventDefault();
     pick(ev.key === 'Home' ? 0 : ev.key === 'End' ? n - 1 : (sel ?? 0) + (step ?? 0));
   };
+  const indexOf = (ev: MouseEvent<HTMLDivElement>) =>
+    indexAt(ev.clientX - ev.currentTarget.getBoundingClientRect().left, w, n, rtl);
   const onMove = (ev: PointerEvent<HTMLDivElement>) => {
-    const r = ev.currentTarget.getBoundingClientRect();
-    setSel(indexAt(ev.clientX - r.left, w, n, rtl));
+    setTouch(ev.pointerType === 'touch');
+    setSel(indexOf(ev));
+  };
+  const onClick = (ev: MouseEvent<HTMLDivElement>) => {
+    const i = indexOf(ev);
+    setSel(i);
+    if (!touch) activate(i);
   };
 
   return (
@@ -74,15 +104,21 @@ export function BarChart({ points, format, ariaLabel, help }: BarChartProps) {
       <div
         ref={ref}
         tabIndex={0}
-        role="img"
+        role={onSelect ? 'listbox' : 'img'}
         aria-label={ariaLabel}
         aria-describedby={readoutId}
+        aria-activedescendant={onSelect && sel !== null ? optionId(sel) : undefined}
         onFocus={() => setSel((s) => s ?? 0)}
         onKeyDown={onKey}
         onPointerMove={onMove}
+        onPointerDown={onSelect ? (ev) => setTouch(ev.pointerType === 'touch') : undefined}
+        onClick={onSelect ? onClick : undefined}
         className="w-full rounded"
-        style={{ minHeight: H }}
+        style={{ minHeight: H, cursor: canAct(sel) ? 'pointer' : undefined }}
       >
+        {onSelect && points.map((p, i) => (
+          <div key={p.key} id={optionId(i)} role="option" aria-selected={sel === i} aria-disabled={p.selectable === false || undefined} aria-label={p.ariaLabel ?? p.label} className="sr-only" />
+        ))}
         {w >= MIN_WIDTH && (
           <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} aria-hidden="true" focusable="false">
             {grid.values.map((v) => {
@@ -111,7 +147,10 @@ export function BarChart({ points, format, ariaLabel, help }: BarChartProps) {
         )}
       </div>
       <Typography id={readoutId} variant="body2" color="text.secondary" aria-live="polite" sx={{ mt: 1 }}>
-        {picked ? <>{picked.label} · <Ltr>{format(picked.value)}</Ltr></> : help}
+        {picked ? (picked.selectable === false && picked.value <= 0 ? picked.label : <>{picked.label} · <Ltr>{format(picked.value)}</Ltr></>) : help}
+        {touch && picked?.actionLabel && canAct(sel) && (
+          <Button variant="outlined" onClick={() => activate(sel)} sx={{ display: 'flex', mt: 1, minHeight: 44 }}>{picked.actionLabel}</Button>
+        )}
       </Typography>
     </div>
   );

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { renderThemed } from '../../components/a.test-utils';
 import { CategoryChartCard } from './CategoryChartCard';
 import { HeroCard } from './HeroCard';
@@ -28,7 +28,7 @@ const failed = { pending: false, failed: true, retry: vi.fn() };
 const set = (hook: unknown, value: object) => vi.mocked(hook as () => unknown).mockReturnValue(value);
 
 const pace = { hidden: false, currency: 'EGP' };
-const days = [{ day: 1, run: 100, that: 100, forecast: false }, { day: 2, run: 150, that: 50, forecast: false }];
+const days = [{ day: 1, run: 100, that: 100, future: false }, { day: 2, run: 150, that: 50, future: false }];
 const paceView = { dim: 28, day: 2, total: 150, end: null, empty: false, days };
 const sixView = { empty: false, estimated: false, noRate: [], values: [{ month: '2026-01', v: 900, est: false }, { month: '2026-02', v: 1000, est: false }] };
 const category = { id: 'c1', label: 'Groceries', spent: 400, budget: null, state: 'none', diff: 0, icon: null, color: undefined, disabled: false };
@@ -258,6 +258,48 @@ describe('trend charts card', () => {
     renderThemed(<TrendChartCard month="2026-02" />);
     // Assert
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+});
+
+describe('overview drill-downs', () => {
+  const six = { ...ok, currency: 'EGP', view: sixView };
+
+  test('a pace bar opens the Report for that day', () => {
+    // Arrange
+    set(usePaceCard, { ...ok, ...pace, view: paceView });
+    set(useSixMonthCard, six);
+    renderThemed(<TrendChartCard month="2026-02" />);
+    const chart = screen.getByRole('listbox', { name: /^Spending by day/ });
+    fireEvent.focus(chart);
+    // Act
+    fireEvent.keyDown(chart, { key: 'Enter' });
+    // Assert
+    expect(location.hash).toBe('#report?from=2026-02-01&to=2026-02-01');
+  });
+
+  test('a six-month table row opens Transactions for that month', () => {
+    // Arrange
+    set(usePaceCard, { ...ok, ...pace, view: paceView });
+    set(useSixMonthCard, six);
+    renderThemed(<TrendChartCard month="2026-02" />);
+    const card = within(screen.getByRole('region', { name: 'Last 6 months' }));
+    fireEvent.click(card.getByRole('button', { name: 'View as table' }));
+    // Act
+    fireEvent.click(card.getByRole('button', { name: 'See January 2026 transactions' }));
+    // Assert
+    expect(location.hash).toBe('#transactions?month=2026-01');
+  });
+
+  test('Load more shows more category rows', () => {
+    // Arrange
+    const items = Array.from({ length: 7 }, (_, i) => ({ ...category, id: `c${i}`, label: `Cat ${i}` }));
+    set(useCategoryCard, { ...ok, ...catBase, items });
+    set(useTagCard, { hidden: false, currency: 'EGP', pending: false, items: [] });
+    renderThemed(<CategoryChartCard month="2026-02" />);
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Load more (2 left)' }));
+    // Assert
+    expect(screen.queryByRole('button', { name: /Load more/ })).toBeNull();
   });
 });
 

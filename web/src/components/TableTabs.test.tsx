@@ -15,6 +15,50 @@ const setCompact = (compact: boolean) => {
 };
 afterEach(() => setCompact(false));
 
+describe('DataTable row action', () => {
+  const act = (extra: object = {}) => {
+    const onRowClick = vi.fn();
+    renderThemed(<DataTable caption="Spend" heads={heads} rows={rows} onRowClick={onRowClick} rowLabel={(r) => `Open ${r}`} {...extra} />);
+    return onRowClick;
+  };
+
+  it('the row button calls onRowClick with the row index', () => {
+    // Arrange
+    setCompact(false);
+    const onRowClick = act();
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Open 1' }));
+    // Assert
+    expect(onRowClick).toHaveBeenCalledWith(1);
+  });
+
+  it('compact card mode has the row button too', () => {
+    // Arrange
+    setCompact(true);
+    const onRowClick = act();
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Open 0' }));
+    // Assert
+    expect(onRowClick).toHaveBeenCalledWith(0);
+  });
+
+  it('a disabled row has no button', () => {
+    // Arrange / Act
+    setCompact(false);
+    act({ rowDisabled: (r: number) => r === 1 });
+    // Assert
+    expect(screen.queryByRole('button', { name: 'Open 1' })).toBeNull();
+  });
+
+  it('without onRowClick there are no buttons', () => {
+    // Arrange / Act
+    setCompact(false);
+    renderThemed(<DataTable caption="Spend" heads={heads} rows={rows} />);
+    // Assert
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
 describe('DataTable', () => {
   it('wide screen renders a table with the caption', () => {
     // Arrange

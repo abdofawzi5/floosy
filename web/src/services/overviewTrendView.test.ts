@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthsView, paceView } from './overviewTrendView';
+import { monthsView, monthTxHash, paceDayHash, paceView } from './overviewTrendView';
 
 const rows = [
   { occurred_at: '2026-02-01T10:00:00Z', spend_amount: 100 },
@@ -14,11 +14,18 @@ describe('paceView', () => {
     expect([v.days.length, v.total, v.end]).toEqual([28, 150, null]);
   });
 
-  it('current month: forecast points continue on the straight pace line to month end', () => {
+  it('each bar is that day total, not the running sum', () => {
+    // Arrange / Act
+    const v = paceView(rows, '2026-02', '2026-03-05', 1);
+    // Assert
+    expect(v.days.slice(0, 3).map((d) => d.that)).toEqual([100, 0, 50]);
+  });
+
+  it('current month: days after today have no bar value and are marked future', () => {
     // Arrange / Act
     const v = paceView(rows, '2026-02', '2026-02-04', 1);
     // Assert
-    expect(v.days.at(-1)).toEqual({ day: 28, run: 150 / 4 * 28, that: 0, forecast: true });
+    expect(v.days.at(-1)).toEqual({ day: 28, run: 150, that: 0, future: true });
   });
 
   it('ends the forecast line at the given month-end forecast', () => {
@@ -58,5 +65,17 @@ describe('monthsView', () => {
     const v = monthsView(totals as never, '2026-01', false, []);
     // Assert
     expect(v.values.map((x) => x.month)).toEqual(['2026-01']);
+  });
+});
+
+describe('drill hashes', () => {
+  it('a day opens the Report for that one day', () => {
+    // Arrange / Act / Assert
+    expect(paceDayHash('2026-02', 7)).toBe('#report?from=2026-02-07&to=2026-02-07');
+  });
+
+  it('a month opens Transactions for that month', () => {
+    // Arrange / Act / Assert
+    expect(monthTxHash('2026-02')).toBe('#transactions?month=2026-02');
   });
 });

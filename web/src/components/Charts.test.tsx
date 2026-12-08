@@ -18,6 +18,89 @@ const chart = () => (
   <BarChart points={points} format={(v) => `EGP ${v}`} ariaLabel="Spending by month" help="Hover a bar" />
 );
 
+describe('BarChart onSelect', () => {
+  const first: BarPoint = { key: 'm1', value: 100, label: 'Jan 2026', tick: 'Jan' };
+  const interactive = (onSelect: (k: string) => void) => (
+    <BarChart points={[...points.slice(0, 2).map((p, i) => (i === 1 ? { ...p, selectable: false, actionLabel: 'Open' } : p)), ...points.slice(2)]} format={(v) => `EGP ${v}`} ariaLabel="Spending" help="Pick" onSelect={onSelect} />
+  );
+
+  it('becomes a listbox', () => {
+    // Arrange / Act
+    renderThemed(interactive(vi.fn()));
+    // Assert
+    expect(screen.getByRole('listbox', { name: 'Spending' })).toBeInTheDocument();
+  });
+
+  it('Enter activates the selected bar', () => {
+    // Arrange
+    const onSelect = vi.fn();
+    renderThemed(interactive(onSelect));
+    const el = screen.getByRole('listbox');
+    fireEvent.focus(el);
+    // Act
+    fireEvent.keyDown(el, { key: 'Enter' });
+    // Assert
+    expect(onSelect).toHaveBeenCalledWith('m1');
+  });
+
+  it('Space activates the selected bar', () => {
+    // Arrange
+    const onSelect = vi.fn();
+    renderThemed(interactive(onSelect));
+    const el = screen.getByRole('listbox');
+    fireEvent.keyDown(el, { key: 'End' });
+    // Act
+    fireEvent.keyDown(el, { key: ' ' });
+    // Assert
+    expect(onSelect).toHaveBeenCalledWith('m3');
+  });
+
+  it('a bar marked not selectable does not activate', () => {
+    // Arrange
+    const onSelect = vi.fn();
+    renderThemed(interactive(onSelect));
+    const el = screen.getByRole('listbox');
+    fireEvent.focus(el);
+    fireEvent.keyDown(el, { key: 'ArrowRight' });
+    // Act
+    fireEvent.keyDown(el, { key: 'Enter' });
+    // Assert
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('a mouse click activates the bar under the pointer', () => {
+    // Arrange
+    const onSelect = vi.fn();
+    renderThemed(interactive(onSelect));
+    // Act (jsdom width is 0, so the last-bar index clamps to a valid bar)
+    fireEvent.click(screen.getByRole('listbox'), { clientX: 0 });
+    // Assert
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it('a touch tap only selects and shows the action button', () => {
+    // Arrange
+    const onSelect = vi.fn();
+    renderThemed(<BarChart points={[{ ...first, actionLabel: 'Open day' }]} format={(v) => `${v}`} ariaLabel="S" help="Pick" onSelect={onSelect} />);
+    const el = screen.getByRole('listbox');
+    // Act
+    fireEvent.pointerMove(el, { pointerType: 'touch' });
+    // Assert
+    expect(screen.getByRole('button', { name: 'Open day' })).toBeInTheDocument();
+  });
+
+  it('the touch action button activates', () => {
+    // Arrange
+    const onSelect = vi.fn();
+    renderThemed(<BarChart points={[{ ...first, actionLabel: 'Open day' }]} format={(v) => `${v}`} ariaLabel="S" help="Pick" onSelect={onSelect} />);
+    fireEvent.pointerMove(screen.getByRole('listbox'), { pointerType: 'touch' });
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Open day' }));
+    // Assert
+    expect(onSelect).toHaveBeenCalledWith('m1');
+  });
+});
+
 describe('BarChart', () => {
   it('has an accessible name', () => {
     // Arrange / Act

@@ -11,20 +11,14 @@ import { RankList, type RankRow } from '../../components/RankList';
 import { overviewChartStrings } from '../../i18n/overviewCharts';
 import { useT } from '../../i18n/useT';
 import { money } from '../../services/format';
-import type { Lang } from '../../services/uiPrefs';
 import { useUiStore } from '../../stores/uiStore';
 import { ChartState } from './ChartState';
 import { useCategoryCard, useTagCard } from './chartHooks';
 
 const go = (key: string, month: string) => (id: string) => { location.hash = `#transactions?${key}=${encodeURIComponent(id)}&month=${month}`; };
 
-function otherRow(t: (key: 'inc' | 'other', vars?: Record<string, string | number>) => string, currency: string, lang: Lang) {
-  return (rest: RankRow[]): RankRow => {
-    const spent = rest.reduce((a, r) => a + r.value, 0), inc = t('inc', { n: rest.map((r) => r.label).join(lang === 'ar' ? '، ' : ', ') });
-    return { id: 'other', label: t('other'), value: spent, caption: inc, isOther: true, tile: <Avatar name="" icon="tag" size={36} />,
-      amount: <Money amount={spent} currency={currency} lang={lang} />, ariaLabel: `${t('other')}: ${money(spent, currency, lang)}. ${inc}` };
-  };
-}
+const pageOf = (t: (key: 'more' | 'shown', vars?: Record<string, string | number>) => string) =>
+  ({ size: 5, step: 5, moreLabel: (n: number) => t('more', { n }), statusLabel: (a: number, b: number) => t('shown', { a, b }) });
 
 /** Where it went (with budgets), spending by tag, and the share chart. */
 export function CategoryChartCard({ month }: { month: string }) {
@@ -56,11 +50,10 @@ function WhereCard({ month }: { month: string }) {
       ariaLabel: `${label}${r.disabled ? `, ${t('disabled')}` : ''}: ${P(r.spent)}. ${caption}. ${t('drill')}`,
     };
   });
-  const other = otherRow(t, currency, lang);
   const all = items.length > 0 && <Button variant="text" sx={{ minHeight: 44 }} href={`#transactions?month=${month}`}>{t('allCats')}</Button>;
   return (
     <Card title={t('cat')} action={all || undefined}>
-      <RankList rows={rows} top={5} makeOther={other} onDrill={go('category', month)} empty={{ title: t('catEmpty'), body: t('catEmptyB') }} />
+      <RankList rows={rows} page={pageOf(t)} onDrill={go('category', month)} empty={{ title: t('catEmpty'), body: t('catEmptyB') }} />
     </Card>
   );
 }
@@ -82,10 +75,9 @@ function TagCard({ month }: { month: string }) {
       ariaLabel: `${r.label}${r.disabled ? `, ${t('disabled')}` : ''}: ${P(r.spent)}. ${caption}. ${t('drill')}`,
     };
   });
-  const other = otherRow(t, currency, lang);
   return (
     <Card title={t('tags')} action={<Button variant="text" sx={{ minHeight: 44 }} href="#settings?tab=tags">{t('allTags')}</Button>}>
-      <RankList rows={rows} top={5} makeOther={other} onDrill={go('tag', month)} note={t('tagNote')}
+      <RankList rows={rows} page={pageOf(t)} onDrill={go('tag', month)} note={t('tagNote')}
         empty={{ title: t('tagEmpty'), body: t('tagEmptyB'), action: <Button variant="outlined" href="#settings?tab=tags">{t('tagManage')}</Button> }} />
     </Card>
   );
