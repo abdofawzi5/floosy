@@ -15,7 +15,8 @@ export type TxRowProps = {
   meta?: string;
   /** At most the status chips (declined, pending, hidden, not an expense, manual). */
   chips?: ReactNode;
-  amount: number;
+  /** null: no amount to show (rendered as a dash). */
+  amount: number | null;
   currency?: string;
   lang: Lang;
   /** Show + for money in. */
@@ -46,7 +47,7 @@ export function TxRow({ lead, title, heading, meta, chips, amount, currency, lan
       onClick={onClick}
       end={
         <Box component="span" sx={{ color: muted ? 'text.secondary' : 'text.primary', textDecoration: struck ? 'line-through' : 'none' }}>
-          <Money amount={amount} currency={currency} lang={lang} sign={sign} />
+          {amount === null ? '—' : <Money amount={amount} currency={currency} lang={lang} sign={sign} />}
         </Box>
       }
     />

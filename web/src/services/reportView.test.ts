@@ -85,6 +85,37 @@ describe('buildReport', () => {
     expect(m.day?.map((x) => x.id)).toEqual(['z']);
   });
 
+  const dayOf = (extra: ReportRow[], c = ctx, rates: Rate[] = []) =>
+    buildReport([row('a', 10)], { ...st, from: '2026-11-05', to: '2026-11-05' }, refs(rates), c, [row('a', 10), ...extra]);
+
+  it('day list shows a salary row at its real amount', () => {
+    // Arrange / Act
+    const m = dayOf([row('s', 0, { kind: 'salary', is_spend: false, amount: 900, amount_egp: 900 })]);
+    // Assert
+    expect(m.day?.find((x) => x.id === 's')?.amount).toBe(900);
+  });
+
+  it('day list shows a transfer out as a negative amount', () => {
+    // Arrange / Act
+    const m = dayOf([row('x', 0, { kind: 'xfer_out', is_spend: false, amount: 300, amount_egp: 300 })]);
+    // Assert
+    expect(m.day?.find((x) => x.id === 'x')?.amount).toBe(-300);
+  });
+
+  it('USD converts a non-spend day row with the month rate', () => {
+    // Arrange / Act
+    const m = dayOf([row('s', 0, { kind: 'salary', is_spend: false, amount: 900, amount_egp: 900 })], { ...ctx, usd: true }, [{ month: '2026-11', egp_per_usd: 50 } as Rate]);
+    // Assert
+    expect(m.day?.find((x) => x.id === 's')?.amount).toBe(18);
+  });
+
+  it('USD with no rate keeps a non-spend day row with no amount', () => {
+    // Arrange / Act
+    const m = dayOf([row('s', 0, { kind: 'salary', is_spend: false, amount: 900, amount_egp: 900 })], { ...ctx, usd: true });
+    // Assert
+    expect(m.day?.find((x) => x.id === 's')?.amount).toBeNull();
+  });
+
   it('a category filter applies to the day rows', () => {
     // Arrange
     const dayRaw = [row('a', 10), row('b', 0, { category_id: 'a', is_spend: false })];

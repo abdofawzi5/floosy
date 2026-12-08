@@ -350,6 +350,14 @@ test.describe('Report single day', () => {
     await expect(page.getByRole('button', { name: /^Sample Salary,/ })).toBeVisible();
   });
 
+  test('the salary row shows its real amount', async ({ page }) => {
+    // Arrange / Act
+    await open(page, dayHash);
+
+    // Assert
+    await expect(page.getByRole('button', { name: /^Sample Salary, EGP \+900\.00,/ })).toBeVisible();
+  });
+
   test('does not list another day\'s transaction', async ({ page }) => {
     // Arrange
     await open(page, dayHash);

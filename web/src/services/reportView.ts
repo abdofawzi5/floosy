@@ -5,6 +5,7 @@ import type { ComboOption } from '../components/Combobox';
 import { biggest, byCategory, byMerchant, byTag, cairoDayOf, newestFirst, select, summary, toUsd, trend, type RankedRow, type ReportSummary } from './reportCalc';
 import { date, monthLabel } from './format';
 import { SPEND_KINDS } from './kinds';
+import { MONEY_IN } from './transactionRow';
 import { accountName, merchantName, monthRate, name, palVar, pickable, rowLabel, userCategories, type Lang } from './referenceHelpers';
 import { days } from './tagRangeCalc';
 import type { AccountLabel, ReportRow } from './reportData';
@@ -26,7 +27,7 @@ export type KindKey = (typeof KIND_KEYS)[number] | 'other';
 export type TxChip = 'declined' | 'ratePending' | 'notExpense' | 'manual';
 export interface BiggestItem {
   id: string; title: string; kind: KindKey; date: string; categoryName: string | null; accountName: string;
-  spend: boolean; icon: string; color: string | undefined; amount: number; chips: TxChip[];
+  spend: boolean; icon: string; color: string | undefined; /** null: USD mode and the month has no rate. */ amount: number | null; chips: TxChip[];
 }
 export interface ReportModel {
   /** USD mode: months with no rate and how many rows they hold; their rows are left out. */
@@ -113,12 +114,19 @@ export function buildReport(raw: ReportRow[], st: ReportState, refs: ReportRefs,
   const toItem = (r: ReportRow, i: number): BiggestItem => {
     // v_transactions decides (migration 032); the kind list only covers a row that has no is_spend yet.
     const spend = r.is_spend ?? SPEND_KINDS.some((k) => k === r.kind);
+    // A non-spend row has no spend_amount: show its real EGP amount (in, +; out or declined, -), converted in USD mode.
+    const real = () => {
+      const e = Number(r.amount_egp ?? r.amount ?? 0) * (MONEY_IN.includes(r.kind ?? '') ? 1 : -1);
+      if (!usd) return e;
+      const rate = Number(monthRate(refs.rates, cairoDayOf(r.occurred_at).slice(0, 7))?.egp_per_usd);
+      return rate > 0 ? e / rate : null;
+    };
     const cat = spend && r.category_id ? catById.get(r.category_id) : undefined;
     return {
       id: r.id ?? String(i), title: rowLabel(r, refs.merchants), kind: kindKey(r.kind), date: date(r.occurred_at ?? '', lang, { day: 'numeric', month: 'short', year: 'numeric' }),
       categoryName: cat ? name(cat, lang) : null, accountName: accountName(r.account_id, refs.accounts, lang), spend,
       icon: spend ? cat?.icon ?? 'tag' : KIND_ICON[r.kind ?? ''] ?? 'list', color: spend ? palVar(cat?.color, cat?.color_hex) : undefined,
-      amount: -Number(r.spend_amount), chips: chipsOf(r, spend),
+      amount: spend ? -Number(r.spend_amount) : real(), chips: chipsOf(r, spend),
     };
   };
   return {

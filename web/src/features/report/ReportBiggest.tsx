@@ -32,7 +32,7 @@ export function ReportBiggest({ model, currency, link, day }: Props) {
               <TxRow lead={<Avatar name="" icon={x.icon} color={x.color} size={40} />} title={title} meta={meta} lang={lang} currency={currency}
                 amount={x.amount} sign muted={!x.spend} onClick={() => open(`${DETAIL_PREFIX}${x.id}`)}
                 chips={chips.length ? <div className="flex gap-1">{chips.map((c) => <Chip key={c} label={c} />)}</div> : undefined}
-                label={[title, money(x.amount, currency, lang, { sign: true }), meta, ...chips].join(', ')} />
+                label={[title, x.amount === null ? '—' : money(x.amount, currency, lang, { sign: true }), meta, ...chips].join(', ')} />
             </li>
           );
         })}

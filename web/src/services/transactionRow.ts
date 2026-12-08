@@ -15,7 +15,7 @@ const KIND_ICON: Record<string, string> = {
   xfer_in: 'arrow-down-left', salary: 'arrow-down-left', card_payment: 'credit-card', cash_expense: 'banknote',
 };
 export const kindIcon = (kind: string | null): string => KIND_ICON[kind ?? ''] ?? 'list';
-const MONEY_IN = ['refund', 'salary', 'xfer_in'];
+export const MONEY_IN = ['refund', 'salary', 'xfer_in'];
 
 /** v_transactions decides (is_spend); the kind list covers rows it did not classify. */
 export const isSpend = (x: TxItem): boolean => x.is_spend ?? SPEND_KINDS.some((k) => k === x.kind);

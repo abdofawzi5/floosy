@@ -3451,3 +3451,8 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: typecheck, lint, vitest (1606/1606), e2e (260/260) all exit 0; checked 450-455 criteria by tests/code/docs; owner items EN+AR on dev server (14/14 scratch Playwright checks, screenshots outside repo); 457 all 7 criteria checked (transfer row proven by scratch fixture).
 - Result: 456 PASS, status done. 457 PASS on all criteria. Observation: non-spend rows in the day list show amount 0.00 (salary 900 shows +EGP 0.00).
 - Next: main session commits and pushes to main (no PR). Consider a follow-up to show real amounts on non-spend day rows.
+
+## 2026-12-08 04:37 — executor — 458 report day list real amounts
+- Did: non-spend day rows show real signed EGP amount; USD converts, no rate shows a dash.
+- Result: typecheck/lint ok, vitest 1610, e2e 261 pass.
+- Next: verify.
