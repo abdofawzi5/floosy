@@ -37,4 +37,13 @@ describe('tagItems', () => {
     // Assert
     expect(r.map((x) => x.id).sort()).toEqual(['t1', 't2']);
   });
+
+  it('a tagged xfer_out counts', () => {
+    // Arrange
+    const rows = [{ spend_amount: 40, category_id: 'xfer', tag_ids: ['t1'], kind: 'xfer_out' }] as never;
+    // Act
+    const r = tagItems(rows, [cat('xfer', { type: 'transfer' })], [{ id: 't1', name: 'One' }] as unknown as Tag[], 'en', 1);
+    // Assert
+    expect(r.map((x) => x.spent)).toEqual([40]);
+  });
 });

@@ -15,9 +15,12 @@ describe('transaction detail invalidation lists', () => {
     expect(keys).toEqual(expected);
   });
 
-  it('a tag change refreshes lists, overview and report only', () => {
+  it('a tag change refreshes every view spending can change in', () => {
     // Arrange
-    const expected = [queryKeys.transactions.all, queryKeys.overview.all, queryKeys.report.all];
+    const expected = [
+      queryKeys.transactions.all, queryKeys.overview.all, queryKeys.report.all, queryKeys.review.all,
+      queryKeys.accounts.all, queryKeys.merchants.all, queryKeys.usd.all,
+    ];
     // Act
     const keys = [...TAG_KEYS];
     // Assert

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TAG_SPEND_KEYS } from '../../../services/queryKeys';
 import { CATEGORY_TAG_INVALIDATES, SAVE_CATEGORY_INVALIDATES, TOGGLE_CATEGORY_INVALIDATES } from './useCategoryMutations';
 
 describe('category mutation keys', () => {
@@ -20,9 +21,9 @@ describe('category mutation keys', () => {
     expect(keys).toEqual(expected);
   });
 
-  it('a tag change refreshes both link lists and transactions', () => {
+  it('a tag change refreshes both link lists and every spend view', () => {
     // Arrange
-    const expected = [['settings', 'categoryTags', null], ['settings', 'tagLinks'], ['transactions']];
+    const expected = [['settings', 'categoryTags', null], ['settings', 'tagLinks'], ...TAG_SPEND_KEYS];
     // Act
     const keys = CATEGORY_TAG_INVALIDATES;
     // Assert

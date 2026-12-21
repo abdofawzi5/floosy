@@ -139,10 +139,10 @@ export function buildReport(raw: ReportRow[], st: ReportState, refs: ReportRefs,
 
 export interface FilterOptions { cat: ComboOption[]; tag: ComboOption[]; merchant: ComboOption[] }
 
-/** The three filter lists. Disabled categories are not offered, as before. */
+/** The three filter lists. Disabled categories are not offered, as before. Transfers out is kept: it can hold spending (a tag makes it count), so its rank bar must be clickable. */
 export function filterOptions(refs: ReportRefs, lang: Lang): FilterOptions {
   return {
-    cat: pickable(userCategories(refs.categories)).map((c) => ({ value: c.id, label: name(c, lang), icon: c.icon, color: palVar(c.color, c.color_hex) })),
+    cat: pickable([...userCategories(refs.categories), ...refs.categories.filter((c) => c.id === 'transfer_out')]).map((c) => ({ value: c.id, label: name(c, lang), icon: c.icon, color: palVar(c.color, c.color_hex) })),
     tag: refs.tags.map((t) => ({ value: t.id, label: name(t, lang), icon: 'tag', color: palVar(t.color, t.color_hex) })),
     merchant: refs.merchants.map((m) => ({ value: m.id, label: merchantName(refs.merchants, m.id) })).sort((a, b) => a.label.localeCompare(b.label, lang)),
   };

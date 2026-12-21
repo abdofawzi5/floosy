@@ -58,22 +58,22 @@ test('saving a transaction leaves reference data and settings alone', async () =
   expect(names.filter((n) => ['categories', 'tags', 'settings'].includes(n))).toEqual([]);
 });
 
-test('toggling a tag does not refresh the accounts card', async () => {
+test('toggling a tag refreshes the accounts card, because a tag can make a transfer spending', async () => {
   // Arrange
   const use = () => useToggleTag();
   // Act
   const names = await stale(use, { id: 'tx-1', tagId: 't-1', on: true });
   // Assert
-  expect(names).not.toContain('accounts');
+  expect(names).toContain('accounts');
 });
 
-test('toggling a tag refreshes the list, overview and report cards', async () => {
+test('toggling a tag refreshes the list, overview, report, accounts and review cards', async () => {
   // Arrange
   const use = () => useToggleTag();
   // Act
   const names = await stale(use, { id: 'tx-1', tagId: 't-1', on: true });
   // Assert
-  expect(names).toEqual(['list', 'kpis', 'regret', 'report']);
+  expect(names).toEqual(['list', 'kpis', 'regret', 'report', 'accounts', 'unreviewed']);
 });
 
 test('rating a purchase refreshes only the list, regret and check-in cards', async () => {

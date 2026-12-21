@@ -619,6 +619,54 @@ export type Database = {
         }
         Relationships: []
       }
+      transaction_tag_exclusions: {
+        Row: {
+          created_at: string
+          tag_id: string
+          transaction_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          tag_id: string
+          transaction_id: string
+        }
+        Update: {
+          created_at?: string
+          tag_id?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_tag_exclusions_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_tag_exclusions_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_tag_exclusions_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "v_spending"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_tag_exclusions_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "v_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transaction_tags: {
         Row: {
           created_at: string
@@ -1008,6 +1056,7 @@ export type Database = {
           currency: string | null
           description: string | null
           edited: boolean | null
+          excluded_tag_ids: string[] | null
           fx_rate: number | null
           fx_source: string | null
           id: string | null

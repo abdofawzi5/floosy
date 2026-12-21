@@ -67,6 +67,9 @@ export const activeCategoryTags = (links: readonly { tag_id: string; since: stri
 };
 
 /** First enabled tag (not on the row yet) whose date range holds the row's day. */
+/** Every tag id the row already has or the owner removed from it: none of these is suggested again. */
+export const rowTagIds = (row: Pick<Transaction, 'tag_ids' | 'excluded_tag_ids'>): string[] => [...(row.tag_ids ?? []), ...(row.excluded_tag_ids ?? [])];
+
 export function suggestedTag<T extends { id: string; disabled: boolean | null }>(
   tags: readonly T[], ranges: ReadonlyMap<string, readonly DayRange[]>, day: string, onRow: readonly string[],
 ): { tag: T; range: DayRange } | null {
@@ -77,8 +80,8 @@ export function suggestedTag<T extends { id: string; disabled: boolean | null }>
   return null;
 }
 
-/** Where an inherited tag comes from: the account, the category, or both. */
-export const tagSource = (inAccount: boolean, inCategory: boolean): 'both' | 'acc' | 'cat' => (inAccount ? (inCategory ? 'both' : 'acc') : 'cat');
+/** Where an inherited tag comes from: the account, the category, both, or (neither) a date range. */
+export const tagSource = (inAccount: boolean, inCategory: boolean): 'both' | 'acc' | 'cat' | 'range' => (inAccount ? (inCategory ? 'both' : 'acc') : inCategory ? 'cat' : 'range');
 
 /** A tag can have several date ranges; group them by tag. */
 export function groupRanges(rows: readonly (DayRange & { tag_id: string })[]): Map<string, DayRange[]> {

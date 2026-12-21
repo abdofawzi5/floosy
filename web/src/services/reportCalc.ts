@@ -7,7 +7,7 @@ export const MAX_DAY_BUCKETS = 62; // design: by day up to this many days, else 
 const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const cairoDayOf = (ts: string | null): string => dayFmt.format(new Date(ts ?? NaN)); // 'YYYY-MM-DD'
 // Only the columns the maths reads, so a screen may load fewer.
-export type CalcRow = Pick<Transaction, 'occurred_at' | 'spend_amount' | 'category_id' | 'tag_ids' | 'merchant_id'>;
+export type CalcRow = Pick<Transaction, 'occurred_at' | 'spend_amount' | 'category_id' | 'tag_ids' | 'merchant_id' | 'kind'>;
 const num = (r: CalcRow): number => Number(r.spend_amount);
 
 export interface ReportFilter { from: string; to: string; cats?: string[]; tags?: string[]; merchants?: string[] }

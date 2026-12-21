@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'">
+<title>Floosy: remove an inherited tag (task 462)</title>
+<link rel="stylesheet" href="../../../web/tokens.css">
+<link rel="stylesheet" href="prototype.css">
+<script defer src="prototype.js"></script>
+</head>
+<body>
+<div class="proto" role="region" aria-label="Prototype controls (not part of the app)">
+  <b>PROTOTYPE</b>
+  <label>Language <select id="p-lang"><option value="en">English</option><option value="ar">العربية</option></select></label>
+  <label>Theme <select id="p-theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label><input type="checkbox" id="p-rev"> Reviewed (locked)</label>
+  <label>Next write <select id="p-save"><option value="ok">Works</option><option value="slow">Slow (shows saving)</option><option value="fail">Fails</option></select></label>
+  <button type="button" id="p-reset">Reset</button>
+</div>
+<main>
+  <section class="dlg" role="group" aria-labelledby="d-title">
+    <h2 id="d-title"></h2>
+    <p class="muted" id="d-sum"></p>
+    <div id="lock"></div>
+    <section class="tags" aria-labelledby="h-hand">
+      <h3 id="h-hand"></h3><p class="muted" id="hand-help"></p>
+      <div class="chips" id="hand"></div>
+    </section>
+    <section class="tags" aria-labelledby="h-inh">
+      <h3 id="h-inh"></h3><p class="muted" id="inh-help"></p>
+      <ul class="chips" id="inh"></ul>
+      <div id="err"></div>
+    </section>
+    <div role="status" aria-live="polite" class="vh" id="live"></div>
+  </section>
+</main>
+</body>
+</html>

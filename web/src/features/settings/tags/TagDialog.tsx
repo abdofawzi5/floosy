@@ -58,7 +58,7 @@ export function TagDialog({ tag, ranges, dated, onClose }: TagDialogProps) {
 
   const run = () => {
     const range = dated ? { mineId: mine?.id ?? null, since: from, until: to } : null;
-    save.mutate({ id: tag?.id ?? createdId, fields: { name: en.trim(), name_ar: ar.trim(), color: color.color, color_hex: color.hex }, range, onTagId: setCreatedId }, { onSuccess: onClose });
+    save.mutate({ id: tag?.id ?? createdId, fields: { name: en.trim(), name_ar: ar.trim(), color: color.color, color_hex: color.hex }, range, rangeChanged: range !== null && (range.since !== (mine?.since ?? '') || range.until !== (mine?.until ?? '')), onTagId: setCreatedId }, { onSuccess: onClose });
   };
   const submit = () => {
     setTried(true);

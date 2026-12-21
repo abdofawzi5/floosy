@@ -1,0 +1,46 @@
+/* Task 462 prototype. Tokens from web/tokens.css; logical properties only. */
+@font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url(../../../web/fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;font-display:swap;src:url(../../../web/fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:400;font-display:swap;src:url(../../../web/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:600;font-display:swap;src:url(../../../web/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-background);color:var(--color-text);font-family:var(--font-body);font-size:var(--text-body-size-desktop);line-height:var(--text-body-line-height)}
+html[lang="ar"] body{line-height:var(--text-line-height-body-arabic)}
+html[lang="ar"] *{letter-spacing:0}
+:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}
+.vh{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.muted{color:var(--color-text-muted)}
+.ico{inline-size:18px;block-size:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.proto{border-block-end:2px dashed var(--color-border-strong);background:var(--color-surface-sunken);padding:var(--space-8) var(--space-16);display:flex;flex-wrap:wrap;gap:var(--space-8) var(--space-16);align-items:center;font-size:var(--text-small-size-desktop)}
+.proto label{display:inline-flex;gap:var(--space-4);align-items:center}
+.proto select,.proto button{font:inherit;min-block-size:32px;border:1px solid var(--color-border-strong);border-radius:8px;background:var(--color-surface);color:var(--color-text);padding:0 var(--space-8)}
+main{padding:var(--space-24) var(--space-16)}
+.dlg{max-inline-size:560px;margin:0 auto;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);padding:var(--space-24);display:flex;flex-direction:column;gap:var(--space-16)}
+.dlg h2{margin:0;font-size:var(--text-h2-size-desktop,22px);font-weight:600}
+.dlg h3{margin:0;font-size:var(--text-h3-size-desktop);font-weight:600}
+.dlg p{margin:0}
+.tags{display:flex;flex-direction:column;gap:var(--space-8)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--space-8);margin:0;padding:0;list-style:none}
+/* Chip: the existing shared look (outlined, 32px, icon coloured by the tag). */
+.chip{display:inline-flex;align-items:center;gap:var(--space-4);min-block-size:32px;padding-inline:var(--space-8);border:1px solid var(--color-border-strong);border-radius:8px;background:transparent;font:inherit;font-size:var(--text-small-size-desktop);color:var(--color-text)}
+.chip .ico.tag{color:var(--c)}
+.chip small{color:var(--color-text-muted)}
+/* New option: onRemove (X). Visual 24px, hit area 44px via padding on a pseudo-free wrapper. */
+.chip .x{display:inline-grid;place-items:center;inline-size:44px;block-size:44px;margin-block:-8px;margin-inline-end:-8px;border:0;background:none;color:var(--color-text-muted);border-radius:50%;cursor:pointer;font:inherit}
+.chip .x:hover:not(:disabled){background:var(--color-surface-sunken);color:var(--color-text)}
+.chip .x:disabled{opacity:.5;cursor:not-allowed}
+/* New option: struck. Muted, line through the name; the Restore button stays full strength. */
+.chip.struck{background:var(--color-surface-sunken);border-style:dashed}
+.chip.struck .nm{text-decoration:line-through;color:var(--color-text-muted)}
+.chip.struck .ico.tag{color:var(--color-text-muted)}
+.item{display:inline-flex;align-items:center;gap:var(--space-4);flex-wrap:wrap}
+.btn{font:inherit;min-block-size:44px;padding:0 var(--space-12);border-radius:var(--radius-button);cursor:pointer;border:0;background:none;color:var(--color-primary);font-weight:600;display:inline-flex;align-items:center;gap:var(--space-4)}
+.btn:hover:not(:disabled){background:var(--color-primary-tint)}
+.btn:disabled{color:var(--color-text-muted);opacity:.6;cursor:not-allowed}
+.notice{display:flex;gap:var(--space-12);padding:var(--space-12) var(--space-16);border:1px solid var(--color-border-strong);border-radius:var(--radius-card);background:var(--color-surface)}
+.notice .ico{margin-block-start:3px}
+.notice.err .ico{color:var(--color-error)}
+.notice.info .ico{color:var(--color-info)}
+.notice b{display:block}
+.saving{color:var(--color-text-muted);font-size:var(--text-small-size-desktop)}
+[dir="rtl"] .corner{transform:scaleX(-1)}

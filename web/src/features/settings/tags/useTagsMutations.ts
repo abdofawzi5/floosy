@@ -2,7 +2,7 @@ import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-quer
 import { settingsTagsStrings } from '../../../i18n/settingsTags';
 import { useT } from '../../../i18n/useT';
 import { name } from '../../../services/referenceHelpers';
-import { queryKeys } from '../../../services/queryKeys';
+import { queryKeys, TAG_SPEND_KEYS } from '../../../services/queryKeys';
 import { invalidateKeys } from '../../../services/queryClient';
 import { saveRange, saveTag, setTagDisabled, type RangeChange, type TagFields } from '../../../services/tagsApi';
 import { useToastStore } from '../../../stores/toastStore';
@@ -22,20 +22,22 @@ export type SaveTagInput = {
   fields: TagFields;
   /** null leaves the dates alone (Trip tags off). */
   range: RangeChange | null;
+  /** True when the dates differ from the saved ones; only then do spending views refresh. */
+  rangeChanged?: boolean;
   /** Called once the tag row exists, so a retry after a range failure updates it instead of inserting a second tag. */
   onTagId: (id: string) => void;
 };
 
 export function useSaveTag() {
   const t = useT(settingsTagsStrings);
-  const refresh = useRefresh(SAVE_TAG_INVALIDATES);
+  const client = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, fields, range, onTagId }: SaveTagInput) => {
       const tagId = await saveTag(id, fields);
       onTagId(tagId);
       if (range) await saveRange(tagId, range.mineId, range.since, range.until);
     },
-    onSuccess: (_, { id, fields }) => { useToastStore.getState().show(id ? t('saved') : t('added', { n: fields.name })); return refresh(); },
+    onSuccess: (_, { id, fields, rangeChanged }) => { useToastStore.getState().show(id ? t('saved') : t('added', { n: fields.name })); return invalidateKeys(client, rangeChanged ? [...SAVE_TAG_INVALIDATES, ...TAG_SPEND_KEYS] : SAVE_TAG_INVALIDATES); },
   });
 }
 

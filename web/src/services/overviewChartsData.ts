@@ -3,7 +3,7 @@ import { unwrapList } from './referenceData';
 import type { MonthlySummary, Transaction } from '../types/domain';
 
 export type SpendRow = Pick<Transaction, 'occurred_at' | 'spend_amount'> & Partial<Pick<Transaction, 'currency'>>;
-export type TagRow = Pick<Transaction, 'spend_amount' | 'category_id' | 'tag_ids'>;
+export type TagRow = Pick<Transaction, 'spend_amount' | 'category_id' | 'tag_ids' | 'kind'>;
 
 /** The month's spending rows (feeds the pace chart and the "what counts" label). */
 export const fetchSpendingRows = async (month: string): Promise<SpendRow[]> =>
@@ -18,7 +18,7 @@ const PAGE = 1000;
 export async function fetchTagRows(month: string): Promise<TagRow[]> {
   const out: TagRow[] = [];
   for (let at = 0; ; at += PAGE) {
-    const page = unwrapList(await db.from('v_transactions').select('spend_amount,category_id,tag_ids').eq('month', month).neq('spend_amount', 0).order('id').range(at, at + PAGE - 1));
+    const page = unwrapList(await db.from('v_transactions').select('spend_amount,category_id,tag_ids,kind').eq('month', month).neq('spend_amount', 0).order('id').range(at, at + PAGE - 1));
     out.push(...page);
     if (page.length < PAGE) return out;
   }

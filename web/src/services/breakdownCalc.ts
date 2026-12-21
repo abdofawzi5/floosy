@@ -21,11 +21,12 @@ export function breakdown<R extends SpendRow>(rows: R[], keysOf: (row: R) => str
   return [...byKey.values()].filter(k => k.spent > 0).sort((a, b) => b.spent - a.spent);
 }
 
-// Mirrors v_spending (migration 004): non-zero EGP amount and an expense or installment category.
-export function isSpending(row: Pick<Transaction, 'spend_amount' | 'category_id'>, categoriesById: Map<string, Pick<Category, 'type'>>): boolean {
+// Mirrors v_spending (004, 032): non-zero EGP amount and an expense/installment category, or an xfer_out (spend_amount is only non-zero there when v_transactions says it is spend).
+export function isSpending(row: Pick<Transaction, 'spend_amount' | 'category_id' | 'kind'>, categoriesById: Map<string, Pick<Category, 'type'>>): boolean {
   if (row.spend_amount == null) return false;
   const x = Number(row.spend_amount);
   if (Number.isNaN(x) || x === 0) return false;
+  if (row.kind === 'xfer_out') return true;
   const type = row.category_id == null ? undefined : categoriesById.get(row.category_id)?.type;
   return type === 'expense' || type === 'installment';
 }

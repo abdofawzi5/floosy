@@ -2,11 +2,11 @@ import type { Category, Transaction } from '../types/domain';
 import { biggest, byCategory, byMerchant, byTag, select, summary, toUsd, trend } from './reportCalc';
 
 const cat = (id: string, type: string): Category => ({ id, type, name: id, name_ar: null, color: null, color_hex: null, disabled: false, icon: '', monthly_budget_egp: null });
-const cats = new Map([['food', cat('food', 'expense')], ['fun', cat('fun', 'expense')], ['pay', cat('pay', 'income')]]);
+const cats = new Map([['transfer_out', cat('transfer_out', 'transfer')], ['food', cat('food', 'expense')], ['fun', cat('fun', 'expense')], ['pay', cat('pay', 'income')]]);
 const row = (occurred_at: string, spend_amount: number | null, o: Partial<Transaction> = {}): Transaction => ({
   occurred_at, spend_amount, category_id: 'food', tag_ids: [], merchant_id: null,
   account_id: null, amount: null, amount_egp: null, bank: null, bank_values: null, category_override: null, currency: null, description: null,
-  edited: null, fx_rate: null, fx_source: null, id: null, inherited_tag_ids: null, is_spend: null, kind: null, month: null, note: null,
+  edited: null, excluded_tag_ids: null, fx_rate: null, fx_source: null, id: null, inherited_tag_ids: null, is_spend: null, kind: null, month: null, note: null,
   rate_pending: null, reviewed: null, sms_id: null, source: null, subscription_link_id: null, subscription_link_source: null, worth_it: null, ...o,
 });
 const range = { from: '2026-11-01', to: '2026-11-30' };
@@ -25,6 +25,16 @@ describe('select', () => {
     const out = select(rows, range, cats);
     // Assert
     expect(amounts(out)).toEqual([10, 30]);
+  });
+
+  test('a tagged xfer_out counts, one with zero spend does not', () => {
+    // Arrange
+    const t = '2026-11-05T10:00:00Z';
+    const rows = [row(t, 9, { category_id: 'transfer_out', kind: 'xfer_out' }), row(t, 0, { category_id: 'transfer_out', kind: 'xfer_out' })];
+    // Act
+    const out = select(rows, range, cats);
+    // Assert
+    expect(amounts(out)).toEqual([9]);
   });
 
   test('non-spending rows are dropped', () => {

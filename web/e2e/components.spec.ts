@@ -29,6 +29,8 @@ test('every visible button, tab and option is at least 44px high', async ({ page
       .filter((el) => el.getClientRects().length > 0 && !el.closest('[aria-hidden=true]'))
       // A chip is 32px to the eye; its 44px hit area is a ::after (checked in the chip test below).
       .filter((el) => !el.classList.contains('MuiChip-root'))
+      // A chip's X button is 20px with a 44px ::after (edge clicks checked in tx-inherited-tag-remove.spec.ts).
+      .filter((el) => !el.classList.contains('MuiChip-deleteIcon'))
       // BarChart's per-bar options are visually hidden (sr-only) screen-reader stand-ins; the chart itself is the target.
       .filter((el) => !el.classList.contains('sr-only'))
       .map((el) => ({ el, h: el.getBoundingClientRect().height }))

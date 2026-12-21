@@ -2097,6 +2097,69 @@ begin
     end;
   end if;
 
+  -- I3d. 037 transaction_tag_exclusions: owner-only, locked while reviewed, cascades on delete. Skipped until 037 is live.
+  if to_regclass('public.transaction_tag_exclusions') is not null then
+    insert into transactions (id, source, bank, kind, currency, occurred_at, amount, description, category_override) values
+      ('zztest-ex-open', 'manual', 'cash', 'cash_expense', 'EGP', '2000-05-01 10:00+00', 5.00, 'ZZTEST cash ex open', 'zz_test_a'),
+      ('zztest-ex-rev',  'manual', 'cash', 'cash_expense', 'EGP', '2000-05-02 10:00+00', 5.00, 'ZZTEST cash ex rev',  'zz_test_a'),
+      ('zztest-ex-del',  'manual', 'cash', 'cash_expense', 'EGP', '2000-05-03 10:00+00', 5.00, 'ZZTEST cash ex del',  'zz_test_a');
+    insert into transaction_tag_exclusions (transaction_id, tag_id) values
+      ('zztest-ex-rev', 'zztest-tag-1'), ('zztest-ex-del', 'zztest-tag-1');  -- as postgres, before the lock
+    update transactions set reviewed = true where id = 'zztest-ex-rev';
+
+    perform pg_temp.chk('037 anon select exclusions denied', 'anon', null,
+      'select count(*) from public.transaction_tag_exclusions', 'denied');
+    perform pg_temp.chk('037 anon insert exclusion denied', 'anon', null,
+      $q$with i as (insert into transaction_tag_exclusions (transaction_id, tag_id) values ('zztest-ex-open', 'zztest-tag-1') returning 1) select count(*) from i$q$, 'denied');
+    perform pg_temp.chk('037 anon delete exclusion denied', 'anon', null,
+      $q$with d as (delete from transaction_tag_exclusions where transaction_id = 'zztest-ex-del' returning 1) select count(*) from d$q$, 'denied');
+    perform pg_temp.chk('037 non-owner sees 0 exclusion rows', 'authenticated', other_id,
+      'select count(*) from public.transaction_tag_exclusions', 'zero_or_denied');
+    perform pg_temp.chk('037 non-owner insert exclusion fails', 'authenticated', other_id,
+      $q$with i as (insert into transaction_tag_exclusions (transaction_id, tag_id) values ('zztest-ex-open', 'zztest-tag-1') returning 1) select count(*) from i$q$, 'error');
+    perform pg_temp.chk('037 non-owner delete exclusion affects 0 rows', 'authenticated', other_id,
+      $q$with d as (delete from transaction_tag_exclusions where transaction_id = 'zztest-ex-del' returning 1) select count(*) from d$q$, 'zero_or_denied');
+    perform pg_temp.chk('037 owner sees exclusion rows', 'authenticated', owner_id,
+      'select count(*) from public.transaction_tag_exclusions', 'positive');
+    perform pg_temp.chk('037 owner inserts an exclusion on a not-reviewed row', 'authenticated', owner_id,
+      $q$with i as (insert into transaction_tag_exclusions (transaction_id, tag_id) values ('zztest-ex-open', 'zztest-tag-1') returning 1) select count(*) from i$q$, 'positive');
+    perform pg_temp.chk('037 owner deletes an exclusion on a not-reviewed row', 'authenticated', owner_id,
+      $q$with d as (delete from transaction_tag_exclusions where transaction_id = 'zztest-ex-open' returning 1) select count(*) from d$q$, 'positive');
+    perform pg_temp.chk('037 owner insert of created_at denied (column grant)', 'authenticated', owner_id,
+      $q$with i as (insert into transaction_tag_exclusions (transaction_id, tag_id, created_at) values ('zztest-ex-open', 'zztest-tag-1', now()) returning 1) select count(*) from i$q$, 'denied');
+    perform pg_temp.chk('037 reviewed: exclusion insert locked', 'authenticated', owner_id,
+      $q$with i as (insert into transaction_tag_exclusions (transaction_id, tag_id) values ('zztest-ex-rev', 'zztest-tag-1') returning 1) select count(*) from i$q$, 'locked');
+    -- hint check: the 034 lock raises with hint 'transaction_reviewed' (chk only sees the message)
+    declare v_hint text; v_ok boolean;
+    begin
+      perform set_config('request.jwt.claims', json_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
+      perform set_config('request.jwt.claim.sub', owner_id, true);
+      perform set_config('role', 'authenticated', true);
+      begin
+        insert into transaction_tag_exclusions (transaction_id, tag_id) values ('zztest-ex-rev', 'zztest-tag-1');
+      exception when others then
+        get stacked diagnostics v_hint = pg_exception_hint;
+      end;
+      perform set_config('role', 'none', true);
+      perform set_config('request.jwt.claims', '', true);
+      perform set_config('request.jwt.claim.sub', '', true);
+      v_ok := v_hint = 'transaction_reviewed';
+      insert into rls_results (check_name, result, detail) values ('037 reviewed: exclusion insert error hint is transaction_reviewed',
+        case when v_ok then 'PASS' else 'FAIL' end, 'got hint ' || coalesce(v_hint, 'null'));
+      raise notice '% 037 hint', case when v_ok then 'PASS' else 'FAIL' end;
+    end;
+    perform pg_temp.chk('037 reviewed: exclusion delete locked', 'authenticated', owner_id,
+      $q$with d as (delete from transaction_tag_exclusions where transaction_id = 'zztest-ex-rev' returning 1) select count(*) from d$q$, 'locked');
+    perform pg_temp.chk('037 reviewed: locked delete kept the exclusion', null, null,
+      $q$select count(*) from transaction_tag_exclusions where transaction_id = 'zztest-ex-rev'$q$, 'positive');
+    perform pg_temp.chk('037 deleting a manual not-reviewed transaction works', 'authenticated', owner_id,
+      $q$with d as (delete from transactions where id = 'zztest-ex-del' returning 1) select count(*) from d$q$, 'positive');
+    perform pg_temp.chk('037 deleting the transaction cascaded its exclusion rows', null, null,
+      $q$select count(*) from transaction_tag_exclusions where transaction_id = 'zztest-ex-del'$q$, 'zero');
+    perform pg_temp.chk('037 anon has no privilege on transaction_tag_exclusions', null, null,
+      $q$select count(*) from unnest(array['SELECT','INSERT','UPDATE','DELETE','REFERENCES']) p where has_table_privilege('anon', 'public.transaction_tag_exclusions', p)$q$, 'zero');
+  end if;
+
   -- J. missing token row (008): everything token-gated raises, also with no token. Runs last.
   delete from private.config where key = 'ingest_token';
   perform pg_temp.chk('no token row: ingest without token raises', 'anon', null,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedTag, parseDetailId, groupRanges, handTags, tagSource, parseRate, ratePreview, saveRecord, subStart, suggestedTag } from './txDetailCalc';
+import { changedTag, parseDetailId, groupRanges, handTags, tagSource, parseRate, ratePreview, saveRecord, subStart, suggestedTag, rowTagIds } from './txDetailCalc';
 
 const base = { cat: '', note: ' hi ', sub: null, subStart: '', rate: null };
 
@@ -118,6 +118,23 @@ describe('txDetailCalc', () => {
     const s = suggestedTag([{ id: 'a', disabled: false }], ranges, '2026-01-10', []);
     // Assert
     expect(s?.tag.id).toBe('a');
+  });
+
+  it('suggestedTag skips a tag the owner removed from the row', () => {
+    // Arrange
+    const ranges = new Map([['a', [{ since: '2026-01-01', until: '2026-01-31' }]]]);
+    const onRow = rowTagIds({ tag_ids: [], excluded_tag_ids: ['a'] });
+    // Act
+    const s = suggestedTag([{ id: 'a', disabled: false }], ranges, '2026-01-10', onRow);
+    // Assert
+    expect(s).toBeNull();
+  });
+
+  it('tagSource says "range" when neither account nor category carries the tag', () => {
+    // Arrange / Act
+    const s = tagSource(false, false);
+    // Assert
+    expect(s).toBe('range');
   });
 
   it('tagSource says "acc" for an account-only tag', () => {

@@ -16,9 +16,8 @@ export type TagContext = { accountTags: string[]; categoryTags: { tag_id: string
 
 /** The tags the row's account and category carry, so inherited tags can say where they came from. */
 export async function fetchTagContext(accountId: string | null, categoryId: string | null): Promise<TagContext> {
-  if (!accountId) return { accountTags: [], categoryTags: [] };
   const [acc, cat] = await Promise.all([
-    db.from('account_tags').select('tag_id').eq('account_id', accountId),
+    accountId ? db.from('account_tags').select('tag_id').eq('account_id', accountId) : Promise.resolve({ data: [], error: null }),
     categoryId ? db.from('category_tags').select('tag_id,since,until').eq('category_id', categoryId) : Promise.resolve({ data: [], error: null }),
   ]);
   return { accountTags: unwrapList(acc).map((x) => x.tag_id), categoryTags: unwrapList(cat) };
@@ -39,6 +38,12 @@ export async function setWorthIt({ id, value }: { id: string; value: boolean | n
 export async function setTransactionTag({ id, tagId, on }: { id: string; tagId: string; on: boolean }): Promise<void> {
   const t = db.from('transaction_tags');
   changed(unwrap(on ? await t.insert({ transaction_id: id, tag_id: tagId }).select('tag_id') : await t.delete().eq('transaction_id', id).eq('tag_id', tagId).select('tag_id')));
+}
+
+/** Removes (excluded) or restores one inherited tag on one transaction. */
+export async function setTagExclusion({ id, tagId, excluded }: { id: string; tagId: string; excluded: boolean }): Promise<void> {
+  const t = db.from('transaction_tag_exclusions');
+  changed(unwrap(excluded ? await t.insert({ transaction_id: id, tag_id: tagId }).select('tag_id') : await t.delete().eq('transaction_id', id).eq('tag_id', tagId).select('tag_id')));
 }
 
 // Columns the owner may insert on a manual row (grants in migrations 004, 011); an Undo re-creates the row with a new id.

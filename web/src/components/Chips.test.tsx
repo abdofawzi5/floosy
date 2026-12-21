@@ -64,6 +64,24 @@ describe('Chip', () => {
     expect(found).toBeInTheDocument();
   });
 
+  it('the remove control is a labelled button and the chip itself is not one', () => {
+    // Arrange
+    renderThemed(<Chip label="Groceries" onRemove={() => undefined} removeLabel="Remove Groceries" />);
+    // Act
+    const buttons = screen.getAllByRole('button');
+    // Assert
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Remove Groceries']);
+  });
+
+  it('a disabled chip disables its remove button', () => {
+    // Arrange
+    renderThemed(<Chip label="Groceries" disabled onRemove={() => undefined} removeLabel="Remove Groceries" />);
+    // Act
+    const button = screen.getByRole('button', { name: 'Remove Groceries' });
+    // Assert
+    expect(button).toBeDisabled();
+  });
+
   it('remove icon click fires onRemove', () => {
     // Arrange
     const onRemove = vi.fn();
@@ -224,6 +242,43 @@ describe('TagChip', () => {
     const found = screen.getByRole('button', { name: 'Trip' });
     // Assert
     expect(found).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('with onRemove renders a remove control named by removeLabel', () => {
+    // Arrange
+    renderThemed(<TagChip name="Trip" fromText="From Food" onRemove={() => undefined} removeLabel="Remove tag Trip" />);
+    // Act
+    const found = screen.getByTitle('Remove tag Trip');
+    // Assert
+    expect(found).toBeInTheDocument();
+  });
+
+  it('remove click calls onRemove', () => {
+    // Arrange
+    const onRemove = vi.fn();
+    renderThemed(<TagChip name="Trip" onRemove={onRemove} removeLabel="Remove tag Trip" />);
+    // Act
+    fireEvent.click(screen.getByTitle('Remove tag Trip'));
+    // Assert
+    expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it('struck draws a line through the name', () => {
+    // Arrange
+    renderThemed(<TagChip struck name="Trip" />);
+    // Act
+    const found = screen.getByText('Trip');
+    // Assert
+    expect(found).toHaveStyle({ textDecoration: 'line-through' });
+  });
+
+  it('disabled stops pointer events on the chip, X included', () => {
+    // Arrange
+    renderThemed(<TagChip disabled name="Trip" onRemove={() => undefined} removeLabel="Remove tag Trip" />);
+    // Act
+    const root = screen.getByTitle('Remove tag Trip').closest('.MuiChip-root');
+    // Assert
+    expect(root).toHaveStyle({ pointerEvents: 'none' });
   });
 });
 

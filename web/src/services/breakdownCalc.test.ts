@@ -94,6 +94,10 @@ test.each([
   ['zero amount', { spend_amount: 0, category_id: 'dining' }, false],
   ['income', { spend_amount: 10, category_id: 'salary' }, false],
   ['transfer', { spend_amount: 10, category_id: 'xfer' }, false],
+  ['tagged xfer_out', { spend_amount: 10, category_id: 'xfer', kind: 'xfer_out' }, true],
+  ['xfer_out zero amount', { spend_amount: 0, category_id: 'xfer', kind: 'xfer_out' }, false],
+  ['xfer_out null amount', { spend_amount: null, category_id: 'xfer', kind: 'xfer_out' }, false],
+  ['income charge', { spend_amount: 10, category_id: 'salary', kind: 'charge' }, false],
   ['unknown category', { spend_amount: 10, category_id: 'missing' }, false],
   ['no category', { spend_amount: 10, category_id: null }, false],
 ])('isSpending: %s is %s', (_name, row, expected) => {
@@ -101,7 +105,7 @@ test.each([
   // (row from the table)
 
   // Act
-  const result = isSpending(row, cats);
+  const result = isSpending(row as never, cats);
 
   // Assert
   expect(result).toBe(expected);

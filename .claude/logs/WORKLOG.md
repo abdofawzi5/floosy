@@ -3456,3 +3456,58 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: non-spend day rows show real signed EGP amount; USD converts, no rate shows a dash.
 - Result: typecheck/lint ok, vitest 1610, e2e 261 pass.
 - Next: verify.
+
+## 2026-12-19 15:13 — planner — tagged transfers + inherited tag exclusions
+- Did: wrote tasks 459-464 (037 migration, SQL tests, web isSpending, design, UI build, web tests).
+- Result: 459 complex/opus; 460-464 normal/sonnet. 462 needs owner approval before 463. 037 NOT applied by tasks.
+- Next: run 459, 461, 462 in parallel; show impact query from 459 to owner before applying 037.
+
+## 2026-12-19 15:14 — executor — 461 tagged transfers in report/overview tag chart
+- Did: isSpending counts xfer_out with non-zero spend; kind added to CalcRow/TagRow/select; tests.
+- Result: typecheck, lint, 1616 tests pass.
+- Next: none
+
+## 2026-12-19 15:14 — designer — 462 design inherited tag remove
+- Did: DESIGN.md + clickable prototype in docs/design/inherited-tag-remove/.
+- Result: awaiting owner approval; not recorded yet.
+- Next: owner approves, then 463.
+
+## 2026-12-19 15:16 — executor — 459 tag exclusions migration
+- Did: wrote 037_tag_exclusions.sql (table+RLS+grants, reused reviewed lock, v_transactions with exclusions, excluded_tag_ids, wider xfer_out is_spend); types + one test fixture.
+- Result: typecheck/lint/vitest green; NOT applied; impact query in task Result.
+- Next: main session runs impact query, applies 037, regenerates types; task 460.
+
+## 2026-12-21 22:05 — executor — 463 build inherited tag remove
+- Did: Chip/TagChip struck+remove options, setTagExclusion service, useExcludeTag hook, TxDetailTags remove/restore UI, en+ar strings
+- Result: typecheck, lint, 1616 tests green; no browser check
+- Next: tests (464); 44px X hit area not done
+
+## 2026-12-21 22:06 — tester — 460 tag exclusions SQL tests
+- Did: added 037 section I3d to rls_check.sql; 037 data + checks to views_check.sql; updated 8 032 expectations for the widened is_spend rule.
+- Result: NOT RUN, no execute_sql/psql in this session.
+- Next: main session runs both files via execute_sql and fixes any expectation slips.
+
+## 2026-12-21 22:40 — main — 460 live run
+- Did: ran the 037 RLS checks and the 032/037/tag view checks on the live DB (rolled back); fixed a duplicate tag insert in views_check.sql.
+- Result: RLS 17/17, views 38/38 PASS. Full files not run end to end.
+- Next: 464, review, verify, commit.
+
+## 2026-12-21 22:44 — tester — 464 inherited tag remove tests
+- Did: Vitest (TagChip, setTagExclusion) and Playwright spec tx-inherited-tag-remove.spec.ts written; selectors switched to X as role button.
+- Result: not run against final code (Chip change pending).
+- Next: run typecheck, lint, test, e2e incl. merchants-merge and transactions specs once Chip is done.
+
+## 2026-12-21 22:47 — executor — 463 review fixes
+- Did: M1-M4 and minors 1-7 (TAG_SPEND_KEYS, rowTagIds, real remove button in Chip, single stable inherited list, range label, transfer_out report filter, ARCHITECTURE 037)
+- Result: typecheck + 1633 tests green; lint errors only in tester e2e spec
+- Next: tester 464; check Transactions page accepts category=transfer_out
+
+## 2026-12-21 23:18 — tester — 464 inherited tag remove tests (final run)
+- Did: fixed lint, added useSaveTag test, transfer_out e2e, ran typecheck/lint/vitest/full e2e.
+- Result: vitest 1635 pass; full e2e 278 pass / 52 fail, all 52 test-side, fixed and re-run green (78/78 + 1).
+- Next: reviewer.
+
+## 2026-12-21 23:30 — verifier — 459-464 tag exclusions
+- Did: typecheck, lint, vitest (1635), full e2e (331 pass), screenshots EN/AR, criteria + review-fix checks, docs and privacy scan
+- Result: PASS all six; SQL files not run end to end, live transfer category_id unchecked
+- Next: commit and push

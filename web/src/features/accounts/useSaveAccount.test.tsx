@@ -10,7 +10,7 @@ vi.mock('../../services/accountsData', async (importOriginal) => ({
   saveAccount: vi.fn(),
 }));
 
-const seeded = [queryKeys.accounts.list(), queryKeys.ref.accounts(), queryKeys.ref.tags(), queryKeys.merchants.list(), queryKeys.transactions.hidden(), queryKeys.overview.trend()];
+const seeded = [queryKeys.review.items(), queryKeys.usd.totals(), queryKeys.accounts.list(), queryKeys.ref.accounts(), queryKeys.ref.tags(), queryKeys.merchants.list(), queryKeys.transactions.hidden(), queryKeys.overview.trend()];
 
 /** A client with one cached entry per key; the mutation then reports which of them it marked stale. */
 function setup() {
@@ -46,4 +46,16 @@ test('a failed save still refreshes the same keys, because part of it may have b
 
   // Assert
   expect(stale()).toEqual(['accounts/list', 'ref/accounts']);
+});
+
+test('changing an account tag also refreshes the spend views', async () => {
+  // Arrange
+  vi.mocked(saveAccount).mockResolvedValue();
+  const { result, stale } = setup();
+
+  // Act
+  await act(() => result.current.mutateAsync({ ...SAVE, add: ['trip'] }));
+
+  // Assert
+  expect(stale()).toEqual(['review/items', 'usd/totals', 'accounts/list', 'ref/accounts', 'merchants/list', 'transactions/hidden', 'overview/trend']);
 });

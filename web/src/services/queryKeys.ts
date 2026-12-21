@@ -108,3 +108,9 @@ export const queryKeys = {
     fxRates: () => ['settings', 'fxRates'] as const,
   },
 } as const;
+
+/** Everything an effective-tag change can move: a tag can flip is_spend, so totals, report, review, account, merchant and USD views follow. */
+export const TAG_SPEND_KEYS: readonly (readonly string[])[] = [
+  queryKeys.transactions.all, queryKeys.overview.all, queryKeys.report.all, queryKeys.review.all,
+  queryKeys.accounts.all, queryKeys.merchants.all, queryKeys.usd.all,
+];

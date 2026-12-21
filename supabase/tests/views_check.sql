@@ -1,4 +1,4 @@
--- View arithmetic check for migrations 004..010 and 032 (cash/USD, categories/tags, settings/fx_rates,
+-- View arithmetic check for migrations 004..010, 032 and 037 (cash/USD, categories/tags, settings/fx_rates,
 -- FX sync RPCs, fail-closed token, custom colours/icons, merchant names/logos). Task 019.
 -- Runs in the Supabase SQL editor as the table owner, inside ONE transaction, and never saves anything:
 -- the final DO block always raises the report (which aborts the transaction) and `rollback;` follows.
@@ -1259,6 +1259,35 @@ insert into category_tags (category_id, tag_id, since, until) values ('transfer_
 insert into tag_ranges (tag_id, since, until) values ('zztest-vtag-x', '2000-08-20', '2000-08-20');
 insert into account_tags (account_id, tag_id) values ('ZZTEST:0009', 'zztest-vtag-x');
 
+-- 037 (task 460), month 2000-09: any effective tag makes an outgoing transfer spending; exclusions remove one
+-- inherited tag. Skipped until 037 is live. ZZTEST:0010 has an account tag; ZZTEST:0011 has none.
+do $d037$
+begin
+  if to_regclass('public.transaction_tag_exclusions') is null then return; end if;
+  insert into accounts (id, bank, type) values ('ZZTEST:0010', 'CIB', 'credit card'), ('ZZTEST:0011', 'CIB', 'credit card')
+  on conflict (id) do nothing;
+  insert into tags (id, name, name_ar, color) values
+    ('zztest-vtag-r', 'ZZTEST range', 'ZZTEST range', 5), ('zztest-vtag-c', 'ZZTEST cat', 'ZZTEST cat', 5),
+    ('zztest-vtag-a', 'ZZTEST acct', 'ZZTEST acct', 5);  -- zztest-vtag-h exists above
+  create temp table zz_e (id text, ts timestamptz, acct text, kind text, amt numeric);
+  insert into zz_e values
+    ('zztest-v-e-rng',  '2000-09-10 10:00+00', 'ZZTEST:0011', 'xfer_out', 100.00),  -- range tag only
+    ('zztest-v-e-exc',  '2000-09-11 10:00+00', 'ZZTEST:0011', 'xfer_out', 200.00),  -- same range tag, excluded
+    ('zztest-v-e-cat',  '2000-09-12 10:00+00', 'ZZTEST:0011', 'xfer_out', 300.00),  -- category tag on transfer_out
+    ('zztest-v-e-acct', '2000-09-14 10:00+00', 'ZZTEST:0010', 'xfer_out', 400.00),  -- account tag
+    ('zztest-v-e-in',   '2000-09-15 10:00+00', 'ZZTEST:0010', 'xfer_in',  500.00),  -- account tag, incoming
+    ('zztest-v-e-hand', '2000-09-16 10:00+00', 'ZZTEST:0011', 'xfer_out', 600.00);  -- hand tag + exclusion of it
+  insert into raw_sms (id, received_at, sender, body, parsed) select id, ts, 'ZZTEST', 'Fake SMS ' || id, true from zz_e;
+  insert into transactions (id, occurred_at, bank, account_id, kind, currency, amount)
+    select id, ts, 'CIB', acct, kind, 'EGP', amt from zz_e;
+  insert into tag_ranges (tag_id, since, until) values ('zztest-vtag-r', '2000-09-10', '2000-09-11');
+  insert into category_tags (category_id, tag_id, since, until) values ('transfer_out', 'zztest-vtag-c', '2000-09-12', '2000-09-13');
+  insert into account_tags (account_id, tag_id) values ('ZZTEST:0010', 'zztest-vtag-a');
+  insert into transaction_tags (transaction_id, tag_id) values ('zztest-v-e-hand', 'zztest-vtag-h');
+  insert into transaction_tag_exclusions (transaction_id, tag_id) values
+    ('zztest-v-e-exc', 'zztest-vtag-r'), ('zztest-v-e-hand', 'zztest-vtag-h');
+end $d037$;
+
 -- ---------- 3. check harness ----------
 create temp table views_results (n serial, check_name text, result text, detail text);
 
@@ -1441,39 +1470,39 @@ begin
     $q$select is_spend || '/' || spend_amount from v_transactions where id = 'zztest-v-x-food'$q$, 'true/300.00');
   perform pg_temp.chk('032 xfer_out with a hand tag: spending, category stays transfer_out',
     $q$select is_spend || '/' || spend_amount || '/' || category_id from v_transactions where id = 'zztest-v-x-tag'$q$, 'true/400.00/transfer_out');
-  perform pg_temp.chk('032 inherited tags only (category, range, account): carries the tag, not spending, spend 0',
+  perform pg_temp.chk('032/037 inherited tags only (category, range, account): carries the tag, now spending (037)',
     $q$select string_agg(id || ':' || ('zztest-vtag-x' = any(inherited_tag_ids)) || '/' || is_spend || '/' || spend_amount, ',' order by id)
        from v_transactions where id in ('zztest-v-x-cat','zztest-v-x-rng','zztest-v-x-acct')$q$,
-    'zztest-v-x-acct:true/false/0,zztest-v-x-cat:true/false/0,zztest-v-x-rng:true/false/0');
+    'zztest-v-x-acct:true/true/70.00,zztest-v-x-cat:true/true/50.00,zztest-v-x-rng:true/true/60.00');
   perform pg_temp.chk('032 pending foreign spending xfer_out: spend null, rate_pending, like a charge',
     $q$select (is_spend and spend_amount is null and rate_pending)::text from v_transactions where id = 'zztest-v-x-usd'$q$, 'true');
   perform pg_temp.chk('032 other kinds keep spend_amount; is_spend only for charge, refund, cash_expense',
     $q$select string_agg(kind || ':' || is_spend || '/' || spend_amount, ',' order by kind) from v_transactions
        where id in ('zztest-v-card1','zztest-v-refund','zztest-v-cash','zztest-v-atm','zztest-v-fl-xin')$q$,
     'atm:false/0,cash_expense:true/30.00,charge:true/100.00,refund:true/-20.00,xfer_in:false/0');
-  perform pg_temp.chk('032 v_spending: only the two spending transfers, each under its category',
+  perform pg_temp.chk('032/037 v_spending: the five spending transfers, each under its category',
     $q$select string_agg(id || ':' || category_id, ',' order by id) from v_spending where id like 'zztest-v-x-%' and kind = 'xfer_out'$q$,
-    'zztest-v-x-food:zz_test_a,zztest-v-x-tag:transfer_out');
+    'zztest-v-x-acct:transfer_out,zztest-v-x-cat:transfer_out,zztest-v-x-food:zz_test_a,zztest-v-x-rng:transfer_out,zztest-v-x-tag:transfer_out');
   perform pg_temp.chk('032 summary zz_test_a 2000-08 = 10 - 4 + 300',
     $q$select round(spent_egp, 2)::text from v_monthly_summary where month = '2000-08' and category_id = 'zz_test_a'$q$, '306.00');
-  perform pg_temp.chk('032 summary transfer_out 2000-08 = 400 (tagged only)',
-    $q$select round(spent_egp, 2)::text from v_monthly_summary where month = '2000-08' and category_id = 'transfer_out'$q$, '400.00');
-  perform pg_temp.chk('032 spent_egp 2000-08 = 10 - 4 + 300 + 400',
-    $q$select round(spent_egp, 2)::text from v_monthly_totals where month = '2000-08'$q$, '706.00');
-  perform pg_temp.chk('032 transfers_spent_egp 2000-08 = 300 + 400',
-    $q$select round(transfers_spent_egp, 2)::text from v_monthly_totals where month = '2000-08'$q$, '700.00');
-  perform pg_temp.chk('032 transfers_out_egp 2000-08 = non-spending only: 100 + 200 + 50 + 60 + 70',
-    $q$select round(transfers_out_egp, 2)::text from v_monthly_totals where month = '2000-08'$q$, '480.00');
+  perform pg_temp.chk('032/037 summary transfer_out 2000-08 = 400 + 50 + 60 + 70 (any effective tag)',
+    $q$select round(spent_egp, 2)::text from v_monthly_summary where month = '2000-08' and category_id = 'transfer_out'$q$, '580.00');
+  perform pg_temp.chk('032/037 spent_egp 2000-08 = 10 - 4 + 300 + 400 + 50 + 60 + 70',
+    $q$select round(spent_egp, 2)::text from v_monthly_totals where month = '2000-08'$q$, '886.00');
+  perform pg_temp.chk('032/037 transfers_spent_egp 2000-08 = 300 + 400 + 50 + 60 + 70',
+    $q$select round(transfers_spent_egp, 2)::text from v_monthly_totals where month = '2000-08'$q$, '880.00');
+  perform pg_temp.chk('032/037 transfers_out_egp 2000-08 = non-spending only: 100 + 200',
+    $q$select round(transfers_out_egp, 2)::text from v_monthly_totals where month = '2000-08'$q$, '300.00');
   perform pg_temp.chk('032 spent_egp = card + foreign + cash_spent + transfers_spent - refunds (2000-08)',
     $q$select (spent_egp = coalesce(card_egp,0) + coalesce(foreign_egp,0) + coalesce(cash_spent_egp,0)
                           + coalesce(transfers_spent_egp,0) - coalesce(refunds_egp,0))::text
        from v_monthly_totals where month = '2000-08'$q$, 'true');
   perform pg_temp.chk('032 v_merchants.spent_egp includes the spending transfer',
     $q$select round(spent_egp, 2)::text from v_merchants where id = 'ZZTEST X MER'$q$, '300.00');
-  perform pg_temp.chk('032 v_accounts.spent_egp = 10 - 4 + 300 + 400 (pending USD left out)',
-    $q$select round(spent_egp, 2)::text from v_accounts where id = 'ZZTEST:0008'$q$, '706.00');
-  perform pg_temp.chk('032 v_accounts.spent_egp for the account-tag transfer only = 0',
-    $q$select round(spent_egp, 2)::text from v_accounts where id = 'ZZTEST:0009'$q$, '0.00');
+  perform pg_temp.chk('032/037 v_accounts.spent_egp = 10 - 4 + 300 + 400 + 50 + 60 (pending USD left out)',
+    $q$select round(spent_egp, 2)::text from v_accounts where id = 'ZZTEST:0008'$q$, '816.00');
+  perform pg_temp.chk('032/037 v_accounts.spent_egp for the account-tag transfer only = 70',
+    $q$select round(spent_egp, 2)::text from v_accounts where id = 'ZZTEST:0009'$q$, '70.00');
   delete from transaction_tags where transaction_id = 'zztest-v-x-tag';
   perform pg_temp.chk('032 removing the last hand tag makes it non-spending again (Q3)',
     $q$select is_spend || '/' || spend_amount from v_transactions where id = 'zztest-v-x-tag'$q$, 'false/0');
@@ -1506,6 +1535,48 @@ begin
   perform pg_temp.chk('v_review: merchant seen yesterday is listed',
     $q$select count(*)::text from v_review where merchant_id = 'ZZTEST RV NEW'$q$, '1');
 end $$;
+
+-- 037 (task 460), month 2000-09. Skipped until 037 is live.
+do $c037$
+begin
+  if to_regclass('public.transaction_tag_exclusions') is null then return; end if;
+  perform pg_temp.chk('037 v_transactions: excluded_tag_ids is the last column',
+    $q$select attname::text from pg_attribute where attrelid = 'public.v_transactions'::regclass and not attisdropped
+       order by attnum desc limit 1$q$, 'excluded_tag_ids');
+  perform pg_temp.chk('037 xfer_out with only a range tag: spending, spend = amount, tag in tag_ids and inherited_tag_ids',
+    $q$select is_spend || '/' || spend_amount || '/' || ('zztest-vtag-r' = any(tag_ids)) || '/' || ('zztest-vtag-r' = any(inherited_tag_ids))
+       from v_transactions where id = 'zztest-v-e-rng'$q$, 'true/100.00/true/true');
+  perform pg_temp.chk('037 range-tag xfer_out is in v_spending',
+    $q$select count(*)::text from v_spending where id = 'zztest-v-e-rng'$q$, '1');
+  perform pg_temp.chk('037 same row with the tag excluded: not spending, spend 0',
+    $q$select is_spend || '/' || spend_amount from v_transactions where id = 'zztest-v-e-exc'$q$, 'false/0');
+  perform pg_temp.chk('037 excluded tag is not in tag_ids or inherited_tag_ids',
+    $q$select (not ('zztest-vtag-r' = any(tag_ids)) and not ('zztest-vtag-r' = any(inherited_tag_ids)))::text
+       from v_transactions where id = 'zztest-v-e-exc'$q$, 'true');
+  perform pg_temp.chk('037 excluded tag is in excluded_tag_ids',
+    $q$select excluded_tag_ids::text from v_transactions where id = 'zztest-v-e-exc'$q$, '{zztest-vtag-r}');
+  perform pg_temp.chk('037 excluded xfer_out is not in v_spending',
+    $q$select count(*)::text from v_spending where id = 'zztest-v-e-exc'$q$, '0');
+  perform pg_temp.chk('037 xfer_out with a category tag: spending, tag inherited',
+    $q$select is_spend || '/' || spend_amount || '/' || ('zztest-vtag-c' = any(inherited_tag_ids)) from v_transactions where id = 'zztest-v-e-cat'$q$, 'true/300.00/true');
+  perform pg_temp.chk('037 xfer_out with an account tag: spending, tag inherited',
+    $q$select is_spend || '/' || spend_amount || '/' || ('zztest-vtag-a' = any(inherited_tag_ids)) from v_transactions where id = 'zztest-v-e-acct'$q$, 'true/400.00/true');
+  perform pg_temp.chk('037 xfer_in with an inherited tag stays not spending',
+    $q$select is_spend || '/' || spend_amount || '/' || ('zztest-vtag-a' = any(inherited_tag_ids)) from v_transactions where id = 'zztest-v-e-in'$q$, 'false/0/true');
+  perform pg_temp.chk('037 hand tag + exclusion of the same tag: tag stays in tag_ids, row spending',
+    $q$select is_spend || '/' || spend_amount || '/' || ('zztest-vtag-h' = any(tag_ids)) from v_transactions where id = 'zztest-v-e-hand'$q$, 'true/600.00/true');
+  perform pg_temp.chk('037 hand tag + exclusion of the same tag: excluded_tag_ids empty',
+    $q$select excluded_tag_ids::text from v_transactions where id = 'zztest-v-e-hand'$q$, '{}');
+  perform pg_temp.chk('037 spent_egp 2000-09 = 100 + 300 + 400 + 600',
+    $q$select round(spent_egp, 2)::text from v_monthly_totals where month = '2000-09'$q$, '1400.00');
+  perform pg_temp.chk('037 transfers_spent_egp 2000-09 = 100 + 300 + 400 + 600',
+    $q$select round(transfers_spent_egp, 2)::text from v_monthly_totals where month = '2000-09'$q$, '1400.00');
+  perform pg_temp.chk('037 transfers_out_egp 2000-09 = the excluded row only (200)',
+    $q$select round(transfers_out_egp, 2)::text from v_monthly_totals where month = '2000-09'$q$, '200.00');
+  delete from transaction_tag_exclusions where transaction_id = 'zztest-v-e-exc';
+  perform pg_temp.chk('037 removing the exclusion makes the row spending again',
+    $q$select is_spend || '/' || spend_amount from v_transactions where id = 'zztest-v-e-exc'$q$, 'true/200.00');
+end $c037$;
 
 -- ---------- 5. report ----------
 select n, result, check_name, detail from views_results order by n;

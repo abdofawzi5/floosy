@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { settingsCategoriesStrings } from '../../../i18n/settingsCategories';
 import { useT } from '../../../i18n/useT';
-import { queryKeys } from '../../../services/queryKeys';
+import { queryKeys, TAG_SPEND_KEYS } from '../../../services/queryKeys';
 import { invalidateKeys } from '../../../services/queryClient';
 import { applyNewCategoryTags, saveCategory, setCategoryDisabled, setCategoryTag, type CategoryRecord } from '../../../services/settingsCategoriesApi';
 import { useToastStore } from '../../../stores/toastStore';
@@ -9,8 +9,8 @@ import { useToastStore } from '../../../stores/toastStore';
 // The only keys each mutation refreshes. A budget feeds the overview; a new category's tags add links.
 export const SAVE_CATEGORY_INVALIDATES: readonly QueryKey[] = [queryKeys.ref.categories(), queryKeys.settings.categoryTags(), queryKeys.overview.all];
 export const TOGGLE_CATEGORY_INVALIDATES: readonly QueryKey[] = [queryKeys.ref.categories(), queryKeys.overview.all];
-// A tag change moves category links, the tag side of those links, and (for past) transaction tags.
-export const CATEGORY_TAG_INVALIDATES: readonly QueryKey[] = [queryKeys.settings.categoryTags(), queryKeys.settings.tagLinks(), queryKeys.transactions.all];
+// A tag change moves category links, the tag side of those links, and the tags (so possibly the spending) of past transactions.
+export const CATEGORY_TAG_INVALIDATES: readonly QueryKey[] = [queryKeys.settings.categoryTags(), queryKeys.settings.tagLinks(), ...TAG_SPEND_KEYS];
 
 function useRefresh(keys: readonly QueryKey[]) {
   const client = useQueryClient();

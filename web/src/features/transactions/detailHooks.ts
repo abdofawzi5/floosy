@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { queryKeys } from '../../services/queryKeys';
+import { queryKeys, TAG_SPEND_KEYS } from '../../services/queryKeys';
 import { invalidateKeys } from '../../services/queryClient';
 import { fetchLinks } from '../../services/subscriptionsData';
 import { fetchTagRanges } from '../../services/tagsApi';
 import {
-  deleteTransaction, fetchTagContext, fetchTxDetail, restoreTransaction, setTransactionTag, setWorthIt, updateTransaction, type TxRow,
+  deleteTransaction, fetchTagContext, fetchTxDetail, restoreTransaction, setTagExclusion, setTransactionTag, setWorthIt, updateTransaction, type TxRow,
 } from '../../services/txDetailData';
 
 // The keys each change refreshes. Nothing else is invalidated and the page never reloads.
@@ -13,8 +13,8 @@ export const MONEY_KEYS: readonly QueryKey[] = [
   queryKeys.transactions.all, queryKeys.overview.all, queryKeys.report.all, queryKeys.review.all,
   queryKeys.subscriptions.all, queryKeys.ref.linkedCharges(), queryKeys.accounts.all, queryKeys.merchants.all,
 ];
-// A tag changes the lists, the tag chart and the report's tag ranking.
-export const TAG_KEYS: readonly QueryKey[] = [queryKeys.transactions.all, queryKeys.overview.all, queryKeys.report.all];
+// A tag (hand-added or removed from an inherited one) can flip is_spend, so it refreshes every spend view, not only the tag cards.
+export const TAG_KEYS: readonly QueryKey[] = TAG_SPEND_KEYS;
 // A rating changes the list row and the regret cards only.
 export const WORTH_KEYS: readonly QueryKey[] = [queryKeys.transactions.all, queryKeys.overview.regret(), queryKeys.checkin.all];
 
@@ -43,4 +43,5 @@ export function useDeleteTransaction() {
 }
 export const useRestoreTransaction = () => useInvalidating(restoreTransaction, MONEY_KEYS);
 export const useToggleTag = () => useInvalidating(setTransactionTag, TAG_KEYS);
+export const useExcludeTag = () => useInvalidating(setTagExclusion, TAG_KEYS);
 export const useSetWorth = () => useInvalidating(setWorthIt, WORTH_KEYS);

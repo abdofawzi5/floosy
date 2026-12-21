@@ -1,6 +1,6 @@
 import type { Category, Rate } from '../types/domain';
 import type { ReportRow } from './reportData';
-import { buildReport, rankChart, type ReportRefs } from './reportView';
+import { buildReport, filterOptions, rankChart, type ReportRefs } from './reportView';
 
 const cat = (id: string): Category => ({ id, type: 'expense', name: id, name_ar: null, color: 1, color_hex: null, disabled: false, icon: 'tag', monthly_budget_egp: null });
 const row = (id: string, spend_amount: number, o: Partial<ReportRow> = {}): ReportRow => ({
@@ -148,5 +148,16 @@ describe('buildReport', () => {
     const c = rankChart(m.cats, 'Other');
     // Assert
     expect(c.points.map((p) => [p.tick, p.selectable])).toEqual([['75%', true], ['25%', true]]);
+  });
+});
+
+describe('filterOptions', () => {
+  it('keeps Transfers out pickable, so its rank bar can filter the report', () => {
+    // Arrange
+    const categories = [cat('food'), { ...cat('transfer_out'), type: 'transfer' }];
+    // Act
+    const o = filterOptions({ ...refs(), categories }, 'en');
+    // Assert
+    expect(o.cat.map((x) => x.value)).toEqual(['food', 'transfer_out']);
   });
 });

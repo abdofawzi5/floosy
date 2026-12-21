@@ -16,9 +16,14 @@ export type TagChipProps = {
   pressed?: boolean;
   onClick?: () => void;
   disabled?: boolean;
+  /** Adds a remove (X) control named by `removeLabel`. */
+  onRemove?: () => void;
+  removeLabel?: string;
+  /** A removed tag: struck through, dashed, muted. */
+  struck?: boolean;
 };
 
-export function TagChip({ name, icon, fromText, outsideText, disabledLabel, color, selected, pressed, onClick, disabled }: TagChipProps) {
+export function TagChip({ name, icon, fromText, outsideText, disabledLabel, color, selected, pressed, onClick, disabled, onRemove, removeLabel, struck }: TagChipProps) {
   const extra = [fromText, outsideText, disabledLabel].filter(Boolean).join(' · ');
   return (
     <Chip
@@ -31,6 +36,9 @@ export function TagChip({ name, icon, fromText, outsideText, disabledLabel, colo
       pressed={pressed}
       onClick={onClick}
       disabled={disabled}
+      onRemove={onRemove}
+      removeLabel={removeLabel}
+      struck={struck}
     />
   );
 }
