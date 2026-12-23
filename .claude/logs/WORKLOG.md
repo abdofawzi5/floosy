@@ -3511,3 +3511,28 @@ Newest entries are at the bottom: `tail -n 40 .claude/logs/WORKLOG.md`.
 - Did: typecheck, lint, vitest (1635), full e2e (331 pass), screenshots EN/AR, criteria + review-fix checks, docs and privacy scan
 - Result: PASS all six; SQL files not run end to end, live transfer category_id unchecked
 - Next: commit and push
+
+## 2026-12-23 14:23 — planner — 465 hsbc card used format
+- Did: wrote task 465 (add charge pattern for HSBC "has been used for" SMS)
+- Result: task file ready, complexity normal
+- Next: executor then tester
+
+## 2026-12-23 14:24 — executor — 465 hsbc card used format
+- Did: added charge pattern to mac-sync/parse.py; trailing period stripped
+- Result: self-check + existing tests pass
+- Next: tester writes test_parse_hsbc_card.py
+
+## 2026-12-23 14:24 — tester — 465 hsbc card used format
+- Did: added test_parse_hsbc_card.py (8 tests)
+- Result: full mac-sync unittest suite passes
+- Next: review/verify
+
+## 2026-12-23 14:25 — reviewer — 465
+- Did: reviewed parse.py charge entry + test_parse_hsbc_card.py
+- Result: no critical/major; minors only
+- Next: verifier
+
+## 2026-12-23 14:25 — verifier — 465 HSBC card used format
+- Did: verified all 7 criteria for mac-sync/parse.py charge entry and tests/test_parse_hsbc_card.py; unittest discover 49 tests OK; ad-hoc made-up samples checked (shape, period edge, comma amount, promo None).
+- Result: PASS, task Status set to done.
+- Next: main session commits and pushes parse.py, test file and task file to main.

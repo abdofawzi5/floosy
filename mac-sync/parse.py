@@ -15,6 +15,8 @@ P=[
  ('xfer_in', re.compile(r'account \**(\d+) was credited with IPN Inward for '+AMT, re.S|re.I)),
  ('salary', re.compile(r'account has been credited with '+AMT+' from your Employer', re.S)),
  ('card_payment', re.compile(r'تم سداد مبلغ ([\d,.]+)', re.S)),
+ # HSBC credit-card purchase, format since 2026-10-31; the period before 'Your available limit' ends the sentence.
+ ('charge', re.compile(r'Credit Card ending with \**\s*(\d{4}) has been used for '+AMT+r' on \S+ at (.+?)\.? Your available limit', re.S)),
 ]
 # Optional instalment admin fee stated inside a charge SMS; already part of the charged amount.
 FEE=re.compile(r'admin fees? is EGP\s*([\d,]+(?:\.\d+)?)', re.I)
